@@ -1,0 +1,35 @@
+# Build output
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.classpath
+*.project
+*.factorypath
+.settings/
+
+# Logs
+logs/
+*.log
+
+# OS
+*.DS_Store
+Thumbs.db
+
+# Local environment / secrets
+.env
+.env.*
+application-local.yml
+application-local.yaml
+application-local.properties
+*.pem
+*.p12
+*.key
+
+# Local database dump containing real user data (not for publishing)
+database/translation_init_2025-12-01.sql

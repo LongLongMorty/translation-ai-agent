@@ -1,0 +1,394 @@
+# 智能翻译助手（Translation AI Agent）
+
+<p align="center">
+  <b>基于 Spring Boot 3 + Spring AI + 通义千问（DashScope）/ 阿里云机器翻译 的多语言智能翻译平台</b>
+</p>
+
+<p align="center">
+  <img alt="Java" src="https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.5.6-6DB33F?logo=springboot&logoColor=white">
+  <img alt="Spring AI" src="https://img.shields.io/badge/Spring%20AI-1.0.0--M6-6DB33F">
+  <img alt="MySQL" src="https://img.shields.io/badge/MySQL-8.0%2B-4479A1?logo=mysql&logoColor=white">
+  <img alt="Redis" src="https://img.shields.io/badge/Redis-6.0%2B-DC382D?logo=redis&logoColor=white">
+  <img alt="MinIO" src="https://img.shields.io/badge/MinIO-S3%20Compatible-C72E49?logo=minio&logoColor=white">
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-green">
+</p>
+
+---
+
+## 项目简介
+
+`translation-ai-agent` 是一个面向多语言场景的智能翻译助手，采用 Spring Boot 3 单体分层架构，内置 Thymeleaf 服务端页面与完整 REST API。
+
+项目将 **机器翻译（阿里云机器翻译 MT）**、**大语言模型（通义千问 Qwen，通过 DashScope OpenAI 兼容接口）**、**检索增强生成（RAG）**、**术语库** 与 **翻译质量评估** 组合为一套可落地的翻译工作流，并配套用户认证、点数计费、会员订阅与订单支付（支付宝 / 微信支付 / 银联，含本地 Mock 降级）等运营能力。
+
+### 核心能力
+
+| 模块 | 说明 |
+| --- | --- |
+| 文本翻译 | 单条 / 批量翻译，支持语言自动检测、术语约束、RAG 上下文增强与点数扣减（翻译结果缓存接口当前为占位实现） |
+| 文档翻译 | 支持 `pdf` / `doc` / `docx` / `xls` / `xlsx` / `ppt` / `pptx` / `txt` 共 8 种格式，异步任务 + 进度查询，尽量保留原文档结构与样式 |
+| 对话翻译 | 会话与消息管理、消息同步翻译，支持 SSE 流式推送（`start` / `delta` / `done` / `error`）与 LLM 自动客服回复 |
+| 术语库 | 术语条目增删改查、分页/关键字/语言对/分类/领域筛选、统计信息；术语同时参与 RAG 与译后润色 |
+| 译后润色 | 基于 DashScope 大模型对机翻结果进行后编辑（Post-Editing），结合术语库与风格指令，输出术语命中统计 |
+| 质量评估 | 从准确性、流畅性、一致性、完整性四个维度打分并给出改进建议（LLM 评估 + 启发式降级） |
+| 检索增强（RAG） | 从术语库与历史翻译记录中检索上下文，按需使用 Embedding 做相似度排序，并将术语约束注入 Prompt |
+| 用户与鉴权 | 手机号注册/登录（密码或验证码），JWT + Redis 会话，拦截器统一鉴权，`UserContext` 传递当前用户 |
+| 点数与会员 | 文本翻译按次扣点、文档翻译按任务扣点，点数不足时使用会员配额；支持包月/包季/包年会员 |
+| 订单与支付 | 会员订单创建与查询、扫码预下单、支付确认；支持支付宝、微信支付、银联（占位）及 Mock 收银台降级 |
+| 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；`application.yml` 已预留 Actuator / Prometheus 配置（引入 `spring-boot-starter-actuator` 后生效） |
+
+> 实现蓝图与需求设计见 [`docs/智能翻译助手实现方案.md`](docs/智能翻译助手实现方案.md)。
+
+---
+
+## 技术栈
+
+| 分类 | 技术 |
+| --- | --- |
+| 语言 / 构建 | Java 21、Maven |
+| 后端框架 | Spring Boot 3.5.6（Web、Validation、Thymeleaf、Data JPA、Data Redis、WebSocket、WebFlux/WebClient） |
+| AI 能力 | Spring AI 1.0.0-M6、DashScope（通义千问 `qwen3-max`，OpenAI 兼容模式）、WebClient |
+| 机器翻译 | 阿里云机器翻译 SDK `alimt20181012` 1.3.1（失败时降级 Mock 引擎） |
+| 数据库 | MySQL 8.0+（JPA / Hibernate，`ddl-auto: update`） |
+| 缓存 / 会话 | Redis（登录态 `auth:token:{token}`、缓存配置） |
+| 对象存储 | MinIO 8.5.7（原始文档与译文存储、预签名下载） |
+| 文档处理 | Apache POI 5.2.4（Word / Excel / PPT）、PDFBox 3.0.2（PDF） |
+| 认证 | JJWT 0.11.5（HS256）+ Redis 会话 |
+| 消息队列（可选） | RocketMQ Spring Boot Starter 2.3.0（订单 30 分钟延迟取消） |
+| 支付 | 支付宝 EasySDK 2.2.3、微信支付 API v3 官方 SDK 0.2.17、银联（占位） |
+| 前端 | Thymeleaf 模板 + Bootstrap 5 + jQuery + Font Awesome + ECharts |
+
+---
+
+## 系统架构
+
+```mermaid
+flowchart TB
+    subgraph Client["浏览器 / 第三方调用方"]
+        UI["Thymeleaf 页面<br/>文本翻译 · 文档翻译 · 对话 · 术语库 · 质量评估 · 会员/支付"]
+        API["REST API / SSE"]
+    end
+
+    subgraph Web["接入层"]
+        Filter["RequestLoggingFilter"]
+        Auth["AuthTokenInterceptor<br/>JWT + Redis 会话"]
+        Advice["ApiResponseAdvice / GlobalExceptionHandler"]
+        Controllers["Controller 层<br/>Translation / Document / Chat / Terminology / Quality / Auth / Membership / OrderPayment / Points / Page"]
+    end
+
+    subgraph Service["业务服务层"]
+        TransSvc["TranslationServiceImpl<br/>缓存 · 扣点 · 引擎路由 · 记录"]
+        DocSvc["DocumentTranslationServiceImpl<br/>异步任务 · 进度 · 文档翻译器工厂"]
+        ChatSvc["ChatTranslationServiceImpl<br/>会话 · 消息 · 流式推送"]
+        TermSvc["TerminologyService 系列<br/>CRUD · 检索 · 统计 · 维护"]
+        AiSvc["RagService · PolishServiceImpl · QualityAssessmentServiceImpl<br/>QwenChatService · QwenTranslationService · AliyunTranslationService"]
+        BizSvc["AuthServiceImpl · PointsServiceImpl · MembershipServiceImpl<br/>OrderPaymentServiceImpl · PaymentChannelRegistry"]
+    end
+
+    subgraph Infra["基础设施与外部服务"]
+        MySQL[("MySQL 8<br/>translation")]
+        Redis[("Redis<br/>登录态 / 缓存")]
+        MinIO[("MinIO<br/>原始文档 / 译文")]
+        MQ["RocketMQ（可选）<br/>订单延迟取消"]
+        DashScope["DashScope<br/>通义千问"]
+        AliyunMT["阿里云机器翻译 MT"]
+        Pay["支付宝 / 微信支付 / 银联"]
+    end
+
+    UI --> Web
+    API --> Web
+    Filter --> Auth --> Advice --> Controllers --> Service
+    TransSvc --> MySQL
+    TransSvc --> Redis
+    TransSvc --> AiSvc
+    DocSvc --> MinIO
+    DocSvc --> MySQL
+    ChatSvc --> MySQL
+    TermSvc --> MySQL
+    AiSvc --> DashScope
+    AiSvc --> AliyunMT
+    BizSvc --> MySQL
+    BizSvc --> Redis
+    BizSvc --> MQ
+    BizSvc --> Pay
+```
+
+更详细的分层说明、核心时序与扩展方式见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+
+---
+
+## 快速开始
+
+### 1. 环境要求
+
+| 组件 | 版本 / 说明 | 是否必需 |
+| --- | --- | --- |
+| JDK | 21（`pom.xml` 中 `java.version=21`） | 必需 |
+| Maven | 3.8+ | 必需 |
+| MySQL | 8.0+，字符集 `utf8mb4` | 必需 |
+| Redis | 6.0+（本地默认 `localhost:6379`，DB 2） | 必需（登录态依赖 Redis） |
+| MinIO | 最新稳定版（本地默认 `http://localhost:9000`） | 必需（文档翻译依赖 MinIO） |
+| 通义千问 API Key | 阿里云百炼 / DashScope，用于 LLM 翻译、润色、质量评估、客服回复 | 可选（未配置时相关能力降级/报错） |
+| 阿里云机器翻译 AK/SK | 用于 `ALIBABA_CLOUD` 引擎 | 可选（未配置真实密钥时走 Mock 演示） |
+| RocketMQ | 用于订单超时自动取消 | 可选（默认关闭监听） |
+| 支付宝 / 微信支付 | 沙箱或生产参数 | 可选（未配置时降级本地 Mock 收银台） |
+
+### 2. 初始化数据库
+
+```sql
+CREATE DATABASE IF NOT EXISTS `translation`
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+```
+
+按顺序执行 `database/` 目录下的脚本：
+
+```bash
+mysql -u root -p translation < database/01_create_tables.sql   # 建表（22 张核心表）
+mysql -u root -p translation < database/02_init_data.sql       # 初始化语言、引擎、术语、系统配置与演示数据
+mysql -u root -p translation < database/03_create_indexes.sql  # 索引与视图
+```
+
+> 应用配置了 `spring.jpa.hibernate.ddl-auto: update`，启动时会自动补齐实体对应的表结构（例如 `moments` 表与后续新增字段）。表结构说明见 [`docs/DATABASE.md`](docs/DATABASE.md)。
+
+### 3. 配置环境变量
+
+项目**不包含任何真实密钥**，所有敏感配置均可通过环境变量注入。常用变量如下（完整清单见 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md)）：
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DB_URL` | `jdbc:mysql://localhost:3306/translation?...` | MySQL 连接串 |
+| `DB_USERNAME` / `DB_PASSWORD` | `root` / `123456` | MySQL 账号密码（本地开发默认值，生产必须修改） |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DATABASE` | `localhost` / `6379` / 空 / `2` | Redis 连接 |
+| `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | `http://localhost:9000` / `minioadmin` / `minioadmin` / `translation-dev` | MinIO 对象存储 |
+| `DASHSCOPE_API_KEY` | 空 | 通义千问（DashScope）API Key |
+| `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | `your-access-key-id` / `your-access-key-secret` | 阿里云机器翻译 AK/SK |
+| `JWT_SECRET` | 本地开发默认密钥 | JWT 签名密钥（至少 32 字节，生产必须替换） |
+| `ROCKETMQ_NAME_SERVER` | `127.0.0.1:9876` | RocketMQ NameServer 地址 |
+| `APP_MQ_ENABLED` | `false` | 是否启用订单取消 MQ 监听 |
+| `APP_BASE_URL` | `http://localhost:7002` | 对外访问地址（用于扫码支付回调 / Mock 收银台链接） |
+| `PAY_ALIPAY_*` / `PAY_WECHAT_*` | 空 | 支付宝 / 微信支付参数 |
+
+Windows PowerShell 示例：
+
+```powershell
+$env:DB_PASSWORD = "your_mysql_password"
+$env:DASHSCOPE_API_KEY = "sk-xxxxxxxx"
+$env:ALIYUN_ACCESS_KEY_ID = "your-ak"
+$env:ALIYUN_ACCESS_KEY_SECRET = "your-sk"
+$env:JWT_SECRET = "please-change-me-to-a-random-string-at-least-32-bytes"
+```
+
+> 也可以在 `src/main/resources/application-local.yml` 中放置本地配置（该文件已被 `.gitignore` 忽略），启动时加上 `--spring.profiles.active=local`。
+
+### 4. 启动应用
+
+```bash
+# 方式一：直接运行
+mvn spring-boot:run
+
+# 方式二：打包后运行
+mvn clean package -DskipTests
+java -jar target/translation-ai-agent-1.0.0.jar
+```
+
+启动成功后访问：
+
+- 首页：<http://localhost:7002/>
+- 文本翻译：<http://localhost:7002/translate>
+- 文档翻译：<http://localhost:7002/document>
+- 对话翻译：<http://localhost:7002/chat>
+- 术语库：<http://localhost:7002/terminology>
+- 会员中心：<http://localhost:7002/membership>
+- 业务健康检查：`GET http://localhost:7002/api/translation/health`（需登录令牌）
+
+首次使用请先在登录页通过手机号注册账号（验证码为演示实现，会输出在后端日志中）。
+
+### 5. 运行测试
+
+```bash
+mvn test
+```
+
+当前测试覆盖文档翻译器的基础行为：
+
+- `src/test/java/.../PptFileTranslatorTest.java`：旧版 PPT 文本替换、自动换行、行距
+- `src/test/java/.../PptxFileTranslatorTest.java`：PPTX 文本替换与排版
+- `src/test/java/.../PdfFileTranslatorTest.java`：PDF 文本提取、译文叠加、数字跳过
+
+---
+
+## 页面与功能入口
+
+| 路由 | 页面 | 说明 |
+| --- | --- | --- |
+| `/` | 首页 | 平台概览、最近翻译与公告 |
+| `/translate` | 文本翻译 | 单条翻译、语言检测、润色、质量评估入口 |
+| `/translate/batch` | 批量翻译 | 多段文本批量翻译 |
+| `/document` | 文档翻译 | 上传文档、开始翻译、进度轮询、下载译文 |
+| `/terminology` | 术语库 | 术语管理与统计 |
+| `/chat` | 对话翻译 | 会话列表、实时消息、流式翻译与自动回复 |
+| `/history` | 翻译历史 | 历史记录查看 |
+| `/quality` | 质量评估 | 译文质量打分与改进建议 |
+| `/statistics` | 统计分析 | 使用数据可视化 |
+| `/settings` / `/profile` | 设置 / 个人中心 | 偏好设置与账号信息 |
+| `/membership` / `/membership/pay` / `/membership/success` | 会员与支付 | 套餐、扫码收银台、支付结果 |
+| `/orders` / `/orders/{orderNo}` | 订单 | 订单列表与详情 |
+| `/moments` | 动态 | 社区动态 |
+| `/login` | 登录 / 注册 | 手机号 + 密码 / 验证码 |
+| `/mock/alipay/precreate`、`/mock/wechat/unifiedorder` | Mock 收银台 | 未配置真实支付参数时的本地降级页 |
+
+---
+
+## API 概览
+
+所有 REST API 以 `/api` 为前缀，除认证、支付与部分会员下单接口外，均需在请求头携带 `Authorization: Bearer <token>`（或 Cookie `auth_token`）。普通 JSON 响应由 `ApiResponseAdvice` 统一包装为：
+
+```json
+{ "success": true, "message": null, "data": { }, "error": null }
+```
+
+| 模块 | 方法 | 路径 | 说明 |
+| --- | --- | --- | --- |
+| 认证 | `POST` | `/api/auth/register/phone`、`/api/auth/login/phone` | 手机号 + 密码注册 / 登录 |
+| 认证 | `POST` | `/api/auth/code/phone`、`/api/auth/code/register` | 发送登录 / 注册验证码（演示实现，写日志） |
+| 认证 | `POST` | `/api/auth/login/phone-code`、`/api/auth/register/phone-code` | 手机号 + 验证码登录 / 注册 |
+| 认证 | `POST` | `/api/auth/logout` | 退出登录（删除 Redis 会话并清除 Cookie） |
+| 文本翻译 | `POST` | `/api/translation/translate` | 文本翻译（引擎 `ALIBABA_CLOUD` / `QWEN`） |
+| 文本翻译 | `POST` | `/api/translation/batch-translate` | 批量翻译 |
+| 文本翻译 | `POST` | `/api/translation/detect-language` | 语言检测 |
+| 文本翻译 | `GET` | `/api/translation/supported-languages` | 支持的语言列表 |
+| 文本翻译 | `GET` | `/api/translation/engines` | 可用引擎列表 |
+| 文本翻译 | `GET` | `/api/translation/check-language-pair` | 检查语言对是否支持 |
+| 文本翻译 | `POST` | `/api/translation/polish` | 术语 / 风格约束下的译后润色 |
+| 文本翻译 | `GET` | `/api/translation/health` | 服务健康检查 |
+| 文档翻译 | `POST` | `/api/document/upload` | 上传文档并创建待翻译任务（multipart） |
+| 文档翻译 | `POST` | `/api/document/start/{id}` | 扣点并启动（或重启）翻译任务 |
+| 文档翻译 | `GET` | `/api/document/list` | 当前用户文档任务分页列表 |
+| 文档翻译 | `GET` | `/api/document/progress/{id}` | 查询任务进度 |
+| 文档翻译 | `GET` | `/api/document/download/{id}` | 下载译文（二进制流） |
+| 文档翻译 | `GET` | `/api/document/download-url/{id}`、`/original-url/{id}` | 预签名下载链接（10 分钟有效） |
+| 文档翻译 | `DELETE` | `/api/document/delete/{id}` | 删除任务 |
+| 对话翻译 | `POST` / `GET` / `PUT` | `/api/chat/sessions`、`/api/chat/sessions/{sessionId}` | 创建 / 查询 / 更新会话 |
+| 对话翻译 | `POST` | `/api/chat/sessions/{sessionId}/end` | 结束会话 |
+| 对话翻译 | `POST` / `GET` | `/api/chat/messages`、`/api/chat/sessions/{sessionId}/messages` | 发送消息（同步返回译文）/ 消息列表 |
+| 对话翻译 | `GET` | `/api/chat/sessions/{sessionId}/stream`、`/events`、`/auto-reply` | SSE 流式翻译、事件订阅、LLM 自动客服回复 |
+| 术语库 | `GET` / `POST` / `PUT` / `DELETE` | `/api/terminology`、`/api/terminology/{id}`、`/api/terminology/stats` | 术语 CRUD 与统计 |
+| 质量评估 | `POST` | `/api/quality/assess` | 译文质量四维评估 |
+| 点数 | `GET` | `/api/points/balance` | 当前用户点数余额 |
+| 会员 | `GET` / `POST` | `/api/membership/plans`、`/api/membership/subscribe` | 会员套餐 / 直接开通 |
+| 订单 | `POST` / `GET` | `/api/membership/order`、`/api/membership/order/{orderNo}`、`/api/membership/orders` | 创建订单 / 订单详情 / 我的订单 |
+| 支付 | `POST` | `/api/payment/prepay`、`/api/payment/pay`、`/api/payment/confirm` | 扫码预下单 / 直接支付（模拟）/ 确认支付（模拟） |
+
+完整的请求参数、响应字段与示例见 [`docs/API.md`](docs/API.md)。
+
+---
+
+## 项目结构
+
+```text
+translation-ai-agent/
+├── pom.xml                                  # Maven 构建配置（Java 21 / Spring Boot 3.5.6）
+├── README.md
+├── LICENSE
+├── docs/
+│   ├── 智能翻译助手实现方案.md              # 需求与实现蓝图
+│   ├── ARCHITECTURE.md                      # 架构设计说明
+│   ├── API.md                               # REST / SSE 接口文档
+│   ├── CONFIGURATION.md                     # 配置项与环境变量清单
+│   ├── DEPLOYMENT.md                        # 部署与运维指南
+│   └── DATABASE.md                          # 数据库设计说明
+├── database/
+│   ├── 01_create_tables.sql                 # 建表脚本（22 张核心表）
+│   ├── 02_init_data.sql                     # 初始化数据
+│   ├── 03_create_indexes.sql                # 索引与视图
+│   └── PROJECT_SUMMARY.md                   # 数据库设计总结
+└── src/
+    ├── main/
+    │   ├── java/cn/net/hbl/ai/translation/
+    │   │   ├── TranslationAiAgentApplication.java
+    │   │   ├── config/          # Web / Redis / MinIO / 异步线程池 / DashScope / 支付 / 属性配置
+    │   │   ├── controller/      # REST 与页面控制器（11 个）
+    │   │   ├── converter/       # 枚举转换器
+    │   │   ├── dto/             # 请求 / 响应 DTO（含 auth、chat 子包）
+    │   │   ├── entity/          # JPA 实体（22 个）
+    │   │   ├── enums/           # 业务枚举
+    │   │   ├── exception/       # 自定义异常
+    │   │   ├── filter/          # 请求日志过滤器
+    │   │   ├── handler/         # 全局异常处理
+    │   │   ├── mq/              # RocketMQ 订单延迟取消（生产者 / 监听器）
+    │   │   ├── payment/         # 支付渠道抽象与支付宝 / 微信 / 银联实现
+    │   │   ├── repository/      # Spring Data JPA 仓库
+    │   │   ├── security/        # JWT、鉴权拦截器、用户上下文
+    │   │   ├── service/         # 业务服务接口与实现
+    │   │   │   ├── file/        # 文档翻译器（PDF / Word / Excel / PPT / TXT）
+    │   │   │   ├── impl/        # 核心业务实现
+    │   │   │   ├── llm/         # RAG 检索与通义千问对话
+    │   │   │   ├── sse/         # SSE 流式推送
+    │   │   │   └── translation/ # 翻译引擎适配（阿里云 MT / Qwen）
+    │   │   └── util/            # 密码工具、用户上下文工具
+    │   └── resources/
+    │       ├── application.yml  # 应用配置（敏感项全部支持环境变量覆盖）
+    │       ├── static/          # 静态资源
+    │       └── templates/       # Thymeleaf 页面模板（22 个）
+    └── test/java/...            # 文档翻译器单元测试
+```
+
+---
+
+## 核心设计要点
+
+- **多引擎路由与降级**：`TranslationServiceImpl` 默认使用 `ALIBABA_CLOUD`，可选 `QWEN`；其他引擎名走 Mock 演示引擎。语言检测按 `Qwen → 阿里云 → Mock` 逐级降级，保证外部服务不可用时主流程不中断。
+- **RAG 上下文**：`RagService` 从术语库与历史翻译记录中检索上下文，若容器中存在 `EmbeddingModel` 则做余弦相似度排序，否则使用关键词检索；术语以 `[[...]]` 形式预处理进源文本，并作为约束写入 Prompt。
+- **文档翻译保真**：`DocumentTranslationServiceImpl` 通过 `DocumentFileTranslatorFactory` 按扩展名选择翻译器，基于 POI / PDFBox 在保留段落、表格、文本框与样式的前提下替换文本；使用任务版本号保证重复点击“开始翻译”时安全重启旧线程。
+- **统一响应与异常**：`ApiResponseAdvice` 统一包装 `/api/**` 的 JSON 响应（SSE 与二进制下载除外），`GlobalExceptionHandler` 统一转换为 `ApiResponse` 错误体。
+- **安全配置**：仓库内不保存任何真实密钥；数据库、Redis、MinIO、AI 服务与支付参数全部通过环境变量覆盖；`JwtUtil` 支持 `JWT_SECRET` 注入。
+
+---
+
+## 已知限制与后续规划
+
+- 验证码目前为演示实现：生成后仅输出到日志，未接入短信服务商；验证码存储为单机内存 `ConcurrentHashMap`。
+- 未配置真实密钥时，翻译、支付等能力会进入 Mock / 本地降级流程，仅用于演示，不可用于生产。
+- 银联渠道为占位实现（返回 `unionpay://qr?...` 自定义 scheme），完整接入需对接银联预下单接口。
+- 支付确认接口 `/api/payment/confirm` 目前为模拟回调，不校验第三方签名；生产环境需接入支付宝 / 微信官方异步通知验签。
+- 前端翻译引擎下拉框的选项（Google / 百度 / 腾讯 / 微软 / DeepL）为界面占位，后端当前实际接入的引擎为 `ALIBABA_CLOUD` 与 `QWEN`。
+- `api-keys`、`help`、`api-docs`、`feedback`、`about`、`contact` 页面路由对应的模板尚未提供。
+- `spring.jpa.show-sql` 与 SQL 参数日志默认开启，生产部署前请按 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) 收敛。
+- 翻译结果缓存方法 `getTranslationCache` / `setTranslationCache` 当前为空实现；`detectLanguage` 与 `getSupportedLanguages` 使用 Spring Cache 注解缓存。
+- `pom.xml` 未引入 `spring-boot-starter-actuator`，`management.*` 配置需添加该依赖后才会暴露 `/actuator/**` 端点。
+
+---
+
+## 文档索引
+
+| 文档 | 内容 |
+| --- | --- |
+| [`docs/智能翻译助手实现方案.md`](docs/智能翻译助手实现方案.md) | 需求范围、总体架构、各功能模块实现方案与 AI 增强规划 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 分层架构、核心业务流程、鉴权机制、降级策略与扩展点 |
+| [`docs/API.md`](docs/API.md) | 全部 REST / SSE 接口、请求响应字段、枚举值与调用示例 |
+| [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) | `application.yml` 配置项说明、环境变量清单与本地开发配置建议 |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | 本地启动、生产部署清单、Nginx 反向代理、监控与故障排查 |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | 数据库表结构、实体映射与数据关系说明 |
+| [`database/PROJECT_SUMMARY.md`](database/PROJECT_SUMMARY.md) | 数据库设计项目总结 |
+
+---
+
+## 安全说明
+
+1. 仓库中已移除真实服务器地址、密码与对象存储密钥，请勿在提交中写入任何真实凭据。
+2. 生产环境必须设置：`DB_PASSWORD`、`REDIS_PASSWORD`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`JWT_SECRET`、`DASHSCOPE_API_KEY`、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET` 以及支付相关参数。
+3. `database/translation_init_2025-12-01.sql` 为包含真实用户数据的本地数据导出，已通过 `.gitignore` 排除，不随仓库发布。
+4. 如发现安全问题，请通过 GitHub Issues 或仓库主页联系方式私下告知，不要直接公开敏感信息。
+
+---
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源。
+
+## 作者
+
+- GitHub：[@LongLongMorty](https://github.com/LongLongMorty)
+- 邮箱：2134693323@qq.com
