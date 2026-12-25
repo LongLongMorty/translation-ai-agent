@@ -422,9 +422,13 @@
                             size: pageSize
                         });
 
-                        const data = response.data || [];
-                        totalPages = response.totalPages || 0;
-                        totalElements = response.totalElements || 0;
+                        // 后端返回：{ success, data: { data: [...术语], page, size, totalPages, totalElements } }
+                        const pageObj = (response && response.data) ? response.data : {};
+                        const data = Array.isArray(pageObj)
+                            ? pageObj
+                            : (Array.isArray(pageObj.data) ? pageObj.data : (Array.isArray(pageObj.content) ? pageObj.content : []));
+                        totalPages = pageObj.totalPages || 0;
+                        totalElements = pageObj.totalElements || 0;
 
                         const tbody = $('.terminology-table tbody');
                         if (data.length === 0) {

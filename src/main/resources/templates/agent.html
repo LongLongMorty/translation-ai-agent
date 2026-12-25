@@ -38,11 +38,12 @@
         <!-- 顶部介绍 -->
         <div class="agent-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
+                <p class="pd-kicker">AI Agent · 多步工具调用</p>
                 <h1 class="h3 mb-1"><i class="fas fa-robot me-2"></i>AI 智能体 · 翻译 Agent</h1>
-                <p class="mb-0 opacity-75">自主规划任务、调用平台工具（翻译 / 语言检测 / 术语库 / 质量评估 / 润色 / 点数），并展示可追踪的执行步骤。</p>
+                <p class="mb-0 opacity-75">自主规划任务、调用平台工具（翻译 / 语言检测 / 术语库 / 质量评估 / 润色 / 点数），每一步都落库并可在时间线中回放。</p>
             </div>
             <div class="text-end">
-                <div class="small opacity-75">LLM：OpenAI 兼容接口（默认通义千问，可由环境变量配置）</div>
+                <div class="small opacity-75">模型由环境变量配置：<code>DASHSCOPE_MODEL</code>（在线翻译） · <code>DASHSCOPE_AGENT_MODEL</code>（Agent）</div>
                 <button class="btn btn-light btn-sm mt-2" id="newSessionBtn"><i class="fas fa-plus me-1"></i>新会话</button>
             </div>
         </div>

@@ -267,148 +267,157 @@
 
 <body>
     <div th:fragment="content">
-        <!-- 英雄区域 -->
-        <div class="hero-section">
+        <!-- 英雄区：译稿校样台（Proof Desk） -->
+        <section class="pd-hero" aria-labelledby="pdHeroTitle">
             <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-lg-6">
-                        <h1 class="display-4 fw-bold mb-4">智能翻译助手 AI Agent</h1>
-                        <p class="lead mb-4">基于Spring AI的在线多语言翻译助手，支持文本翻译、文档翻译和实时对话翻译。无需下载，即开即用，让语言不再是沟通的障碍。</p>
-                        <div class="d-flex gap-3 flex-wrap">
-                            <a href="#translate" class="btn btn-light btn-lg" onclick="scrollToDemo()">
-                                <i class="fas fa-rocket me-2"></i>立即在线体验
-                            </a>
-                            <a href="#translate" class="btn btn-outline-light btn-lg" onclick="scrollToDemo()">
-                                <i class="fas fa-cloud me-2"></i>云端智能翻译
-                            </a>
+                <div class="row align-items-center g-5">
+                    <div class="col-lg-6 pd-hero-copy">
+                        <p class="pd-kicker">软件体系结构 · 课程大作业 · AI Agent 方向</p>
+                        <h1 class="pd-hero-title" id="pdHeroTitle">把翻译流程，<br>交给一支<span class="pd-underline">会规划</span>的 Agent。</h1>
+                        <p class="pd-hero-lead">翻译、语言检测、术语库、质量评估、润色与点数查询被封装成 7 个平台工具；大模型自主规划、分步调用，每一步都留下可回放的轨迹。未配置密钥时自动切换规则降级，演示不中断。</p>
+                        <div class="d-flex flex-wrap gap-3">
+                            <a href="#translate" class="btn pd-btn-primary btn-lg" onclick="scrollToDemo()">立即在线体验</a>
+                            <a href="/agent" class="btn pd-btn-ghost btn-lg">打开 AI 智能体 <i class="fas fa-arrow-right ms-2"></i></a>
                         </div>
-                        <div class="mt-4">
-                            <div class="text-white fs-5" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.8); font-weight: 700;">
-                                <strong><i class="fas fa-check-circle me-2 text-success"></i>无需安装</strong>
-                                <strong><i class="fas fa-check-circle me-2 ms-3 text-success"></i>云端处理</strong>
-                                <strong><i class="fas fa-check-circle me-2 ms-3 text-success"></i>实时翻译</strong>
+                        <dl class="pd-stats">
+                            <div><dt>07</dt><dd>平台工具</dd></div>
+                            <div><dt>06</dt><dd>最大规划步数</dd></div>
+                            <div><dt>35</dt><dd>单元测试通过</dd></div>
+                            <div><dt>04</dt><dd>容器 · 华为云 ECS</dd></div>
+                        </dl>
                     </div>
+                    <div class="col-lg-6">
+                        <!-- 签名元素：译稿校样单（取自真实演示任务，非占位图） -->
+                        <aside class="pd-proof" aria-label="译稿校样单示例">
+                            <header class="pd-proof-head">
+                                <span class="pd-proof-no">译稿校样单 · No. 001</span>
+                                <span class="pd-proof-model">deepseek-v4.1-flash-1214</span>
+                            </header>
+                            <div class="pd-proof-body">
+                                <div class="pd-proof-row">
+                                    <span class="pd-proof-label">原文 · 中文</span>
+                                    <p class="pd-proof-src">人工智能正在改变世界</p>
+                                </div>
+                                <div class="pd-proof-row">
+                                    <span class="pd-proof-label">译文 · English</span>
+                                    <p><span class="pd-proof-dst">Artificial Intelligence is changing the world.</span></p>
+                                </div>
+                                <div class="pd-proof-score">
+                                    <span>质量评估</span><strong>95</strong>
+                                    <span class="pd-proof-dim">准确性 98 · 流畅性 96 · 一致性 95 · 完整性 100</span>
+                                </div>
+                                <ul class="pd-proof-trace" aria-label="Agent 执行轨迹">
+                                    <li><span>01</span>规划 PLAN · 调用工具 [translate_text]</li>
+                                    <li><span>02</span>工具 translate_text · QWEN 引擎（1017）</li>
+                                    <li><span>03</span>规划 PLAN · 调用工具 [assess_quality]</li>
+                                    <li><span>04</span>最终答复 FINAL · 7 步 · 约 7.7s</li>
+                                </ul>
+                                <div class="pd-proof-seal" aria-hidden="true">已校</div>
                             </div>
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="text-center">
-                            <i class="fas fa-globe display-1 opacity-75"></i>
-                        </div>
+                            <footer class="pd-proof-foot">
+                                <span>Agent 模型 1214 · 翻译模型 1017</span>
+                                <span>可追踪 · 可回放 · 可降级</span>
+                            </footer>
+                        </aside>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- 功能特性 -->
-        <section id="features" class="container">
-            <div class="text-center mb-5">
-                <h2 class="display-5 fw-bold mb-3">核心功能</h2>
-                <p class="lead text-muted">全方位的翻译解决方案，满足不同场景的翻译需求</p>
-                    </div>
-
-            <div class="row">
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card">
-                        <div class="feature-icon">
-                            <i class="fas fa-language"></i>
-                </div>
-                        <h4 class="fw-bold mb-3">文本翻译</h4>
-                        <p class="text-muted mb-3">支持中英日韩等多语言互译，智能识别语言类型，提供准确流畅的翻译结果。</p>
-                        <ul class="list-unstyled">
-                            <li><i class="fas fa-check text-success me-2"></i>支持50+语言</li>
-                            <li><i class="fas fa-check text-success me-2"></i>智能语言检测</li>
-                            <li><i class="fas fa-check text-success me-2"></i>云端实时处理</li>
-                        </ul>
-            </div>
-                    </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card">
-                        <div class="feature-icon">
-                            <i class="fas fa-file-alt"></i>
-                </div>
-                        <h4 class="fw-bold mb-3">文档翻译</h4>
-                        <p class="text-muted mb-3">PDF、Word、Excel文档智能翻译，保持原有格式，支持批量处理。</p>
-                        <ul class="list-unstyled">
-                            <li><i class="fas fa-check text-success me-2"></i>在线格式保持</li>
-                            <li><i class="fas fa-check text-success me-2"></i>云端批量处理</li>
-                            <li><i class="fas fa-check text-success me-2"></i>多种文档格式</li>
-                        </ul>
-            </div>
-                    </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card">
-                        <div class="feature-icon">
-                            <i class="fas fa-comments"></i>
-                </div>
-                        <h4 class="fw-bold mb-3">实时对话翻译</h4>
-                        <p class="text-muted mb-3">聊天场景的实时翻译，支持语音输入，让跨语言交流更加自然。</p>
-                        <ul class="list-unstyled">
-                            <li><i class="fas fa-check text-success me-2"></i>在线实时翻译</li>
-                            <li><i class="fas fa-check text-success me-2"></i>云端语音识别</li>
-                            <li><i class="fas fa-check text-success me-2"></i>对话上下文</li>
-                        </ul>
-            </div>
-                    </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card">
-                        <div class="feature-icon">
-                            <i class="fas fa-book"></i>
-                </div>
-                        <h4 class="fw-bold mb-3">术语库管理</h4>
-                        <p class="text-muted mb-3">专业术语的定制化翻译，建立行业术语库，确保翻译的专业性和一致性。</p>
-                        <ul class="list-unstyled">
-                            <li><i class="fas fa-check text-success me-2"></i>云端术语库</li>
-                            <li><i class="fas fa-check text-success me-2"></i>在线行业词典</li>
-                            <li><i class="fas fa-check text-success me-2"></i>团队云端共享</li>
-                        </ul>
-            </div>
-        </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card">
-                        <div class="feature-icon">
-                            <i class="fas fa-chart-line"></i>
-            </div>
-                        <h4 class="fw-bold mb-3">翻译质量评估</h4>
-                        <p class="text-muted mb-3">自动评估翻译准确性，提供质量评分和改进建议，持续优化翻译效果。</p>
-                        <ul class="list-unstyled">
-                            <li><i class="fas fa-check text-success me-2"></i>在线质量评分</li>
-                            <li><i class="fas fa-check text-success me-2"></i>云端改进建议</li>
-                            <li><i class="fas fa-check text-success me-2"></i>历史对比分析</li>
-                        </ul>
-                    </div>
-            </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card">
-                        <div class="feature-icon">
-                            <i class="fas fa-cogs"></i>
-                    </div>
-                        <h4 class="fw-bold mb-3">智能优化</h4>
-                        <p class="text-muted mb-3">基于AI的智能优化，学习用户习惯，提供个性化的翻译体验。</p>
-                        <ul class="list-unstyled">
-                            <li><i class="fas fa-check text-success me-2"></i>在线个性化学习</li>
-                            <li><i class="fas fa-check text-success me-2"></i>云端翻译记忆</li>
-                            <li><i class="fas fa-check text-success me-2"></i>智能推荐优化</li>
-                        </ul>
-            </div>
-                    </div>
             </div>
         </section>
 
+        <!-- 功能清单 -->
+        <section id="features" class="container">
+            <div class="pd-section-head">
+                <div>
+                    <p class="pd-kicker">功能清单</p>
+                    <h2>一个工作台，覆盖翻译全流程</h2>
+                    <p>从多引擎文本翻译到会规划、会调用工具的 AI Agent —— 课程大作业的全部能力都可以在下面的在线演示区直接上手。</p>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-language"></i></div>
+                        <h4>文本翻译</h4>
+                        <p>大模型（QWEN）与阿里云机器翻译双引擎可选，自动检测语言，并结合术语库与上下文增强。</p>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check me-2"></i>QWEN / ALIBABA_CLOUD 双引擎</li>
+                            <li><i class="fas fa-check me-2"></i>语言自动检测与缓存</li>
+                            <li><i class="fas fa-check me-2"></i>术语与 RAG 上下文增强</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-file-alt"></i></div>
+                        <h4>文档翻译</h4>
+                        <p>上传 PDF / Word / Excel / PPT / TXT，异步翻译并保留原格式，完成后一键下载译文或原件。</p>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check me-2"></i>8 种文档格式 · 保持原格式</li>
+                            <li><i class="fas fa-check me-2"></i>异步进度轮询与结果导出</li>
+                            <li><i class="fas fa-check me-2"></i>RustFS（S3 兼容）对象存储</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-comments"></i></div>
+                        <h4>对话与批量翻译</h4>
+                        <p>聊天式翻译对话，适合多轮场景；批量翻译一次提交多条文本，统一选择语言与引擎。</p>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check me-2"></i>多会话对话翻译</li>
+                            <li><i class="fas fa-check me-2"></i>批量文本一次提交</li>
+                            <li><i class="fas fa-check me-2"></i>历史记录可回看</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-book"></i></div>
+                        <h4>术语库管理</h4>
+                        <p>按用户隔离的术语库，支持新增、搜索与语言对；翻译时自动检索术语并注入模型上下文。</p>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check me-2"></i>用户级术语隔离</li>
+                            <li><i class="fas fa-check me-2"></i>关键词与语言对检索</li>
+                            <li><i class="fas fa-check me-2"></i>翻译时自动应用术语</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                        <h4>翻译质量评估</h4>
+                        <p>从准确性、流畅性、一致性、完整性四个维度打分并给出改进建议；模型不可用时自动启发式兜底。</p>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check me-2"></i>四维质量评分与建议</li>
+                            <li><i class="fas fa-check me-2"></i>评估结果落库可回查</li>
+                            <li><i class="fas fa-check me-2"></i>失败自动降级启发式评分</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-robot"></i></div>
+                        <h4>AI 智能体</h4>
+                        <p>用自然语言下达任务，大模型自主规划并调用 7 个平台工具，最多 6 步；每一步都落库并可在页面回放。</p>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check me-2"></i>7 个平台工具 · function calling</li>
+                            <li><i class="fas fa-check me-2"></i>多步规划与历史会话记忆</li>
+                            <li><i class="fas fa-check me-2"></i>无 Key / 异常时规则降级</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- 在线翻译 -->
         <section id="translate" class="container mt-5">
-            <div class="text-center mb-5">
-                <h2 class="display-5 fw-bold mb-3">在线翻译</h2>
-                <p class="lead text-muted">体验智能翻译助手的强大在线功能，无需下载安装</p>
-                <div class="alert alert-info d-inline-block">
-                    <i class="fas fa-cloud me-2"></i>
-                    <strong>100% 在线服务</strong> - 所有翻译处理均在云端完成，确保数据安全和处理效率
-                    </div>
+            <div class="pd-section-head">
+                <div>
+                    <p class="pd-kicker">现场演示</p>
+                    <h2>在线翻译与工具</h2>
+                    <p>选择下面任一功能，使用右上角登录（演示账号 <code>13900000001 / test123456</code>，无需验证码）即可直接体验。</p>
+                </div>
             </div>
 
             <!-- 功能标签页 -->

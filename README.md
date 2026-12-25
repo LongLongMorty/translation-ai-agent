@@ -38,6 +38,7 @@
 | 点数与会员 | 文本翻译按次扣点、文档翻译按任务扣点，点数不足时使用会员配额；支持包月/包季/包年会员 |
 | 订单与支付 | 会员订单创建与查询、扫码预下单、支付确认；支持支付宝、微信支付、银联（占位）及 Mock 收银台降级 |
 | 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；Actuator 健康检查与 Prometheus 指标（`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus`）；Agent 任务/步骤表可追踪执行过程 |
+| 界面设计 | **Proof Desk（译稿校样台）**设计系统：冷调校样纸 + 墨黑 + 校对朱红 + 墨青；衬线标题、等宽步骤/模型信息；全站统一样式见 `src/main/resources/static/css/proof-desk.css`，首页含“译稿校样单”签名组件与 Agent 执行轨迹展示 |
 | 容器化部署 | 多阶段 `Dockerfile`（Maven + JDK 21 构建 → JRE 21 非 root 运行）与 `docker-compose.yml`（app + MySQL + Redis + RustFS（S3 兼容对象存储）一键启动，含健康检查与初始化 SQL 挂载）；已在华为云 ECS 实测部署（4 容器 healthy、公网 `/agent` 真实大模型 7 步、文档翻译端到端） |
 
 > 实现蓝图与需求设计见 [`docs/智能翻译助手实现方案.md`](docs/智能翻译助手实现方案.md)。
