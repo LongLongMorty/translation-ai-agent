@@ -267,58 +267,55 @@
 
 <body>
     <div th:fragment="content">
-        <!-- 英雄区：译稿校样台（Proof Desk） -->
+        <!-- 英雄区：Apple 风格主视觉 -->
         <section class="pd-hero" aria-labelledby="pdHeroTitle">
             <div class="container">
-                <div class="row align-items-center g-5">
-                    <div class="col-lg-6 pd-hero-copy">
-                        <p class="pd-kicker">软件体系结构 · 课程大作业 · AI Agent 方向</p>
-                        <h1 class="pd-hero-title" id="pdHeroTitle">把翻译流程，<br>交给一支<span class="pd-underline">会规划</span>的 Agent。</h1>
-                        <p class="pd-hero-lead">翻译、语言检测、术语库、质量评估、润色与点数查询被封装成 7 个平台工具；大模型自主规划、分步调用，每一步都留下可回放的轨迹。未配置密钥时自动切换规则降级，演示不中断。</p>
-                        <div class="d-flex flex-wrap gap-3">
-                            <a href="#translate" class="btn pd-btn-primary btn-lg" onclick="scrollToDemo()">立即在线体验</a>
-                            <a href="/agent" class="btn pd-btn-ghost btn-lg">打开 AI 智能体 <i class="fas fa-arrow-right ms-2"></i></a>
-                        </div>
-                        <dl class="pd-stats">
-                            <div><dt>07</dt><dd>平台工具</dd></div>
-                            <div><dt>06</dt><dd>最大规划步数</dd></div>
-                            <div><dt>35</dt><dd>单元测试通过</dd></div>
-                            <div><dt>04</dt><dd>容器 · 华为云 ECS</dd></div>
-                        </dl>
+                <div class="pd-hero-copy text-center">
+                    <p class="pd-kicker">软件体系结构课程大作业 · AI Agent 方向</p>
+                    <h1 class="pd-hero-title" id="pdHeroTitle">把翻译流程，<br>交给一支<span class="pd-gradient">会规划</span>的 Agent。</h1>
+                    <p class="pd-hero-lead">翻译、语言检测、术语库、质量评估、润色与点数查询被封装成 7 个平台工具；大模型自主规划、分步调用，每一步都留下可回放的轨迹。未配置密钥时自动切换规则降级，演示不中断。</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-3">
+                        <a href="#translate" class="btn pd-btn-primary btn-lg" onclick="scrollToDemo()">立即在线体验</a>
+                        <a href="/agent" class="btn pd-btn-ghost btn-lg">打开 AI 智能体 <i class="fas fa-chevron-right ms-1 small"></i></a>
                     </div>
-                    <div class="col-lg-6">
-                        <!-- 签名元素：译稿校样单（取自真实演示任务，非占位图） -->
-                        <aside class="pd-proof" aria-label="译稿校样单示例">
-                            <header class="pd-proof-head">
-                                <span class="pd-proof-no">译稿校样单 · No. 001</span>
-                                <span class="pd-proof-model">deepseek-v4.1-flash-1214</span>
-                            </header>
-                            <div class="pd-proof-body">
-                                <div class="pd-proof-row">
-                                    <span class="pd-proof-label">原文 · 中文</span>
-                                    <p class="pd-proof-src">人工智能正在改变世界</p>
+                    <dl class="pd-stats">
+                        <div><dt>07</dt><dd>平台工具</dd></div>
+                        <div><dt>06</dt><dd>最大规划步数</dd></div>
+                        <div><dt>35</dt><dd>单元测试通过</dd></div>
+                        <div><dt>4</dt><dd>容器 · 华为云 ECS</dd></div>
+                    </dl>
+                </div>
+                <div class="pd-stage">
+                    <div class="pd-window" role="img" aria-label="AI 智能体执行翻译与质量评估任务的示例窗口">
+                        <div class="pd-window-bar">
+                            <span class="pd-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                            <span class="pd-window-title">AI 智能体 · 翻译 Agent</span>
+                            <span class="pd-window-model">deepseek-v4.1-flash-1214</span>
+                        </div>
+                        <div class="pd-window-body">
+                            <div class="pd-win-col">
+                                <div class="pd-win-label">最终答复 <span class="pd-pill-ok">已完成 · 7 步 · 7.7s</span></div>
+                                <div class="pd-pair">
+                                    <span class="pd-src">人工智能正在改变世界</span>
+                                    <span class="pd-arrow"><i class="fas fa-arrow-down"></i></span>
+                                    <span class="pd-dst">Artificial Intelligence is changing the world.</span>
                                 </div>
-                                <div class="pd-proof-row">
-                                    <span class="pd-proof-label">译文 · English</span>
-                                    <p><span class="pd-proof-dst">Artificial Intelligence is changing the world.</span></p>
+                                <div class="pd-score">
+                                    <strong>95</strong>
+                                    <div><b>质量评估 · 优秀</b><span>准确性 98 · 流畅性 96 · 一致性 95 · 完整性 100</span></div>
                                 </div>
-                                <div class="pd-proof-score">
-                                    <span>质量评估</span><strong>95</strong>
-                                    <span class="pd-proof-dim">准确性 98 · 流畅性 96 · 一致性 95 · 完整性 100</span>
-                                </div>
-                                <ul class="pd-proof-trace" aria-label="Agent 执行轨迹">
-                                    <li><span>01</span>规划 PLAN · 调用工具 [translate_text]</li>
-                                    <li><span>02</span>工具 translate_text · QWEN 引擎（1017）</li>
-                                    <li><span>03</span>规划 PLAN · 调用工具 [assess_quality]</li>
-                                    <li><span>04</span>最终答复 FINAL · 7 步 · 约 7.7s</li>
-                                </ul>
-                                <div class="pd-proof-seal" aria-hidden="true">已校</div>
                             </div>
-                            <footer class="pd-proof-foot">
-                                <span>Agent 模型 1214 · 翻译模型 1017</span>
-                                <span>可追踪 · 可回放 · 可降级</span>
-                            </footer>
-                        </aside>
+                            <div class="pd-win-col">
+                                <div class="pd-win-label">执行步骤 <span>PLAN / TOOL / FINAL</span></div>
+                                <ol class="pd-trace">
+                                    <li><i class="dot"></i><div><b>规划 PLAN</b><span>模型决策：调用工具 [translate_text]</span></div></li>
+                                    <li><i class="dot"></i><div><b>工具 translate_text</b><span>QWEN 引擎 · deepseek-v4.1-flash-1017 · 819 ms</span></div></li>
+                                    <li><i class="dot"></i><div><b>规划 PLAN</b><span>模型决策：调用工具 [assess_quality]</span></div></li>
+                                    <li><i class="dot"></i><div><b>工具 assess_quality</b><span>四维评分：准确性 / 流畅性 / 一致性 / 完整性</span></div></li>
+                                    <li><i class="dot ok"></i><div><b>最终答复 FINAL</b><span>译文 + 质量评估 + 改进建议</span></div></li>
+                                </ol>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
