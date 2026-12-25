@@ -232,7 +232,7 @@ sequenceDiagram
 - **安全重启**：每个任务维护内存版本号 `taskRunVersion`；重复点击“开始翻译”会递增版本号并重置进度，旧线程检测到版本不一致后主动终止，避免覆盖新任务进度。
 - **进度更新**：`updateProgress` 保证进度单调不降；线程内阶段为 20%（准备）→ 40%（下载源文件）→ 60%（开始处理）→ 75% / 90%（整合/上传）→ 100%（完成）。
 - **失败处理**：异步线程异常时将任务置为 `PAUSED` 并记录错误信息，便于重新启动。
-- **查询与下载**：`GET /api/document/progress/{id}` 返回进度（其中 `totalPages`、`processingTime` 为占位模拟值）；`GET /api/document/download/{id}` 仅在 `COMPLETED` 时返回译文二进制流；`download-url`/`original-url` 返回 10 分钟有效的 MinIO 预签名链接。
+- **查询与下载**：`GET /api/document/progress/{id}` 返回进度（其中 `totalPages`、`processingTime` 为占位模拟值）；`GET /api/document/download/{id}` 仅在 `COMPLETED` 时返回译文二进制流，`GET /api/document/download-original/{id}` 返回原始上传文档；页面下载由这两个后端流式代理接口完成（`download-url`/`original-url` 返回的 10 分钟预签名链接指向容器内 `minio:9000`，浏览器不可直接访问）。
 
 ### 5.3 文档翻译器
 

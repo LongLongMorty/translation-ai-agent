@@ -54,7 +54,7 @@
 | 机器翻译 | 阿里云机器翻译 SDK `alimt20181012` 1.3.1（失败时降级 Mock 引擎） |
 | 数据库 | MySQL 8.0+（JPA / Hibernate，`ddl-auto: update`） |
 | 缓存 / 会话 | Redis（登录态 `auth:token:{token}`、缓存配置） |
-| 对象存储 | MinIO Java SDK 8.5.7（S3 兼容；原始文档与译文存储、预签名下载）。Docker Compose 使用 `rustfs/rustfs`（S3 兼容，MinIO 官方 Docker Hub 镜像已下架），应用代码无需改动 |
+| 对象存储 | MinIO Java SDK 8.5.7（S3 兼容；原始文档与译文存储）。页面下载走后端 `/api/document/download/{id}`、`/download-original/{id}` 流式代理（预签名 URL 指向容器内 `minio:9000`，浏览器不可直连）；Docker Compose 使用 `rustfs/rustfs`，应用代码无需改动 |
 | 文档处理 | Apache POI 5.2.4（Word / Excel / PPT）、PDFBox 3.0.2（PDF） |
 | 认证 | JJWT 0.11.5（HS256）+ Redis 会话 |
 | 消息队列（可选） | RocketMQ Spring Boot Starter 2.3.0（订单 30 分钟延迟取消） |
@@ -298,8 +298,9 @@ mvn test
 | 文档翻译 | `POST` | `/api/document/start/{id}` | 扣点并启动（或重启）翻译任务 |
 | 文档翻译 | `GET` | `/api/document/list` | 当前用户文档任务分页列表 |
 | 文档翻译 | `GET` | `/api/document/progress/{id}` | 查询任务进度 |
-| 文档翻译 | `GET` | `/api/document/download/{id}` | 下载译文（二进制流） |
-| 文档翻译 | `GET` | `/api/document/download-url/{id}`、`/original-url/{id}` | 预签名下载链接（10 分钟有效） |
+| 文档翻译 | `GET` | `/api/document/download/{id}` | 下载译文（二进制流，附件文件名 `translated_<原名>`） |
+| 文档翻译 | `GET` | `/api/document/download-original/{id}` | 下载原始上传文档（二进制流，附件文件名 `<原名>`；前端“下载原件/导出”使用） |
+| 文档翻译 | `GET` | `/api/document/download-url/{id}`、`/original-url/{id}` | 预签名下载链接（10 分钟有效；地址为应用配置的对象存储端点，容器部署下为内网 `minio:9000`，浏览器应改用上面的后端代理接口） |
 | 文档翻译 | `DELETE` | `/api/document/delete/{id}` | 删除任务 |
 | 对话翻译 | `POST` / `GET` / `PUT` | `/api/chat/sessions`、`/api/chat/sessions/{sessionId}` | 创建 / 查询 / 更新会话 |
 | 对话翻译 | `POST` | `/api/chat/sessions/{sessionId}/end` | 结束会话 |
@@ -402,6 +403,7 @@ translation-ai-agent/
 - **AI Agent 相关限制**：未配置 `DASHSCOPE_API_KEY` 时仅能走规则降级路径（支持翻译+质量评估、润色、语言检测、术语检索、点数查询；`add_terminology` 等复杂参数抽取依赖大模型路径）；规则路径翻译在无任何引擎密钥时使用 `MOCK` 演示引擎；质量评估兜底为本地启发式评分；`/actuator/**` 默认未纳入登录鉴权，生产需通过安全组/Nginx 限制访问（详见 `docs/DEPLOYMENT.md` 与 `deliverables/04-软件体系结构分析与评估.md`）。
 - **大模型兼容性与双模型路由**：`ai.dashscope.base-url` 可指向任意 OpenAI 兼容 Chat Completions 端点（完整 `/chat/completions` 地址），目标模型需支持 tools/tool_calling。云端实测：普通在线翻译等使用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`（日志 `QWEN 翻译成功，model=deepseek-v4.1-flash-1017`），Agent 编排使用 `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（任务 `model=deepseek-v4.1-flash-1214`、`fallback=false`、7 步：模型规划→翻译→评估→最终答复）。
 - **在线翻译计费/页面修复**：引擎返回 `status=ERROR` 时不再扣点（返回 `usedPoints=0`、余额不变）；`/translate`、`/translate/batch` 已修复请求字段为 `translationEngine` 并对接真实翻译接口（批量页不再是前端模拟），`/translate/batch` 模板布局修复为 200 可访问；`TranslationController` 以服务端登录态为准覆盖 `userId`，防止客户端伪造用户 ID 扣他人点数。
+- **文档翻译导出修复**：原先首页“文档翻译”结果里的“下载/下载原件”打开的是 `http://minio:9000/...` 预签名链接（容器内网地址，浏览器不可达）。现改为统一由后端流式代理下载：新增 `GET /api/document/download-original/{id}`（下载原件），`GET /api/document/download/{id}` 使用 ASCII 回退名 + UTF-8 `filename*`（支持中文文件名）；首页与 `/document` 页面的下载改用带 `Authorization` 的 `fetch` + Blob 保存（均支持下载译文与原件）；`/document` 页轮询刷新在任务数据未变化或下拉菜单展开时不再重绘 DOM，避免“下载/删除”菜单被轮询关闭。
 - **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与实测截图（真实大模型本地截图 `ui-agent-llm-result.png`、华为云 ECS 公网页面 `ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
 
 ---

@@ -316,9 +316,10 @@ Query 参数（均可选）：`translationEngine`、`targetLanguage`、`translat
 
 ### 3.5 下载译文
 
-- `GET /api/document/download/{id}`：直接返回译文二进制流（`Content-Disposition: attachment`），未完成时返回 404/错误；**不包装为 ApiResponse**。
-- `GET /api/document/download-url/{id}`：返回预签名下载链接，`{ "url": "...", "filename": "demo.docx" }`（10 分钟有效）。
-- `GET /api/document/original-url/{id}`：返回原文件预签名下载链接。
+- `GET /api/document/download/{id}`：直接返回译文二进制流（`Content-Disposition: attachment; filename="download.<ext>"; filename*=UTF-8''translated_<原名>`），未完成时返回 404/错误；**不包装为 ApiResponse**。
+- `GET /api/document/download-original/{id}`：返回原始上传文档二进制流（附件名为原文件名，支持中文 `filename*`）；前端“下载原件”使用。
+- `GET /api/document/download-url/{id}`：返回预签名下载链接，`{ "url": "...", "filename": "demo.docx" }`（10 分钟有效）。**注意**：容器化部署时预签名 URL 的主机是应用配置的对象存储地址（`http://minio:9000`），浏览器无法直连；页面导出/下载请使用上面的 `/download/{id}` 与 `/download-original/{id}`。
+- `GET /api/document/original-url/{id}`：返回原文件预签名下载链接（同上，仅适用于浏览器可直连 S3 端点的部署）。
 
 ### 3.6 删除任务
 

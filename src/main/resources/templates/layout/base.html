@@ -498,6 +498,33 @@
                 return hours + '小时' + (minutes % 60) + '分';
             },
 
+            // 将带鉴权的 fetch 响应保存为本地文件（解析 Content-Disposition，支持中文 filename*）
+            saveBlobResponse: async function(res, fallbackName) {
+                const cd = res.headers.get('Content-Disposition') || '';
+                let filename = fallbackName || 'download';
+                try {
+                    const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(cd);
+                    const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(cd);
+                    if (star && star[1]) {
+                        filename = decodeURIComponent(star[1].trim());
+                    } else if (plain && plain[1]) {
+                        filename = plain[1].trim();
+                    }
+                } catch (e) { /* 保留 fallbackName */ }
+                const blob = await res.blob();
+                if (!blob || blob.size === 0) throw new Error('下载内容为空');
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function() { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+                return filename;
+            },
+
             // AJAX错误处理
             handleAjaxError: function(xhr, status, error) {
                 let message = '操作失败';

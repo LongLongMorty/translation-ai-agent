@@ -490,6 +490,8 @@
         // 进度轮询定时器（避免重复初始化）
         let progressPollTimer = (typeof window.__docProgressPollTimer !== 'undefined') ? window.__docProgressPollTimer : null;
         window.__docProgressPollTimer = progressPollTimer;
+        // 任务列表最近一次渲染签名：轮询数据未变化时不重绘 DOM，避免下拉菜单/按钮被反复销毁
+        let lastTaskListSig = null;
 
         const API = {
             async uploadDocument(file, params) {
@@ -558,15 +560,30 @@
                 return payload && payload.url;
             },
             async downloadDocument(id) {
-                // 直接跳转到后端下载接口，后端以附件形式返回
-                const url = `/api/document/download/${id}`;
-                debug('API.downloadDocument navigate', { id, url });
-                const link = document.createElement('a');
-                link.href = url;
-                link.style.display = 'none';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                // 通过带鉴权的 fetch 获取译文附件并保存（后端流式代理，避免预签名 URL 指向容器内 minio:9000 无法访问）
+                const res = await authorizedFetch(`/api/document/download/${id}`, { authPromptOn401: true });
+                if (!res.ok) {
+                    let msg = '下载失败（HTTP ' + res.status + '）';
+                    try {
+                        const j = await res.json();
+                        msg = (j && (j.message || (typeof j.data === 'string' ? j.data : ''))) || msg;
+                    } catch (e) { /* ignore */ }
+                    throw new Error(msg);
+                }
+                return await Utils.saveBlobResponse(res, 'translated_document');
+            },
+            async downloadOriginalDocument(id) {
+                // 下载原始上传文档（后端流式代理）
+                const res = await authorizedFetch(`/api/document/download-original/${id}`, { authPromptOn401: true });
+                if (!res.ok) {
+                    let msg = '下载原件失败（HTTP ' + res.status + '）';
+                    try {
+                        const j = await res.json();
+                        msg = (j && (j.message || (typeof j.data === 'string' ? j.data : ''))) || msg;
+                    } catch (e) { /* ignore */ }
+                    throw new Error(msg);
+                }
+                return await Utils.saveBlobResponse(res, 'original_document');
             },
             async deleteDocument(id) {
                 debug('API.deleteDocument request', { id });
@@ -938,8 +955,17 @@
         }
 
         // 更新任务列表显示
-        function updateTaskList() {
+        function updateTaskList(force) {
             debug('updateTaskList begin, tasks.length', tasks.length);
+            const sig = JSON.stringify(tasks.map(t => [
+                t.id, t.status, t.progress, t.fileName, t.engine, t.sourceLanguage, t.targetLanguage,
+                (t.createdAt instanceof Date) ? t.createdAt.getTime() : t.createdAt
+            ])) + '|' + totalElementsCount;
+            if (!force && sig === lastTaskListSig) {
+                debug('updateTaskList skipped (unchanged)');
+                return;
+            }
+            lastTaskListSig = sig;
             if (tasks.length === 0) {
                 taskList.innerHTML = `
                     <div class="text-center text-muted py-4">
@@ -997,8 +1023,11 @@
                                     <i class="fas fa-ellipsis-v"></i>
                                 </button>
                                 <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#" onclick="downloadOriginalResult('${task.id}'); return false;">
+                                        <i class="fas fa-file-download me-2"></i>下载原件
+                                    </a></li>
                                     ${task.status === 'completed' ? `
-                                        <li><a class="dropdown-item" href="#" onclick="downloadResult('${task.id}')">
+                                        <li><a class="dropdown-item" href="#" onclick="downloadResult('${task.id}'); return false;">
                                             <i class="fas fa-download me-2"></i>下载结果
                                         </a></li>
                                     ` : ''}
@@ -1067,10 +1096,22 @@
             const task = tasks.find(t => t.id == taskId);
             if (!task) return;
             try {
-                // 使用后端下载接口，强制本地保存
+                // 使用后端下载接口（fetch + blob），强制本地保存并保留后端文件名（支持中文）
                 await API.downloadDocument(task.id);
+                showToast('下载已开始', task.fileName ? ('译文：translated_' + task.fileName) : '正在保存译文', 'success');
             } catch (e) {
-                showToast('下载失败', e.message || '无法获取下载链接', 'error');
+                showToast('下载失败', e.message || '无法下载译文', 'error');
+            }
+        }
+
+        async function downloadOriginalResult(taskId) {
+            const task = tasks.find(t => t.id == taskId);
+            if (!task) return;
+            try {
+                await API.downloadOriginalDocument(task.id);
+                showToast('下载已开始', task.fileName ? ('原件：' + task.fileName) : '正在保存原件', 'success');
+            } catch (e) {
+                showToast('下载失败', e.message || '无法下载原件', 'error');
             }
         }
 
@@ -1121,6 +1162,10 @@
                 }
                 progressPollTimer = setInterval(async () => {
                     try {
+                        // 用户正展开任务操作菜单时跳过本轮刷新，避免重绘关闭“下载/删除”菜单
+                        if (document.querySelector('.task-item .dropdown-menu.show')) {
+                            return;
+                        }
                         // 刷新第一页，获取最新进度
                         await loadTasks(0);
                         // 若指定任务已完成/失败，则停止轮询
@@ -1260,6 +1305,7 @@
 
         // 暴露给全局，供HTML onclick调用
         window.downloadResult = downloadResult;
+        window.downloadOriginalResult = downloadOriginalResult;
         window.cancelTask = cancelTask;
         window.deleteTask = deleteTask;
         window.startTask = startTask;

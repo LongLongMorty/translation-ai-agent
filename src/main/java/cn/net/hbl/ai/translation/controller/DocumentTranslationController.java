@@ -177,17 +177,48 @@ public class DocumentTranslationController {
         byte[] bytes = documentTranslationService.downloadTranslatedDocument(id);
 
         String originalName = dt.getOriginalFilename();
-        String safeName = originalName == null ? "translated.pdf" : "translated_" + originalName;
-        String encodedFileName = URLEncoder.encode(safeName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+        String downloadName = originalName == null ? "translated_document" : "translated_" + originalName;
+        return buildDownloadResponse(bytes, downloadName, dt.getFileType() == null ? null : dt.getFileType().name());
+    }
 
-        String ext = dt.getFileType() != null ? dt.getFileType().name().toLowerCase() : "pdf";
-        MediaType mediaType = "pdf".equals(ext) ? MediaType.APPLICATION_PDF : MediaType.APPLICATION_OCTET_STREAM;
+    /**
+     * 直接下载原始上传文档（供页面“下载原件/导出”使用）
+     *
+     * <p>浏览器无法访问 Docker 内网对象存储地址（如 http://minio:9000）的预签名链接，
+     * 因此统一由后端从存储读取字节流并以附件形式返回。
+     *
+     * @param id 翻译任务的唯一标识符
+     * @return 原始文件的字节流响应
+     * @throws Exception 如果任务或文件不存在，或读取文件失败
+     */
+    @GetMapping("/download-original/{id}")
+    public ResponseEntity<byte[]> downloadOriginal(@PathVariable("id") Long id) throws Exception {
+        DocumentTranslation dt = documentTranslationService.getDocumentTranslationById(id);
+        if (dt == null || dt.getSourceFilePath() == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        byte[] bytes = documentTranslationService.downloadOriginalDocument(id);
+
+        String downloadName = dt.getOriginalFilename() == null ? "original_document" : dt.getOriginalFilename();
+        return buildDownloadResponse(bytes, downloadName, dt.getFileType() == null ? null : dt.getFileType().name());
+    }
+
+    /**
+     * 构造附件下载响应：filename 为 ASCII 回退名，filename* 携带 UTF-8 真实文件名（支持中文）。
+     */
+    private ResponseEntity<byte[]> buildDownloadResponse(byte[] bytes, String downloadName, String ext) {
+        String safeExt = (ext == null ? "" : ext.toLowerCase()).replaceAll("[^a-z0-9]", "");
+        String asciiFallback = "download" + (safeExt.isEmpty() ? "" : "." + safeExt);
+        String encodedFileName = URLEncoder.encode(downloadName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+
+        MediaType mediaType = "pdf".equals(safeExt) ? MediaType.APPLICATION_PDF : MediaType.APPLICATION_OCTET_STREAM;
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(mediaType);
         headers.setContentLength(bytes.length);
         headers.add(HttpHeaders.CONTENT_DISPOSITION,
-                "attachment; filename=\"" + safeName + "\"; filename*=UTF-8''" + encodedFileName);
+                "attachment; filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + encodedFileName);
         headers.add(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate");
         headers.add("Pragma", "no-cache");
         headers.add("Expires", "0");

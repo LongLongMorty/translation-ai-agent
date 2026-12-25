@@ -280,6 +280,32 @@ public class DocumentTranslationServiceImpl implements DocumentTranslationServic
     }
 
     /**
+     * 下载原始上传文档。
+     *
+     * @param id 任务ID
+     * @return 原始文档字节数组
+     * @throws Exception 下载过程中的异常
+     */
+    @Override
+    public byte[] downloadOriginalDocument(Long id) throws Exception {
+        log.info("下载原始上传文档: id={}", id);
+
+        DocumentTranslation document = documentTranslationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("文档翻译任务不存在"));
+
+        String objectName = document.getSourceFilePath();
+        if (objectName == null || objectName.isEmpty()) {
+            throw new IllegalStateException("原始文件路径为空，无法下载");
+        }
+
+        byte[] bytes = storageService.downloadBytes(objectName);
+        if (bytes == null || bytes.length == 0) {
+            throw new IllegalStateException("原始文件内容为空，下载失败");
+        }
+        return bytes;
+    }
+
+    /**
      * 取消文档翻译任务。
      *
      * @param id 任务ID

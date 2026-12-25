@@ -300,7 +300,7 @@ server {
 | 资源 | 位置 | 说明 |
 | --- | --- | --- |
 | 登录会话 | Redis `auth:token:{token}` | TTL 7 天，用户登出时删除 |
-| 原始文档 / 译文 | S3 兼容对象存储（Compose 中为 RustFS）`original/`、`translated/` | 对象名带 UUID，下载使用 10 分钟预签名 URL |
+| 原始文档 / 译文 | S3 兼容对象存储（Compose 中为 RustFS）`original/`、`translated/` | 对象名带 UUID；页面下载走后端流式代理 `/api/document/download/{id}`、`/download-original/{id}`（预签名 URL 指向容器内网 `minio:9000`，不直接给浏览器） |
 | 业务数据 | MySQL `translation` 库 | 22 张表 + 4 个统计视图 |
 | 延迟取消消息 | RocketMQ Topic `membership-order-cancel` | 仅 `APP_MQ_ENABLED=true` 时消费 |
 

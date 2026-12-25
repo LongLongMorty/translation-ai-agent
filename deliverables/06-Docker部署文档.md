@@ -233,6 +233,7 @@ docker push swr.cn-north-4.myhuaweicloud.com/<组织名>/translation-ai-agent:1.
 | `docker compose build` 下载依赖很慢/失败 | 网络访问 Maven/Docker Hub 慢 | 配置 Docker 镜像加速；在 `.env` 设置 `MAVEN_MIRROR_URL=https://repo.huaweicloud.com/repository/maven/`；RustFS 大镜像层拉取超时可改用 `quay.io/rustfs/rustfs:latest` 后重打 tag（见 3.2 提示）；或先在能联网环境构建镜像后导出 `docker save` 上传 |
 | `app` 容器一直重启 | MySQL 初始化未完成/密码不一致/内存不足 | 查看 `docker compose logs app mysql`；确认 `.env` 中 `MYSQL_ROOT_PASSWORD` 与数据库初始化一致；内存不足增加 Swap（≥2GB） |
 | `mysql` 容器不健康 | 首次初始化 SQL 执行失败或磁盘不足 | 查看 `docker compose logs mysql`；本机已验证 01~04 在 MySQL 8.0.35 直接执行成功；可用 `docker compose down -v` 清空卷后重试（会清数据） |
+| 文档翻译点“下载/下载原件”无反应，或 `/document` 页操作菜单自动关闭 | 旧版打开 `http://minio:9000` 预签名 URL（容器内网不可达）；`/document` 页 1s 轮询重绘 DOM | 已修复：统一走后端流式代理 `/api/document/download/{id}`、`/download-original/{id}`（fetch + Blob 保存）；轮询在数据未变化/菜单展开时跳过重绘 |
 | `minio` 容器不健康 | 使用了旧版 RustFS 镜像（如 SWR 缓存的 2025-08 版本无 curl/无 `/health/ready`）或启动慢 | 确认 `rustfs/rustfs:latest` 为最新 1.1.0（镜像内含 curl，`/health/ready` 返回 200）；`docker compose logs minio` 查看启动日志；实测旧版镜像会因 `curl: not found` 永远 starting |
 | 7002 端口被占用 | 宿主机已有服务 | 修改 `.env` 中 `APP_PORT=17002` 后重新 `up -d`，访问对应端口 |
 | Agent 显示“规则降级” | 未设置 `DASHSCOPE_API_KEY` 或 LLM 请求失败 | 属于设计内降级；在 `.env` 设置有效 Key 后 `docker compose up -d --force-recreate app` |

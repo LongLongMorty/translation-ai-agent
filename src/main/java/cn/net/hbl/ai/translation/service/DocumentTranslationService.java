@@ -84,6 +84,15 @@ public interface DocumentTranslationService {
     byte[] downloadTranslatedDocument(Long id) throws Exception;
 
     /**
+     * 下载原始上传文档（供前端导出原件使用；不依赖容器内 S3 预签名地址）。
+     *
+     * @param id 任务ID
+     * @return 原始文档字节数组
+     * @throws Exception 下载过程中的异常
+     */
+    byte[] downloadOriginalDocument(Long id) throws Exception;
+
+    /**
      * 取消文档翻译任务。
      *
      * @param id 任务ID
