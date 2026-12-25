@@ -103,6 +103,7 @@ services:
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}
       DASHSCOPE_MODEL: ${DASHSCOPE_MODEL:-qwen3-max}
+      DASHSCOPE_AGENT_MODEL: ${DASHSCOPE_AGENT_MODEL:-}
       ALIYUN_ACCESS_KEY_ID: ${ALIYUN_ACCESS_KEY_ID:-your-access-key-id}
       ALIYUN_ACCESS_KEY_SECRET: ${ALIYUN_ACCESS_KEY_SECRET:-your-access-key-secret}
       JWT_SECRET: ${JWT_SECRET:-please-change-this-jwt-secret-at-least-32-bytes}

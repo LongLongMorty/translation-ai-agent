@@ -180,7 +180,8 @@ mysql -u root -p translation < database/04_agent_tables.sql    # 新增：agent_
 | `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | `http://localhost:9000` / `minioadmin` / `minioadmin` / `translation-dev` | MinIO 对象存储 |
 | `DASHSCOPE_API_KEY` | 空 | 大模型 API Key（默认对接通义千问 DashScope；任意 OpenAI 兼容端点亦可） |
 | `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | OpenAI 兼容 Chat Completions **完整地址**（需含 `/chat/completions`；可指向百炼 MaaS 等兼容端点） |
-| `DASHSCOPE_MODEL` | `qwen3-max` | 模型名称/ID（如 `qwen-plus`、`deepseek-v4.1-flash-1214`，随端点而定） |
+| `DASHSCOPE_MODEL` | `qwen3-max` | 在线翻译（`QWEN` 引擎）、语言检测、润色、质量评估、客服回复等**普通 LLM 能力**使用的模型（云端实测 `deepseek-v4.1-flash-1017`） |
+| `DASHSCOPE_AGENT_MODEL` | 空（复用 `DASHSCOPE_MODEL`） | **AI Agent 编排专用模型**（规划 / 工具决策 / 最终答复；云端实测 `deepseek-v4.1-flash-1214`；留空时与 `DASHSCOPE_MODEL` 相同） |
 | `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | `your-access-key-id` / `your-access-key-secret` | 阿里云机器翻译 AK/SK |
 | `JWT_SECRET` | 本地开发默认密钥 | JWT 签名密钥（至少 32 字节，生产必须替换） |
 | `ROCKETMQ_NAME_SERVER` | `127.0.0.1:9876` | RocketMQ NameServer 地址 |
@@ -193,6 +194,8 @@ Windows PowerShell 示例：
 ```powershell
 $env:DB_PASSWORD = "your_mysql_password"
 $env:DASHSCOPE_API_KEY = "sk-xxxxxxxx"
+$env:DASHSCOPE_MODEL = "deepseek-v4.1-flash-1017"        # 在线翻译等普通 LLM 能力
+$env:DASHSCOPE_AGENT_MODEL = "deepseek-v4.1-flash-1214"  # AI Agent 编排（可选，留空复用 DASHSCOPE_MODEL）
 $env:ALIYUN_ACCESS_KEY_ID = "your-ak"
 $env:ALIYUN_ACCESS_KEY_SECRET = "your-sk"
 $env:JWT_SECRET = "please-change-me-to-a-random-string-at-least-32-bytes"
@@ -392,12 +395,13 @@ translation-ai-agent/
 - 未配置真实密钥时，翻译、支付等能力会进入 Mock / 本地降级流程，仅用于演示，不可用于生产。
 - 银联渠道为占位实现（返回 `unionpay://qr?...` 自定义 scheme），完整接入需对接银联预下单接口。
 - 支付确认接口 `/api/payment/confirm` 目前为模拟回调，不校验第三方签名；生产环境需接入支付宝 / 微信官方异步通知验签。
-- 前端翻译引擎下拉框的选项（Google / 百度 / 腾讯 / 微软 / DeepL）为界面占位，后端当前实际接入的引擎为 `ALIBABA_CLOUD` 与 `QWEN`。
+- `/translate`、`/translate/batch`、`/document` 及首页文档上传的翻译引擎下拉已统一为 `QWEN`（大模型翻译）与 `ALIBABA_CLOUD`（阿里云机器翻译，需配置 `ALIYUN_ACCESS_KEY_ID/SECRET`）；未配置阿里云 AK/SK 时选 `ALIBABA_CLOUD` 会明确提示翻译失败且不扣点。
 - `api-keys`、`help`、`api-docs`、`feedback`、`about`、`contact` 页面路由对应的模板尚未提供。
 - `spring.jpa.show-sql` 与 SQL 参数日志默认开启，生产部署前请按 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) 收敛。
 - 翻译结果缓存方法 `getTranslationCache` / `setTranslationCache` 当前为空实现；`detectLanguage` 与 `getSupportedLanguages` 使用 Spring Cache 注解缓存。
 - **AI Agent 相关限制**：未配置 `DASHSCOPE_API_KEY` 时仅能走规则降级路径（支持翻译+质量评估、润色、语言检测、术语检索、点数查询；`add_terminology` 等复杂参数抽取依赖大模型路径）；规则路径翻译在无任何引擎密钥时使用 `MOCK` 演示引擎；质量评估兜底为本地启发式评分；`/actuator/**` 默认未纳入登录鉴权，生产需通过安全组/Nginx 限制访问（详见 `docs/DEPLOYMENT.md` 与 `deliverables/04-软件体系结构分析与评估.md`）。
-- **大模型兼容性**：`ai.dashscope.base-url` 可指向任意 OpenAI 兼容 Chat Completions 端点（完整 `/chat/completions` 地址），已使用百炼 MaaS 端点 `deepseek-v4.1-flash-1214` 完成真实 function calling 多步工具调用实测（`fallback=false`，7 步：模型规划→翻译→评估→最终答复）；目标模型需支持 tools/tool_calling。
+- **大模型兼容性与双模型路由**：`ai.dashscope.base-url` 可指向任意 OpenAI 兼容 Chat Completions 端点（完整 `/chat/completions` 地址），目标模型需支持 tools/tool_calling。云端实测：普通在线翻译等使用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`（日志 `QWEN 翻译成功，model=deepseek-v4.1-flash-1017`），Agent 编排使用 `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（任务 `model=deepseek-v4.1-flash-1214`、`fallback=false`、7 步：模型规划→翻译→评估→最终答复）。
+- **在线翻译计费/页面修复**：引擎返回 `status=ERROR` 时不再扣点（返回 `usedPoints=0`、余额不变）；`/translate`、`/translate/batch` 已修复请求字段为 `translationEngine` 并对接真实翻译接口（批量页不再是前端模拟），`/translate/batch` 模板布局修复为 200 可访问；`TranslationController` 以服务端登录态为准覆盖 `userId`，防止客户端伪造用户 ID 扣他人点数。
 - **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与实测截图（真实大模型本地截图 `ui-agent-llm-result.png`、华为云 ECS 公网页面 `ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
 
 ---

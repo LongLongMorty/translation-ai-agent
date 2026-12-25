@@ -46,15 +46,14 @@ public class TranslationController {
     public TranslationResponse translate(@Valid @RequestBody TranslationRequest request) throws Exception {
         log.info("收到翻译请求: {} -> {}", request.getSourceLanguage(), request.getTargetLanguage());
         
-        // 统一从用户上下文填充用户ID（若上下文存在）
-        if (request.getUserId() == null) {
-            Long ctxUserId = UserContext.getUserId();
-            if (ctxUserId != null) {
-                request.setUserId(ctxUserId);
-                log.info("已从用户上下文填充用户ID: {}", ctxUserId);
-            } else {
-                log.warn("用户上下文为空，未能填充用户ID");
-            }
+        // 统一以服务端登录态为准填充用户ID（忽略客户端传入的 userId，防止越权扣点）
+        Long ctxUserId = UserContext.getUserId();
+        if (ctxUserId != null) {
+            request.setUserId(ctxUserId);
+            log.info("已从用户上下文填充用户ID: {}", ctxUserId);
+        } else {
+            request.setUserId(null);
+            log.warn("用户上下文为空，未能填充用户ID");
         }
         
         return translationService.translate(request);
@@ -70,15 +69,16 @@ public class TranslationController {
     public List<TranslationResponse> batchTranslate(@Valid @RequestBody List<TranslationRequest> requests) throws Exception {
         log.info("收到批量翻译请求，数量: {}", requests.size());
         
-        // 统一从用户上下文填充用户ID（若上下文存在）
+        // 统一以服务端登录态为准填充用户ID（忽略客户端传入的 userId，防止越权扣点）
         Long ctxUserId = UserContext.getUserId();
         if (ctxUserId != null) {
             for (TranslationRequest req : requests) {
-                if (req.getUserId() == null) {
-                    req.setUserId(ctxUserId);
-                }
+                req.setUserId(ctxUserId);
             }
         } else {
+            for (TranslationRequest req : requests) {
+                req.setUserId(null);
+            }
             log.warn("批量翻译时用户上下文为空，未填充用户ID");
         }
         

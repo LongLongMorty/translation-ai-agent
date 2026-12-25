@@ -21,7 +21,7 @@ curl http://localhost:7002/actuator/health   # {"status":"UP"}
 - 应用镜像默认激活 `prod` profile（`application-prod.yml`）；健康检查依赖 `/actuator/health`；
 - 对象存储：应用仍使用 MinIO Java SDK 访问 S3 API；Compose 的 `minio` 服务使用 `rustfs/rustfs:latest`（MinIO 官方 Docker Hub 镜像已下架），环境变量沿用 `MINIO_*` 命名并在 Compose 内映射到 `RUSTFS_*`；需要 `MINIO_ENDPOINT=http://minio:9000`、`MINIO_ACCESS_KEY/MINIO_SECRET_KEY`（同一组凭证用于 RustFS 控制台 9001）；
 - 构建加速：可在 `.env` 设 `MAVEN_MIRROR_URL=https://repo.huaweicloud.com/repository/maven/`（Docker 构建时写入 Maven `settings.xml`）；
-- 大模型：`DASHSCOPE_API_KEY` 可填任意 OpenAI 兼容端点 Key；非 DashScope 端点另设 `DASHSCOPE_BASE_URL`（完整 `/chat/completions` 地址）与 `DASHSCOPE_MODEL`（实测 `deepseek-v4.1-flash-1214` 通过百炼 MaaS 端点）；
+- 大模型：`DASHSCOPE_API_KEY` 可填任意 OpenAI 兼容端点 Key；非 DashScope 端点另设 `DASHSCOPE_BASE_URL`（完整 `/chat/completions` 地址）。模型按用途分离：`DASHSCOPE_MODEL` 用于在线翻译等普通 LLM 能力（实测 `deepseek-v4.1-flash-1017`），`DASHSCOPE_AGENT_MODEL` 用于 Agent 编排（实测 `deepseek-v4.1-flash-1214`，留空则复用 `DASHSCOPE_MODEL`）；
 - 详细步骤、Docker 截图清单（DKR-01~06）与华为云 ECS 部署见 `deliverables/06-Docker部署文档.md`、`deliverables/07-华为云部署文档.md`；
 - 重置全部数据：`docker compose down -v`（会删除数据卷，谨慎）。
 
@@ -89,7 +89,8 @@ java -version   # 应为 21.x
 export DB_PASSWORD=123456
 export DASHSCOPE_API_KEY=sk-xxxx                          # 任意 OpenAI 兼容端点 Key
 # export DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
-# export DASHSCOPE_MODEL=qwen3-max                       # 兼容端点示例：deepseek-v4.1-flash-1214
+# export DASHSCOPE_MODEL=deepseek-v4.1-flash-1017        # 在线翻译等普通 LLM 能力（兼容端点示例）
+# export DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214  # Agent 编排专用（可选，留空复用 DASHSCOPE_MODEL）
 export ALIYUN_ACCESS_KEY_ID=xxxx
 export ALIYUN_ACCESS_KEY_SECRET=xxxx
 
@@ -198,7 +199,8 @@ MINIO_BUCKET=translation-prod
 JWT_SECRET=replace-with-a-random-secret-at-least-32-bytes-long
 DASHSCOPE_API_KEY=sk-xxxx
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions   # 可改为任意 OpenAI 兼容端点完整地址
-DASHSCOPE_MODEL=qwen3-max                                                                # 随端点调整
+DASHSCOPE_MODEL=deepseek-v4.1-flash-1017                                                 # 在线翻译等普通 LLM 能力（随端点调整）
+DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214                                           # Agent 编排（可选，留空复用 DASHSCOPE_MODEL）
 ALIYUN_ACCESS_KEY_ID=xxxx
 ALIYUN_ACCESS_KEY_SECRET=xxxx
 APP_BASE_URL=https://translate.example.com

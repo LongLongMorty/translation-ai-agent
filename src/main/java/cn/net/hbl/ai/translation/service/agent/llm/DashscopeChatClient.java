@@ -109,7 +109,7 @@ public class DashscopeChatClient {
      */
     Map<String, Object> buildRequestBody(List<ChatMessage> messages, List<Map<String, Object>> tools) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", properties.resolveModel());
+        body.put("model", properties.resolveAgentModel());
 
         List<Map<String, Object>> messagePayloads = new ArrayList<>();
         for (ChatMessage m : messages) {

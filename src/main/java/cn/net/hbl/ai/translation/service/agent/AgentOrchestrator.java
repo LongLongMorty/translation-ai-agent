@@ -140,7 +140,7 @@ public class AgentOrchestrator {
         task.setUsedTools(state.usedTools.isEmpty() ? null : String.join(",", state.usedTools));
         task.setFallback(state.fallback);
         task.setTotalTokens(state.totalTokens);
-        task.setModel(dashscopeProperties.resolveModel());
+        task.setModel(dashscopeProperties.resolveAgentModel());
         task.setDurationMs(System.currentTimeMillis() - start);
         task.setCompletedAt(LocalDateTime.now());
         task.setErrorMessage(state.errorMessage);

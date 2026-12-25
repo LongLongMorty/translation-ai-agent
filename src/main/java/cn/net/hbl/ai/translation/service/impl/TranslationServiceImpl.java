@@ -150,7 +150,7 @@ public class TranslationServiceImpl implements TranslationService {
                         
                 log.info("使用缓存翻译结果");
             } else {
-                // 未命中缓存：先进行扣点评估与扣减（命中缓存不扣点）
+                // 未命中缓存：先做扣点预检查（此时不扣点；翻译成功后再扣，失败不扣点）
                 Long userId = request.getUserId();
                 long requiredPoints = estimateRequiredPoints(request.getSourceText());
                 Long usedPoints = null;
@@ -165,7 +165,6 @@ public class TranslationServiceImpl implements TranslationService {
                         throw new InsufficientPointsException("点数余额与会员配额不足，无法完成本次翻译");
                     }
                     usedPoints = pointsConsume;
-                    performDeduction(userId, requiredPoints, null);
                 }
                 // 构建RAG上下文（当启用RAG或使用术语库时）
                 if (Boolean.TRUE.equals(request.getUseRag()) || Boolean.TRUE.equals(request.getUseTerminology())) {
@@ -195,17 +194,22 @@ public class TranslationServiceImpl implements TranslationService {
                     response = performMockTranslation(request, startTime);
                 }
                 
-                // 如果翻译成功，保存到缓存
+                // 仅当翻译成功才扣点并写入缓存；引擎报错/返回空时不扣点
                 if (response.isSuccessful()) {
+                    if (userId != null && requiredPoints > 0) {
+                        performDeduction(userId, requiredPoints, null);
+                    }
                     setTranslationCache(
                         request.getSourceText(),
                         request.getSourceLanguage(),
                         request.getTargetLanguage(),
                         response.getTranslatedText()
                     );
+                } else {
+                    usedPoints = 0L;
                 }
 
-                // 注入点数字段
+                // 注入点数字段（失败时 usedPoints=0，余额保持不变）
                 if (userId != null) {
                     Long balance = null;
                     try { balance = pointsService.getBalance(userId); } catch (Exception ignore) {}

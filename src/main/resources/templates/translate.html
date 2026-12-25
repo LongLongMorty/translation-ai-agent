@@ -202,11 +202,8 @@
                             <div class="col-sm-6">
                                 <label class="form-label">翻译引擎</label>
                                 <select class="form-select engine-selector" id="translationEngine">
-                                    <option value="google">Google 翻译</option>
-                                    <option value="baidu">百度翻译</option>
-                                    <option value="tencent">腾讯翻译</option>
-                                    <option value="microsoft">微软翻译</option>
-                                    <option value="deepl">DeepL</option>
+                                    <option value="QWEN">大模型翻译（QWEN）</option>
+                                    <option value="ALIBABA_CLOUD">阿里云机器翻译（ALIBABA_CLOUD）</option>
                                 </select>
                             </div>
                             <div class="col-sm-6">
@@ -730,17 +727,15 @@
                     $('#loadingOverlay').removeClass('d-none');
                     $('#translateBtn').prop('disabled', true);
 
-                    // 构建请求数据
-                    const u = JSON.parse(localStorage.getItem('authUser') || 'null');
+                    // 构建请求数据（后端 TranslationRequest 字段为 translationEngine；userId 由服务端从登录态获取）
                     const requestData = {
                         sourceText: sourceText,
                         sourceLanguage: sourceLanguage,
                         targetLanguage: targetLanguage,
                         translationType: translationType,
-                        engine: engine,
+                        translationEngine: engine,
                         useTerminology: useTerminology,
-                        needQualityAssessment: qualityAssessment,
-                        userId: (u && u.id) ? String(u.id) : ''
+                        needQualityAssessment: qualityAssessment
                     };
 
                     // 调用翻译API
@@ -760,11 +755,21 @@
                         })(),
                         data: JSON.stringify(requestData),
                         success: function(response) {
-                            if (response.success) {
-                                displayTranslationResult(response.data);
-                                addToHistory(requestData, response.data);
+                            if (response && response.success && response.data) {
+                                const d = response.data;
+                                if (d.status === 'ERROR' || !d.translatedText) {
+                                    // 引擎报错/无译文：明确提示错误（后端此时不扣点），不写入本地历史
+                                    Utils.showToast('翻译失败：' + (d.errorMessage || response.message || '未知错误'), 'danger');
+                                    $('#usedEngine').text(d.translationEngine || '--');
+                                    $('#translationDuration').text(d.processingTime ? Utils.formatDuration(d.processingTime) : '--');
+                                    $('#usedPoints').text(d.usedPoints != null ? String(d.usedPoints) : '--');
+                                    $('#pointsBalance').text(d.pointsBalance != null ? String(d.pointsBalance) : '--');
+                                    return;
+                                }
+                                displayTranslationResult(d);
+                                addToHistory(requestData, d);
                             } else {
-                                Utils.showToast(response.message || '翻译失败', 'danger');
+                                Utils.showToast((response && response.message) || '翻译失败', 'danger');
                             }
                         },
                         error: function(xhr, status, error) {
@@ -784,11 +789,13 @@
                     $('#speakTargetBtn').prop('disabled', !result.translatedText);
                     $('#polishBtn').prop('disabled', !(result.translatedText && result.translatedText.trim().length > 0));
 
-                    // 更新翻译详情
-                    $('#usedEngine').text(result.engine || '--');
-                    $('#translationDuration').text(result.duration ? Utils.formatDuration(result.duration) : '--');
-                    $('#characterCount').text(result.characterCount || '--');
-                    $('#detectedLang').text(result.detectedLanguage || '--');
+                    // 更新翻译详情（后端字段：translationEngine / processingTime / detectedLanguage；qualityScore 为 0-100 数值）
+                    const duration = (result.processingTime != null) ? result.processingTime : result.duration;
+                    const detected = result.detectedLanguage || ((result.sourceLanguage && result.sourceLanguage !== 'auto') ? result.sourceLanguage : '--');
+                    $('#usedEngine').text(result.translationEngine || result.engine || '--');
+                    $('#translationDuration').text(duration ? Utils.formatDuration(duration) : '--');
+                    $('#characterCount').text(result.characterCount != null ? result.characterCount : '--');
+                    $('#detectedLang').text(detected);
                     $('#usedPoints').text(
                         typeof result.usedPoints !== 'undefined' && result.usedPoints !== null
                             ? String(result.usedPoints)
@@ -799,21 +806,29 @@
                             ? String(result.pointsBalance)
                             : '--'
                     );
-                    $('#confidenceValue').text((result.confidence || 0) + '%');
-                    $('#confidenceBar').css('width', (result.confidence || 0) + '%');
+                    const confidencePct = (result.confidence != null)
+                        ? Math.round(result.confidence <= 1 ? result.confidence * 100 : result.confidence)
+                        : 0;
+                    $('#confidenceValue').text((result.confidence != null ? confidencePct : 0) + '%');
+                    $('#confidenceBar').css('width', confidencePct + '%');
 
                     // 显示翻译信息
-                    if (result.duration && result.detectedLanguage) {
-                        $('#translationTime').text(Utils.formatDuration(result.duration));
-                        $('#detectedLanguage').text('检测: ' + result.detectedLanguage);
+                    if (duration || result.detectedLanguage || result.sourceLanguage) {
+                        $('#translationTime').text(duration ? Utils.formatDuration(duration) : '--');
+                        $('#detectedLanguage').text('检测: ' + detected);
                         $('#translationInfo').removeClass('d-none');
                     }
 
-                    // 显示质量评分
-                    if (result.qualityScore) {
-                        $('#scoreValue').text(result.qualityScore.overallScore);
-                        $('#qualityScore').removeClass('d-none');
-                        displayQualityDetails(result.qualityScore);
+                    // 显示质量评分（兼容数值分值与旧的对象结构）
+                    if (result.qualityScore != null) {
+                        const score = (typeof result.qualityScore === 'number') ? result.qualityScore : result.qualityScore.overallScore;
+                        if (score != null) {
+                            $('#scoreValue').text(score);
+                            $('#qualityScore').removeClass('d-none');
+                            if (typeof result.qualityScore === 'object') {
+                                displayQualityDetails(result.qualityScore);
+                            }
+                        }
                     }
 
                     // 显示替代翻译
@@ -997,7 +1012,7 @@
                         translatedText: result.translatedText,
                         sourceLanguage: request.sourceLanguage,
                         targetLanguage: request.targetLanguage,
-                        engine: result.engine,
+                        engine: result.translationEngine || result.engine,
                         timestamp: new Date(),
                         timeAgo: '刚刚'
                     };

@@ -80,7 +80,8 @@ vi .env
 | `JWT_SECRET` | 至少 32 字节随机串 | 是 | 生产必须替换默认值 |
 | `DASHSCOPE_API_KEY` | 空 或 `sk-xxxx` | 可选 | 不填 → Agent 走规则降级；填写 → 真实 LLM function calling（实测兼容端点见下） |
 | `DASHSCOPE_BASE_URL` | 默认 DashScope 完整 `/chat/completions` 地址 | 可选 | 非 DashScope 的 OpenAI 兼容端点需设置（**完整地址含 `/chat/completions`**） |
-| `DASHSCOPE_MODEL` | `qwen3-max` | 可选 | 模型 ID（实测兼容端点使用 `deepseek-v4.1-flash-1214`） |
+| `DASHSCOPE_MODEL` | `qwen3-max` | 可选 | 在线翻译（`QWEN` 引擎）、语言检测、润色、质量评估等普通 LLM 能力使用的模型（云端实测 `deepseek-v4.1-flash-1017`） |
+| `DASHSCOPE_AGENT_MODEL` | 空（复用 `DASHSCOPE_MODEL`） | 可选 | **Agent 编排专用模型**（规划/工具决策/最终答复；云端实测 `deepseek-v4.1-flash-1214`） |
 | `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | 空/占位 | 可选 | 阿里云机器翻译引擎密钥 |
 | `APP_PORT` | `7002` | 可选 | 宿主机映射端口 |
 | `APP_BASE_URL` | `http://<主机IP>:7002` | 云上建议设置 | 对外访问地址（Mock 收银台链接等） |

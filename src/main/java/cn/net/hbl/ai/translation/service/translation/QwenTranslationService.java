@@ -88,6 +88,7 @@ public class QwenTranslationService implements ThirdPartyTranslator {
 
             String translated = extractTranslatedText(resp);
             long cost = System.currentTimeMillis() - start;
+            log.info("QWEN 翻译成功，model={}, 耗时: {}ms", properties.resolveModel(), cost);
 
             if (!StringUtils.hasText(translated)) {
                 String errMsg = String.valueOf(resp);

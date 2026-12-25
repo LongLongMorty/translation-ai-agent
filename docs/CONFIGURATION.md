@@ -34,7 +34,8 @@
 | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | 空 | 大模型 API Key；用于 Agent 规划/工具调用、`QWEN` 引擎、语言检测、译后润色、质量评估、客服回复 |
 | `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | OpenAI 兼容 Chat Completions 完整地址（需含 `/chat/completions`）；可指向百炼 MaaS 等兼容端点 |
-| `DASHSCOPE_MODEL` | `qwen3-max` | 模型名称/ID（如 `qwen-plus` 或端点提供的 `deepseek-v4.1-flash-1214`） |
+| `DASHSCOPE_MODEL` | `qwen3-max` | **在线翻译（`QWEN` 引擎）**、语言检测、润色、质量评估、客服回复等普通 LLM 能力使用的模型（如 `qwen-plus`，云端实测 `deepseek-v4.1-flash-1017`） |
+| `DASHSCOPE_AGENT_MODEL` | 空（复用 `DASHSCOPE_MODEL`） | **AI Agent 编排（规划 / 工具决策 / 最终答复）专用模型**（如 `deepseek-v4.1-flash-1214`）；留空时与 `DASHSCOPE_MODEL` 相同 |
 | `ALIYUN_ACCESS_KEY_ID` | `your-access-key-id` | 阿里云 AccessKey ID；用于 `ALIBABA_CLOUD` 机器翻译 |
 | `ALIYUN_ACCESS_KEY_SECRET` | `your-access-key-secret` | 阿里云 AccessKey Secret |
 
@@ -116,7 +117,8 @@
 | --- | --- | --- |
 | `ai.dashscope.enabled` | `true` | 声明项 |
 | `ai.dashscope.api-key` | `${DASHSCOPE_API_KEY:}` | 大模型 API Key（默认 DashScope） |
-| `ai.dashscope.chat.options.model` | `${DASHSCOPE_MODEL:qwen3-max}` | 聊天 / 翻译 / 润色 / 质量评估使用的模型（优先于顶层 `model`） |
+| `ai.dashscope.chat.options.model` | `${DASHSCOPE_MODEL:qwen3-max}` | 在线翻译 / 语言检测 / 润色 / 质量评估 / 客服回复等普通 LLM 能力使用的模型（优先于顶层 `model`） |
+| `ai.dashscope.agent-model` | `${DASHSCOPE_AGENT_MODEL:}` | **Agent 编排专用模型**（`DashscopeChatClient` 与 Agent 任务记录的 `model` 字段）；为空时回退到 `chat.options.model` |
 | `ai.dashscope.base-url` | `${DASHSCOPE_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}` | OpenAI 兼容 Chat Completions 完整地址（需包含 `/chat/completions`；支持切换到其他兼容端点，需模型支持 tools/function calling） |
 | `ai.dashscope.model`（代码默认） | `qwen-plus` | 未配置 `chat.options.model` 时的回退模型 |
 | `ai.dashscope.temperature`（代码默认） | `0.2` | 采样温度 |
@@ -269,7 +271,7 @@ java -jar target/translation-ai-agent-1.0.0.jar --spring.profiles.active=local
 | 场景 | 需要的配置 |
 | --- | --- |
 | 仅启动并浏览页面 | MySQL + Redis + MinIO 可用即可（其余使用默认值） |
-| 使用 `QWEN` 引擎 / 润色 / 质量评估 / 客服回复 / Agent 大模型路径 | 配置 `DASHSCOPE_API_KEY`（非 DashScope 端点再配 `DASHSCOPE_BASE_URL` 完整 `/chat/completions` 地址与 `DASHSCOPE_MODEL`） |
+| 使用 `QWEN` 引擎 / 润色 / 质量评估 / 客服回复 / Agent 大模型路径 | 配置 `DASHSCOPE_API_KEY`（非 DashScope 端点再配 `DASHSCOPE_BASE_URL` 完整 `/chat/completions` 地址）；`DASHSCOPE_MODEL` 控制在线翻译等普通能力模型，`DASHSCOPE_AGENT_MODEL` 控制 Agent 编排模型（留空复用前者） |
 | 使用 `ALIBABA_CLOUD` 引擎 | 配置 `ALIYUN_ACCESS_KEY_ID` 与 `ALIYUN_ACCESS_KEY_SECRET` |
 | 使用真实支付宝 / 微信扫码支付 | 配置对应支付参数，并设置 `APP_BASE_URL` 为可访问地址 |
 | 订单 30 分钟自动取消 | 部署 RocketMQ，设置 `ROCKETMQ_NAME_SERVER` 与 `APP_MQ_ENABLED=true` |

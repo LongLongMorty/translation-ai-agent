@@ -96,6 +96,11 @@ class DashscopeChatClientTest {
         assertFalse(body.containsKey("tool_choice"));
         assertFalse(body.containsKey("temperature"));
         assertEquals("qwen3-max", body.get("model"));
+
+        // Agent 专用模型未配置时复用普通模型；配置后 Agent 请求体切换为 agent-model
+        props.setAgentModel("deepseek-v4.1-flash-1214");
+        Map<String, Object> agentBody = client.buildRequestBody(List.of(ChatMessage.user("hi")), List.of());
+        assertEquals("deepseek-v4.1-flash-1214", agentBody.get("model"));
     }
 
     @Test

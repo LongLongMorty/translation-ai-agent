@@ -31,6 +31,13 @@ public class DashscopeProperties {
     private Double temperature = 0.2;
 
     /**
+     * Agent 编排专用模型（可选）。
+     * <p>例如：在线翻译等普通 LLM 能力用 {@code chat.options.model}（DASHSCOPE_MODEL），
+     * Agent 规划/决策用 {@code agent-model}（DASHSCOPE_AGENT_MODEL）；为空时复用 resolveModel()。
+     */
+    private String agentModel;
+
+    /**
      * 嵌套聊天配置
      * <p>
      * 支持在 application.yml 中通过 `ai.dashscope.chat.options.model`
@@ -50,6 +57,9 @@ public class DashscopeProperties {
     public Double getTemperature() { return temperature; }
     public void setTemperature(Double temperature) { this.temperature = temperature; }
 
+    public String getAgentModel() { return agentModel; }
+    public void setAgentModel(String agentModel) { this.agentModel = agentModel; }
+
     public Chat getChat() { return chat; }
     public void setChat(Chat chat) { this.chat = chat; }
 
@@ -67,6 +77,21 @@ public class DashscopeProperties {
     public String resolveModel() {
         String nestedModel = (chat != null && chat.options != null) ? chat.options.model : null;
         return StringUtils.hasText(nestedModel) ? nestedModel : model;
+    }
+
+    /**
+     * 解析 Agent 编排（规划 / 工具决策 / 最终答复）使用的模型名称。
+     *
+     * <p>优先级：
+     * <ol>
+     *   <li>{@code ai.dashscope.agent-model}（环境变量 {@code DASHSCOPE_AGENT_MODEL}）；</li>
+     *   <li>未配置时回退到 {@link #resolveModel()}（与在线翻译等普通能力共用）。</li>
+     * </ol>
+     *
+     * @return Agent 使用的模型名称
+     */
+    public String resolveAgentModel() {
+        return StringUtils.hasText(agentModel) ? agentModel.trim() : resolveModel();
     }
 
     /**

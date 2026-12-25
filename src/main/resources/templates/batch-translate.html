@@ -1,11 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle} + ' - 智能翻译助手'">批量翻译 - 智能翻译助手</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <title>批量翻译 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles">
     <style>
         .batch-translate-container {
             background: #f8f9fa;
@@ -122,9 +120,10 @@
             margin-top: 20px;
         }
     </style>
+    </th:block>
 </head>
 <body>
-    <div th:replace="~{layout/base :: layout(~{::main})}">
+    <div th:fragment="content">
         <main>
             <div class="batch-translate-container">
                 <div class="container-fluid">
@@ -183,11 +182,8 @@
                                         <div class="col-md-4">
                                             <label class="form-label">翻译引擎</label>
                                             <select class="form-select" id="translationEngine">
-                                                <option value="google">Google 翻译</option>
-                                                <option value="baidu">百度翻译</option>
-                                                <option value="tencent">腾讯翻译</option>
-                                                <option value="microsoft">微软翻译</option>
-                                                <option value="deepl">DeepL</option>
+                                                <option value="QWEN">大模型翻译（QWEN）</option>
+                                                <option value="ALIBABA_CLOUD">阿里云机器翻译（ALIBABA_CLOUD）</option>
                                             </select>
                                         </div>
                                     </div>
@@ -394,7 +390,7 @@
         </main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <th:block th:fragment="page-scripts">
     <script>
         // 页面数据
         let textList = [];
@@ -550,9 +546,19 @@
             }
         }
 
-        // 开始翻译
+        // 开始翻译（调用后端 /api/translation/batch-translate 真实翻译）
         async function startTranslation() {
             if (textList.length === 0 || isTranslating) return;
+
+            const token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
+            if (!token) {
+                showToast('请先登录', '批量翻译需要登录后使用', 'warning');
+                try {
+                    const loginEl = document.getElementById('loginModal');
+                    if (loginEl) bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                } catch (e) { /* ignore */ }
+                return;
+            }
 
             isTranslating = true;
             translationResults = [];
@@ -568,60 +574,59 @@
             translateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>翻译中...';
 
             try {
-                for (let i = 0; i < textList.length; i++) {
-                    const item = textList[i];
-                    
-                    // 模拟翻译API调用
-                    const result = await translateText(item.text, sourceLanguage, targetLanguage, engine);
-                    
-                    translationResults.push({
-                        id: item.id,
-                        sourceText: item.text,
-                        translatedText: result.translatedText,
-                        sourceLanguage: result.sourceLanguage,
-                        targetLanguage: result.targetLanguage,
-                        engine: result.engine,
-                        confidence: result.confidence
-                    });
-
-                    updateProgress(i + 1, textList.length);
-                    updateResultsDisplay();
-                    
-                    // 模拟延迟
-                    await new Promise(resolve => setTimeout(resolve, 500));
+                const requests = textList.map(item => ({
+                    sourceText: item.text,
+                    sourceLanguage: sourceLanguage,
+                    targetLanguage: targetLanguage,
+                    translationType: 'TEXT',
+                    translationEngine: engine,
+                    useTerminology: true,
+                    useRag: false
+                }));
+                const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+                const resp = await fetch('/api/translation/batch-translate', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(requests)
+                });
+                const json = await resp.json();
+                if (!resp.ok || !json || json.success === false || !Array.isArray(json.data)) {
+                    const msg = (json && (json.message || (typeof json.data === 'string' ? json.data : ''))) || ('HTTP ' + resp.status);
+                    throw new Error(msg || '批量翻译请求失败');
                 }
-
+                translationResults = json.data.map((r, idx) => {
+                    const item = textList[idx] || {};
+                    const ok = r && r.status === 'COMPLETED' && r.translatedText;
+                    return {
+                        id: item.id != null ? item.id : idx,
+                        sourceText: (r && r.sourceText) || item.text || '',
+                        translatedText: ok ? r.translatedText : ('[翻译失败] ' + ((r && r.errorMessage) || '无译文')),
+                        sourceLanguage: (r && r.sourceLanguage) || sourceLanguage,
+                        targetLanguage: (r && r.targetLanguage) || targetLanguage,
+                        engine: (r && r.translationEngine) || engine,
+                        confidence: (r && r.confidence != null) ? r.confidence : 0,
+                        status: (r && r.status) || 'ERROR',
+                        errorMessage: r && r.errorMessage
+                    };
+                });
+                updateProgress(textList.length, textList.length);
+                updateResultsDisplay();
                 showResults();
-                showToast('翻译完成', `成功翻译 ${textList.length} 条文本`, 'success');
-                
+                const okCount = translationResults.filter(r => r.status === 'COMPLETED').length;
+                if (okCount === translationResults.length) {
+                    showToast('翻译完成', `成功翻译 ${okCount} 条文本`, 'success');
+                } else {
+                    showToast('部分翻译失败', `成功 ${okCount} / ${translationResults.length} 条，请查看结果`, 'warning');
+                }
             } catch (error) {
                 console.error('翻译失败:', error);
-                showToast('翻译失败', error.message, 'error');
+                showToast('翻译失败', error.message || '请求失败', 'error');
             } finally {
                 isTranslating = false;
                 translateBtn.disabled = false;
                 translateBtn.innerHTML = '<i class="fas fa-language me-2"></i>开始翻译';
             }
-        }
-
-        // 模拟翻译API
-        async function translateText(text, sourceLanguage, targetLanguage, engine) {
-            // 模拟翻译结果
-            const mockTranslations = {
-                'Hello': '你好',
-                'Good morning': '早上好',
-                'Thank you': '谢谢',
-                'How are you?': '你好吗？',
-                'See you later': '再见'
-            };
-
-            return {
-                translatedText: mockTranslations[text] || `[${engine}翻译] ${text}`,
-                sourceLanguage: sourceLanguage === 'auto' ? 'en' : sourceLanguage,
-                targetLanguage: targetLanguage,
-                engine: engine,
-                confidence: Math.random() * 0.3 + 0.7 // 0.7-1.0
-            };
         }
 
         // 更新UI
@@ -695,23 +700,30 @@
         function updateResultsDisplay() {
             if (translationResults.length === 0) return;
 
-            resultList.innerHTML = translationResults.map(result => `
+            resultList.innerHTML = translationResults.map(result => {
+                const isError = result.status !== 'COMPLETED';
+                const confidencePct = (result.confidence != null)
+                    ? (result.confidence <= 1 ? result.confidence * 100 : result.confidence).toFixed(1)
+                    : null;
+                const confidenceText = (!isError && confidencePct != null) ? (confidencePct + '%') : '--';
+                return `
                 <div class="result-item">
                     <div class="source-text">
                         <i class="fas fa-arrow-right me-2"></i>
                         ${escapeHtml(result.sourceText)}
                     </div>
-                    <div class="translated-text">
+                    <div class="translated-text"${isError ? ' style="color:#b91c1c;"' : ''}>
                         ${escapeHtml(result.translatedText)}
                     </div>
                     <div class="mt-2">
                         <small class="text-muted">
-                            <i class="fas fa-robot me-1"></i>${result.engine}
-                            <i class="fas fa-chart-line ms-3 me-1"></i>置信度: ${(result.confidence * 100).toFixed(1)}%
+                            <i class="fas fa-robot me-1"></i>${escapeHtml(result.engine || '--')}
+                            <i class="fas fa-chart-line ms-3 me-1"></i>置信度: ${confidenceText}
                         </small>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         // 显示导出选项
@@ -740,7 +752,7 @@
                 case 'csv':
                     content = 'Source Text,Translated Text,Source Language,Target Language,Engine,Confidence\n';
                     content += translationResults.map(r => 
-                        `"${r.sourceText}","${r.translatedText}","${r.sourceLanguage}","${r.targetLanguage}","${r.engine}","${(r.confidence * 100).toFixed(1)}%"`
+                        `"${r.sourceText}","${r.translatedText}","${r.sourceLanguage}","${r.targetLanguage}","${r.engine}","${(r.status === 'COMPLETED' && r.confidence != null) ? ((r.confidence <= 1 ? r.confidence * 100 : r.confidence).toFixed(1) + '%') : '--'}"`
                     ).join('\n');
                     filename += '.csv';
                     mimeType = 'text/csv';
@@ -803,13 +815,17 @@
         }
 
         function showToast(title, message, type = 'info') {
-            // 使用基础模板中的 showToast 函数
-            if (typeof window.showToast === 'function') {
-                window.showToast(title, message, type);
-            } else {
-                alert(`${title}: ${message}`);
-            }
+            // 使用基础模板中的 Utils.showToast(message, type)
+            try {
+                if (window.Utils && typeof Utils.showToast === 'function') {
+                    const t = (type === 'error') ? 'danger' : (type || 'info');
+                    Utils.showToast(title + (message ? '：' + message : ''), t);
+                    return;
+                }
+            } catch (e) { /* ignore */ }
+            alert(`${title}: ${message}`);
         }
     </script>
+    </th:block>
 </body>
 </html>

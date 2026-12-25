@@ -278,7 +278,7 @@ sequenceDiagram
 1. 校验 `mtText` 非空；
 2. 按用户（`userId`，可为空）、语言对、分类（`category`）、领域（`domain`）从术语库取前 100 条术语；
 3. 构造中文系统 Prompt（专业译后编辑助理，遵守术语库与风格要求，仅输出润色后的目标语文本）与用户 Prompt（原文、机翻文本、术语表、风格提示 `style`）；
-4. 调用 OpenAI 兼容 Chat Completions（`ai.dashscope.base-url`，默认 DashScope；`ai.dashscope.chat.options.model` 默认 `qwen3-max`，可由 `DASHSCOPE_BASE_URL` / `DASHSCOPE_MODEL` 覆盖为任意兼容端点与模型）；
+4. 调用 OpenAI 兼容 Chat Completions（`ai.dashscope.base-url`，默认 DashScope；`ai.dashscope.chat.options.model` 默认 `qwen3-max`，可由 `DASHSCOPE_BASE_URL` / `DASHSCOPE_MODEL` 覆盖为任意兼容端点与模型；云端在线翻译实测 `deepseek-v4.1-flash-1017`）；
 5. 统计目标术语在润色结果中的命中次数，按 `70 + min(30, 命中数 × 2)` 估算 `qualityScore`。
 
 ### 7.2 质量评估（`POST /api/quality/assess`）
@@ -408,7 +408,7 @@ sequenceDiagram
 | Agent 控制器 | `controller/AgentController.java` | `/api/agent/tasks`、`/tasks/{id}`、`/tools`、`/stream`（SSE）；位于 `/api/**` 自动鉴权 |
 | Agent 服务 | `service/AgentService.java`、`service/impl/AgentServiceImpl.java` | 登录校验、任务创建、历史/详情归属校验、DTO 映射、SSE 生命周期（复用 `chatSseExecutor`） |
 | 编排器 | `service/agent/AgentOrchestrator.java` | 规划-工具调用-观察-收敛循环；规则降级；最大步数保护；步骤落库；观察结果汇总 |
-| LLM 客户端 | `service/agent/llm/DashscopeChatClient.java` | OpenAI 兼容 Chat Completions（`tools`/`tool_calls`/`usage`），复用 `ai.dashscope.base-url/api-key/model`（可由 `DASHSCOPE_BASE_URL`/`DASHSCOPE_API_KEY`/`DASHSCOPE_MODEL` 指向任意兼容端点），超时 60s，异常统一 `AgentLlmException`；已用百炼 MaaS 端点 `deepseek-v4.1-flash-1214` 实测多步 function calling |
+| LLM 客户端 | `service/agent/llm/DashscopeChatClient.java` | OpenAI 兼容 Chat Completions（`tools`/`tool_calls`/`usage`），复用 `ai.dashscope.base-url/api-key` 与 **`ai.dashscope.agent-model`（`DASHSCOPE_AGENT_MODEL`，为空回退 `DASHSCOPE_MODEL`）**，超时 60s，异常统一 `AgentLlmException`；已用百炼 MaaS 端点 Agent 专用模型 `deepseek-v4.1-flash-1214` 实测多步 function calling（在线翻译等普通能力使用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`） |
 | 规则规划器 | `service/agent/RuleBasedPlanner.java` | 无 Key/模型异常时的关键词意图路由、文本与目标语言抽取、`{{tool.field}}` 占位符计划 |
 | 工具协议与注册表 | `service/agent/tool/AgentTool.java`、`AgentToolRegistry.java`、`ToolInput.java` | JSON Schema 参数声明；Spring 自动收集工具并转换为 OpenAI tools；入参校验辅助 |
 | 7 个工具 | `service/agent/tool/*.java` | `translate_text`、`detect_language`、`search_terminology`、`add_terminology`、`assess_quality`、`polish_text`、`get_points` |

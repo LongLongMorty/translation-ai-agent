@@ -76,8 +76,12 @@ ai:
     base-url: ${DASHSCOPE_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}
     chat:
       options:
+        # 在线翻译 / 语言检测 / 润色 / 质量评估 / 客服回复等普通 LLM 能力使用的模型
         model: ${DASHSCOPE_MODEL:qwen3-max}
         temperature: 0.7
+    # AI Agent 编排（规划 / 工具决策 / 最终答复）专用模型；留空则复用 chat.options.model
+    # 示例：DASHSCOPE_MODEL=deepseek-v4.1-flash-1017（在线翻译），DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214（Agent）
+    agent-model: ${DASHSCOPE_AGENT_MODEL:}
   
   # 阿里云翻译配置
   aliyun:

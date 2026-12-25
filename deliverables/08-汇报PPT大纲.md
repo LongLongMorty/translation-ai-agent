@@ -91,7 +91,8 @@
 ## Slide 10 降级策略与可观测性（9:45–11:00，1min15s）
 
 - **配图**：降级矩阵表 + 页面截图 `assets/screenshots/ui-agent-llm-result.png`（真实大模型）、`ui-agent-result.png`（规则降级）
-- 双路径均已实测：真实兼容端点（`deepseek-v4.1-flash-1214`，`fallback=false`，7 步，模型自主规划 `translate_text→assess_quality`、`polish_text`、`add_terminology`）与无 Key 规则降级
+- 双路径均已实测：模型按用途分离 —— 在线翻译等普通 LLM 能力用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`，Agent 编排用 `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（`fallback=false`，7 步，模型自主规划 `translate_text→assess_quality`、`polish_text`、`add_terminology`）；无 Key 时走规则降级
+- 在线翻译页面修复：`/translate`、`/translate/batch`（已接真实批量接口）、`/document` 引擎下拉统一 `QWEN` / `ALIBABA_CLOUD` 且字段改为 `translationEngine`；引擎失败不扣点（失败 `usedPoints=0`），成功才扣点
 - 降级路径：未配置 Key → 规则规划；模型异常且无观察 → 规则降级；已有观察 → 模板汇总；超过最大步数 → FAILED；非法 JSON/未知工具 → 失败步骤回填模型继续
 - 规则规划器：关键词意图路由；引号/冒号/“把 X 翻译成”抽取；最后出现语言关键词推断目标语言；`{{tool.field}}` 占位符串联工具
 - 可观测：`/actuator/health`=UP、`/actuator/metrics`、`/actuator/prometheus` 200；页面步骤时间线 + 入出参折叠 + 历史任务
