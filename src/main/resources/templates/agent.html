@@ -45,23 +45,23 @@
                     <textarea id="agentMessage" class="form-control" rows="4" maxlength="4000"
                               placeholder="例如：把“人工智能正在改变世界”翻译成英文并评估质量"></textarea>
                     <div class="d-flex flex-wrap gap-2 mt-3">
-                        <button type="button" class="btn btn-success btn-sm prompt-chip"
+                        <button type="button" class="btn btn-sm prompt-chip active" aria-pressed="true"
                                 data-prompt="把“人工智能正在改变世界”翻译成英文并评估质量">
                             <i class="fas fa-lightbulb me-1"></i>翻译 + 质量评估
                         </button>
-                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                        <button type="button" class="btn btn-sm prompt-chip" aria-pressed="false"
                                 data-prompt="把“人工智能正在改变世界”翻译成英文并润色成正式风格">
                             <i class="fas fa-pen me-1"></i>翻译 + 润色
                         </button>
-                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                        <button type="button" class="btn btn-sm prompt-chip" aria-pressed="false"
                                 data-prompt="检测这段文本是什么语言：Bonjour tout le monde">
                             <i class="fas fa-search me-1"></i>语言检测
                         </button>
-                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                        <button type="button" class="btn btn-sm prompt-chip" aria-pressed="false"
                                 data-prompt="帮我搜索术语「人工智能」">
                             <i class="fas fa-book me-1"></i>术语检索
                         </button>
-                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                        <button type="button" class="btn btn-sm prompt-chip" aria-pressed="false"
                                 data-prompt="查询我的点数余额">
                             <i class="fas fa-coins me-1"></i>点数查询
                         </button>
@@ -209,6 +209,14 @@
 
                 function refreshSessionLabel() {
                     $('#sessionIdLabel').text(getSessionId());
+                }
+
+                // 快捷示例按钮只能有一个选中态：选中项蓝色高亮，其余恢复灰色
+                function activatePromptChip($chip) {
+                    $('.prompt-chip').removeClass('active').attr('aria-pressed', 'false');
+                    if ($chip && $chip.length) {
+                        $chip.addClass('active').attr('aria-pressed', 'true');
+                    }
                 }
 
                 function setLoading(loading) {
@@ -466,7 +474,18 @@
                     loadHistory();
 
                     $('.prompt-chip').on('click', function () {
-                        $('#agentMessage').val($(this).attr('data-prompt') || '').focus();
+                        var $chip = $(this);
+                        activatePromptChip($chip);
+                        $('#agentMessage').val($chip.attr('data-prompt') || '').trigger('focus');
+                    });
+                    // 手动修改输入内容时，仅当内容仍与某个快捷示例完全一致才保持高亮
+                    $('#agentMessage').on('input', function () {
+                        var val = $(this).val();
+                        var matched = null;
+                        $('.prompt-chip').each(function () {
+                            if (!matched && $(this).attr('data-prompt') === val) matched = this;
+                        });
+                        activatePromptChip(matched ? $(matched) : $());
                     });
                     $('#runAgentBtn').on('click', runAgent);
                     $('#refreshHistoryBtn').on('click', loadHistory);
@@ -474,6 +493,7 @@
                         sessionStorage.setItem(SESSION_KEY, newSessionId());
                         refreshSessionLabel();
                         $('#agentMessage').val('');
+                        activatePromptChip($('.prompt-chip').first());
                         clearResult();
                         $('#historyContainer .history-item').removeClass('active');
                         showToastSafe('已开启新会话', 'info');
