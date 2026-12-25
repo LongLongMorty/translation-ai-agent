@@ -116,6 +116,14 @@ public class PdfFileTranslatorTest {
             public org.springframework.data.domain.Page<cn.net.hbl.ai.translation.entity.TranslationRecord> searchTranslations(String keyword, Long userId, org.springframework.data.domain.Pageable pageable) {
                 return org.springframework.data.domain.Page.empty();
             }
+
+            @Override
+            public org.springframework.data.domain.Page<cn.net.hbl.ai.translation.entity.TranslationRecord> searchHistory(Long userId, String keyword, String sourceLanguage, String targetLanguage, String engine, java.time.LocalDateTime fromTime, org.springframework.data.domain.Pageable pageable) {
+                return org.springframework.data.domain.Page.empty();
+            }
+
+            @Override
+            public long clearHistory(Long userId) { return 0L; }
         };
 
         // 进度回调

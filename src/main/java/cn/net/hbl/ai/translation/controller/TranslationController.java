@@ -1,6 +1,7 @@
 package cn.net.hbl.ai.translation.controller;
 
 import cn.net.hbl.ai.translation.dto.*;
+import cn.net.hbl.ai.translation.entity.TranslationRecord;
 import cn.net.hbl.ai.translation.service.TranslationService;
 import cn.net.hbl.ai.translation.service.PolishService;
 import cn.net.hbl.ai.translation.security.UserContext;
@@ -8,6 +9,10 @@ import cn.net.hbl.ai.translation.security.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +20,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 翻译API控制器
@@ -163,5 +171,98 @@ public class TranslationController {
                 .service("Translation Service")
                 .version("1.0.0")
                 .build();
+    }
+
+    // ==================== 翻译历史（按登录用户隔离） ====================
+
+    /**
+     * 当前用户的翻译历史分页查询（可按关键词、语言对、引擎、最近天数筛选）
+     */
+    @GetMapping("/history")
+    public Page<TranslationRecord> history(
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "sourceLanguage", required = false) String sourceLanguage,
+            @RequestParam(value = "targetLanguage", required = false) String targetLanguage,
+            @RequestParam(value = "engine", required = false) String engine,
+            @RequestParam(value = "days", required = false) Integer days,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size) throws Exception {
+        Long userId = requireLogin();
+        LocalDateTime fromTime = (days != null && days > 0) ? LocalDateTime.now().minusDays(days) : null;
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 50);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return translationService.searchHistory(userId, keyword, sourceLanguage, targetLanguage, engine, fromTime, pageable);
+    }
+
+    /**
+     * 查看单条翻译记录详情（仅限本人记录）
+     */
+    @GetMapping("/history/{id}")
+    public TranslationRecord historyDetail(@PathVariable("id") Long id) throws Exception {
+        Long userId = requireLogin();
+        return requireOwnedRecord(id, userId);
+    }
+
+    /**
+     * 删除单条翻译记录（仅限本人记录）
+     */
+    @DeleteMapping("/history/{id}")
+    public Map<String, Object> deleteHistory(@PathVariable("id") Long id) throws Exception {
+        Long userId = requireLogin();
+        requireOwnedRecord(id, userId);
+        boolean deleted = translationService.deleteTranslation(id);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", id);
+        result.put("deleted", deleted);
+        return result;
+    }
+
+    /**
+     * 清空当前用户的全部翻译历史
+     */
+    @DeleteMapping("/history")
+    public Map<String, Object> clearHistory() throws Exception {
+        Long userId = requireLogin();
+        long deleted = translationService.clearHistory(userId);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("deleted", deleted);
+        return result;
+    }
+
+    /**
+     * 重新翻译一条历史记录（默认沿用原引擎；原引擎非 QWEN/ALIBABA_CLOUD 时使用 QWEN）
+     */
+    @PostMapping("/history/{id}/retranslate")
+    public TranslationResponse retranslateHistory(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "engine", required = false) String engine) throws Exception {
+        Long userId = requireLogin();
+        TranslationRecord original = requireOwnedRecord(id, userId);
+        String chosen = engine;
+        if (chosen == null || chosen.isBlank()) {
+            chosen = original.getTranslationEngine();
+        }
+        if (chosen == null || chosen.isBlank()
+                || !("QWEN".equalsIgnoreCase(chosen) || "ALIBABA_CLOUD".equalsIgnoreCase(chosen))) {
+            chosen = "QWEN";
+        }
+        return translationService.retranslate(id, chosen);
+    }
+
+    private Long requireLogin() {
+        Long userId = UserContext.getUserId();
+        if (userId == null) {
+            throw new IllegalArgumentException("未登录，请先登录后再操作");
+        }
+        return userId;
+    }
+
+    private TranslationRecord requireOwnedRecord(Long id, Long userId) throws Exception {
+        TranslationRecord record = translationService.getTranslationById(id);
+        if (record == null || record.getUserId() == null || !record.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("翻译记录不存在");
+        }
+        return record;
     }
 }

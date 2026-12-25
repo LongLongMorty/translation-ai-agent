@@ -294,6 +294,10 @@ mvn test
 | 文本翻译 | `GET` | `/api/translation/engines` | 可用引擎列表 |
 | 文本翻译 | `GET` | `/api/translation/check-language-pair` | 检查语言对是否支持 |
 | 文本翻译 | `POST` | `/api/translation/polish` | 术语 / 风格约束下的译后润色 |
+| 文本翻译 | `GET` | `/api/translation/history` | 当前登录用户的翻译历史分页（关键词 / 语言对 / 引擎 / 最近 N 天筛选） |
+| 文本翻译 | `GET` / `DELETE` | `/api/translation/history/{id}` | 查看 / 删除单条翻译记录（仅限本人） |
+| 文本翻译 | `DELETE` | `/api/translation/history` | 清空当前用户的全部翻译历史 |
+| 文本翻译 | `POST` | `/api/translation/history/{id}/retranslate` | 重新翻译历史记录（默认沿用原引擎，否则 QWEN） |
 | 文本翻译 | `GET` | `/api/translation/health` | 服务健康检查 |
 | 文档翻译 | `POST` | `/api/document/upload` | 上传文档并创建待翻译任务（multipart） |
 | 文档翻译 | `POST` | `/api/document/start/{id}` | 扣点并启动（或重启）翻译任务 |
@@ -405,7 +409,8 @@ translation-ai-agent/
 - **大模型兼容性与双模型路由**：`ai.dashscope.base-url` 可指向任意 OpenAI 兼容 Chat Completions 端点（完整 `/chat/completions` 地址），目标模型需支持 tools/tool_calling。云端实测：普通在线翻译等使用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`（日志 `QWEN 翻译成功，model=deepseek-v4.1-flash-1017`），Agent 编排使用 `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（任务 `model=deepseek-v4.1-flash-1214`、`fallback=false`、7 步：模型规划→翻译→评估→最终答复）。
 - **在线翻译计费/页面修复**：引擎返回 `status=ERROR` 时不再扣点（返回 `usedPoints=0`、余额不变）；`/translate`、`/translate/batch` 已修复请求字段为 `translationEngine` 并对接真实翻译接口（批量页不再是前端模拟），`/translate/batch` 模板布局修复为 200 可访问；`TranslationController` 以服务端登录态为准覆盖 `userId`，防止客户端伪造用户 ID 扣他人点数。
 - **文档翻译导出修复**：原先首页“文档翻译”结果里的“下载/下载原件”打开的是 `http://minio:9000/...` 预签名链接（容器内网地址，浏览器不可达）。现改为统一由后端流式代理下载：新增 `GET /api/document/download-original/{id}`（下载原件），`GET /api/document/download/{id}` 使用 ASCII 回退名 + UTF-8 `filename*`（支持中文文件名）；首页与 `/document` 页面的下载改用带 `Authorization` 的 `fetch` + Blob 保存（均支持下载译文与原件）；`/document` 页轮询刷新在任务数据未变化或下拉菜单展开时不再重绘 DOM，避免“下载/删除”菜单被轮询关闭。
-- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与实测截图（真实大模型本地截图 `ui-agent-llm-result.png`、华为云 ECS 公网页面 `ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
+- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与 **Apple 风格新界面实测截图**（`ui-agent-initial.png`、`ui-agent-llm-result.png`、`ui-agent-result.png`、`ui-agent-detect.png`、`ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
+- **翻译历史真实化**：`/history` 页已接入 `GET /api/translation/history`（JPA Specification 按登录用户 + 关键词 + 语言对 + 引擎 + 最近天数筛选），支持查看详情、重新翻译（默认沿用 QWEN / ALIBABA_CLOUD）、删除、清空本人历史；记录归属由服务端强制校验（非本人返回 400），未登录 401。
 
 ---
 

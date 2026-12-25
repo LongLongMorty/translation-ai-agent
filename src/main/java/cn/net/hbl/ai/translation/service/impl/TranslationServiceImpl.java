@@ -23,7 +23,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -336,6 +342,52 @@ public class TranslationServiceImpl implements TranslationService {
      * @return 翻译记录，如果不存在返回null
      * @throws Exception 查询过程中发生的异常
      */
+    @Override
+    public Page<TranslationRecord> searchHistory(Long userId, String keyword, String sourceLanguage,
+                                                 String targetLanguage, String engine,
+                                                 LocalDateTime fromTime, Pageable pageable) throws Exception {
+        if (userId == null) {
+            throw new IllegalArgumentException("未登录，无法查询翻译历史");
+        }
+        Specification<TranslationRecord> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("userId"), userId));
+            if (StringUtils.hasText(keyword)) {
+                String like = "%" + keyword.trim().toLowerCase() + "%";
+                Path<String> sourcePath = root.get("sourceText");
+                Path<String> targetPath = root.get("translatedText");
+                predicates.add(cb.or(
+                        cb.like(cb.lower(sourcePath), like),
+                        cb.like(cb.lower(targetPath), like)
+                ));
+            }
+            if (StringUtils.hasText(sourceLanguage)) {
+                predicates.add(cb.equal(root.get("sourceLanguage"), sourceLanguage.trim()));
+            }
+            if (StringUtils.hasText(targetLanguage)) {
+                predicates.add(cb.equal(root.get("targetLanguage"), targetLanguage.trim()));
+            }
+            if (StringUtils.hasText(engine)) {
+                predicates.add(cb.equal(root.get("translationEngine"), engine.trim()));
+            }
+            if (fromTime != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), fromTime));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+        return translationRecordRepository.findAll(spec, pageable);
+    }
+
+    @Override
+    @Transactional
+    public long clearHistory(Long userId) throws Exception {
+        if (userId == null) {
+            throw new IllegalArgumentException("未登录，无法清空翻译历史");
+        }
+        log.info("清空翻译历史: userId={}", userId);
+        return translationRecordRepository.deleteByUserId(userId);
+    }
+
     @Override
     public TranslationRecord getTranslationById(Long id) throws Exception {
         log.info("获取翻译记录: id={}", id);

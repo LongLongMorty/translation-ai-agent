@@ -90,7 +90,7 @@
 
 ## Slide 10 降级策略与可观测性（9:45–11:00，1min15s）
 
-- **配图**：降级矩阵表 + 页面截图 `assets/screenshots/ui-agent-llm-result.png`（真实大模型）、`ui-agent-result.png`（规则降级）
+- **配图**：降级矩阵表 + 页面截图 `assets/screenshots/ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（真实大模型 翻译+润色）
 - 双路径均已实测：模型按用途分离 —— 在线翻译等普通 LLM 能力用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`，Agent 编排用 `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（`fallback=false`，7 步，模型自主规划 `translate_text→assess_quality`、`polish_text`、`add_terminology`）；无 Key 时走规则降级
 - 在线翻译页面修复：`/translate`、`/translate/batch`（已接真实批量接口）、`/document` 引擎下拉统一 `QWEN` / `ALIBABA_CLOUD` 且字段改为 `translationEngine`；引擎失败不扣点（失败 `usedPoints=0`），成功才扣点
 - 降级路径：未配置 Key → 规则规划；模型异常且无观察 → 规则降级；已有观察 → 模板汇总；超过最大步数 → FAILED；非法 JSON/未知工具 → 失败步骤回填模型继续
@@ -135,7 +135,7 @@
 - **配图**：公网访问实测截图 `assets/screenshots/ui-agent-cloud.png` + 华为云控制台截图（HW-01/02，待小组登录控制台补）
 - 目标架构：单台 ECS（实测 Huawei Cloud EulerOS 3.0，2 vCPU / 3.7 GiB + 2 GiB Swap，EIP）+ 安全组只放行 22/7002 + Docker Compose（Docker 26.1.3 / Compose v2.27.0）；SWR 可选
 - 流程：创建 ECS → 安全组 → 安装 Docker/Compose（HCE 用华为云 docker-ce centos/8 源）→ 上传代码（scp 或 git）→ 配置 `.env`（权限 600，真实 Key 不入库）→ `docker compose up -d --build` → `curl /actuator/health` → 公网访问 `/agent`
-- 云端实测：4 容器 `healthy`、`/actuator/health`=`{"status":"UP"}`、metrics/prometheus 200；公网 `/agent` 真实大模型 7 步（`deepseek-v4.1-flash-1214`，7679 ms，`fallback=false`）；TXT 文档上传→异步翻译（约 4~5s）→下载中文译文，RustFS 读写正常
+- 云端实测：4 容器 `healthy`、`/actuator/health`=`{"status":"UP"}`、metrics/prometheus 200；公网 `/agent` 真实大模型 7 步（`deepseek-v4.1-flash-1214`，约 8s，`fallback=false`）；TXT 文档上传→异步翻译（约 4~5s）→下载中文译文，RustFS 读写正常
 - 运维与加固：日志/备份（mysqldump、卷备份）/重启/更新；`.env` 权限 600；安全组最小开放；`/actuator` 仅内网；演示后释放资源
 - **讲解词**：云端我们选择了作业推荐且成本可控的华为云 ECS 方案，把镜像、编排和配置原样搬到云上；我们在 ECS 上完成了真实构建部署，并验证了公网访问、真实大模型 function calling 与文档翻译完整链路，截图见右；只有控制台实例/安全组页面截图由小组补拍。
 

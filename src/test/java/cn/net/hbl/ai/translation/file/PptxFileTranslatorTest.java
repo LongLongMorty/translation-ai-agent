@@ -52,6 +52,8 @@ public class PptxFileTranslatorTest {
         @Override public cn.net.hbl.ai.translation.dto.TranslationStatisticsResponse getTranslationStatistics(Long userId) { return new cn.net.hbl.ai.translation.dto.TranslationStatisticsResponse(); }
         @Override public TranslationResponse retranslate(Long id, String engine) { return TranslationResponse.builder().translatedText("[TEST] RETRANSLATE").build(); }
         @Override public org.springframework.data.domain.Page<cn.net.hbl.ai.translation.entity.TranslationRecord> searchTranslations(String keyword, Long userId, org.springframework.data.domain.Pageable pageable) { return org.springframework.data.domain.Page.empty(); }
+        @Override public org.springframework.data.domain.Page<cn.net.hbl.ai.translation.entity.TranslationRecord> searchHistory(Long userId, String keyword, String sourceLanguage, String targetLanguage, String engine, java.time.LocalDateTime fromTime, org.springframework.data.domain.Pageable pageable) { return org.springframework.data.domain.Page.empty(); }
+        @Override public long clearHistory(Long userId) { return 0L; }
         @Override public java.util.Map<String, Object> getQualityAssessment(Long translationId) { return java.util.Map.of(); }
         @Override public List<String> getAvailableEngines() { return List.of("MOCK"); }
         @Override public boolean isLanguagePairSupported(String sourceLanguage, String targetLanguage) { return true; }

@@ -10,6 +10,7 @@ import cn.net.hbl.ai.translation.entity.TranslationRecord;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -62,6 +63,30 @@ public interface TranslationService {
      * @throws Exception 查询过程中发生的异常
      */
     Page<TranslationRecord> getTranslationHistory(Long userId, Pageable pageable) throws Exception;
+
+    /**
+     * 按条件检索当前用户的翻译历史（关键词 + 语言对 + 引擎 + 起始时间）。
+     *
+     * @param userId         当前用户 ID（必填，按用户隔离）
+     * @param keyword        关键词（匹配源文本或译文，可空）
+     * @param sourceLanguage 源语言（可空）
+     * @param targetLanguage 目标语言（可空）
+     * @param engine         翻译引擎（可空）
+     * @param fromTime       起始时间（可空）
+     * @param pageable       分页参数
+     * @return 翻译历史分页结果
+     */
+    Page<TranslationRecord> searchHistory(Long userId, String keyword, String sourceLanguage,
+                                          String targetLanguage, String engine,
+                                          LocalDateTime fromTime, Pageable pageable) throws Exception;
+
+    /**
+     * 清空指定用户的全部翻译历史记录。
+     *
+     * @param userId 用户 ID
+     * @return 删除的记录数
+     */
+    long clearHistory(Long userId) throws Exception;
 
     /**
      * 根据 ID 获取指定的翻译记录。

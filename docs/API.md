@@ -258,6 +258,15 @@
 
 响应 `data`：`{ "timestamp": 1760000000000, "service": "Translation Service", "version": "1.0.0" }`
 
+### 2.9 翻译历史（需登录，按当前用户隔离）
+
+- `GET /api/translation/history?page=0&size=10&keyword=&sourceLanguage=&targetLanguage=&engine=&days=`：分页查询本人翻译历史（`Page<TranslationRecord>`，含 `content / totalElements / totalPages / number / size`）；`keyword` 同时匹配源文本与译文，`days` 表示最近 N 天。
+- `GET /api/translation/history/{id}`：查看单条记录详情（仅本人）。
+- `POST /api/translation/history/{id}/retranslate?engine=QWEN`：重新翻译并生成新记录（成功扣 1 点；未传 `engine` 时沿用原引擎，原引擎非 `QWEN`/`ALIBABA_CLOUD` 时使用 `QWEN`）。
+- `DELETE /api/translation/history/{id}`：删除单条记录（仅本人）。
+- `DELETE /api/translation/history`：清空当前用户全部翻译历史，返回 `{ "deleted": n }`。
+- 非本人记录统一返回 400 `翻译记录不存在`；未登录返回 401。页面 `/history` 已接入以上接口（Apple 风格界面）。
+
 ---
 
 ## 3. 文档翻译 `/api/document`

@@ -4,6 +4,7 @@ import cn.net.hbl.ai.translation.entity.TranslationRecord;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,7 +22,12 @@ import java.util.Optional;
  * @version 1.0.0
  */
 @Repository
-public interface TranslationRecordRepository extends JpaRepository<TranslationRecord, Long> {
+public interface TranslationRecordRepository extends JpaRepository<TranslationRecord, Long>, JpaSpecificationExecutor<TranslationRecord> {
+
+    /**
+     * 删除指定用户的全部翻译记录（清空历史）。
+     */
+    long deleteByUserId(Long userId);
 
     /**
      * 根据用户ID查找翻译记录
