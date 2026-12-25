@@ -327,6 +327,6 @@ server {
 | 文档下载 404 | 任务未完成或 `translatedFilePath` 为空 | 先查询 `/api/document/progress/{id}`，状态为 `COMPLETED` 再下载 |
 | 扫码支付返回 `http://localhost:7002/mock/...` | 支付参数未配置或预下单失败（降级 Mock） | 配置支付参数并检查日志 `支付宝预创建降级` / `微信预下单降级`；设置 `APP_BASE_URL` 为可访问地址 |
 | 订单 30 分钟未自动取消 | RocketMQ 未部署或 `app.mq.enabled=false` | 部署 RocketMQ 并设置 `APP_MQ_ENABLED=true`；过期订单在支付校验时也会被置为 `CANCELLED` |
-| 验证码收不到 | 验证码为演示实现，未对接短信服务商 | 查看后端日志中的 `[DEV] 已生成登录验证码`，生产需接入短信网关 |
+| 验证码收不到 | 验证码为演示实现，未对接短信服务商 | 登录/注册弹窗默认使用“手机号 + 密码”（无需验证码）；若切换到验证码方式，查看后端日志中的 `[DEV] 已生成登录验证码`；生产需接入短信网关 |
 | SSE 无输出或一次性返回 | 反向代理开启了响应缓冲 | 参考 Nginx 配置关闭 `proxy_buffering` 并设置 `X-Accel-Buffering: no` |
 | 文件上传 413 | 超过 50MB 文件 / 100MB 请求限制 | 调整 `spring.servlet.multipart.*` 与 Nginx `client_max_body_size` |

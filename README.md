@@ -222,7 +222,7 @@ java -jar target/translation-ai-agent-1.0.0.jar
 - 会员中心：<http://localhost:7002/membership>
 - 健康检查：`GET http://localhost:7002/actuator/health`、`GET http://localhost:7002/api/translation/health`（后者需登录令牌）
 
-首次使用请先在登录页通过手机号注册账号（验证码为演示实现，会输出在后端日志中）。
+首次使用请在右上角“登录”弹窗直接用 **手机号 + 密码** 注册/登录（**默认无需验证码**，密码 6~64 位）；验证码登录/注册仅作为弹窗内可选方式（演示实现，验证码写入后端日志）。云端演示环境已有演示账号：`13900000001 / test123456`（余额充足）。
 
 ### 5. 运行测试
 
@@ -260,7 +260,7 @@ mvn test
 | `/membership` / `/membership/pay` / `/membership/success` | 会员与支付 | 套餐、扫码收银台、支付结果 |
 | `/orders` / `/orders/{orderNo}` | 订单 | 订单列表与详情 |
 | `/moments` | 动态 | 社区动态 |
-| `/login` | 登录 / 注册 | 手机号 + 密码 / 验证码 |
+| `/login` | 登录 / 注册 | 默认手机号 + 密码（无需验证码）；可选验证码方式 |
 | `/mock/alipay/precreate`、`/mock/wechat/unifiedorder` | Mock 收银台 | 未配置真实支付参数时的本地降级页 |
 
 ---
@@ -388,7 +388,7 @@ translation-ai-agent/
 
 ## 已知限制与后续规划
 
-- 验证码目前为演示实现：生成后仅输出到日志，未接入短信服务商；验证码存储为单机内存 `ConcurrentHashMap`。
+- 登录/注册弹窗默认使用“手机号 + 密码”（无需验证码，适合系统/演示账号直接登录）；验证码登录/注册为可选方式，目前为演示实现：生成后仅输出到日志，未接入短信服务商；验证码存储为单机内存 `ConcurrentHashMap`。
 - 未配置真实密钥时，翻译、支付等能力会进入 Mock / 本地降级流程，仅用于演示，不可用于生产。
 - 银联渠道为占位实现（返回 `unionpay://qr?...` 自定义 scheme），完整接入需对接银联预下单接口。
 - 支付确认接口 `/api/payment/confirm` 目前为模拟回调，不校验第三方签名；生产环境需接入支付宝 / 微信官方异步通知验签。

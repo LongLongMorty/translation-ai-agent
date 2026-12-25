@@ -72,7 +72,7 @@ flowchart LR
 
 ## 2. 鉴权与用户上下文
 
-- **注册 / 登录**：`AuthServiceImpl` 使用 `PasswordUtils`（随机盐 + 哈希）存储密码；支持手机号 + 密码、手机号 + 验证码两种方式。验证码由 `VerificationCodeServiceImpl` 生成，6 位数字、5 分钟有效、60 秒发送冷却，当前为内存存储且仅打印日志（演示实现）。
+- **注册 / 登录**：`AuthServiceImpl` 使用 `PasswordUtils`（随机盐 + 哈希）存储密码，支持手机号 + 密码、手机号 + 验证码两种方式；前端登录/注册弹窗**默认使用手机号 + 密码（无需验证码，系统/演示账号可直接登录）**，验证码作为可选切换方式。验证码由 `VerificationCodeServiceImpl` 生成，6 位数字、5 分钟有效、60 秒发送冷却，当前为内存存储且仅打印日志（演示实现）。
 - **令牌签发**：登录成功后 `JwtUtil.generateToken` 签发 HS256 JWT（有效期 7 天，claims 含 `userId`、`username`），同时写入 Redis：
   - Key：`auth:token:{token}`
   - Value：用户 JSON
