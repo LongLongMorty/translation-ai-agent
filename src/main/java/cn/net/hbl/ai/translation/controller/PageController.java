@@ -148,8 +148,25 @@ public class PageController {
             Map.of("name", "聊天翻译", "url", "/chat")
         );
         model.addAttribute("breadcrumbs", breadcrumbs);
-        
+
         return "chat";
+    }
+
+    /**
+     * AI 智能体页面（Agent：规划 + 工具调用 + 步骤时间线）
+     */
+    @GetMapping("/agent")
+    public String agent(Model model) {
+        model.addAttribute("activePage", "agent");
+        model.addAttribute("pageTitle", "AI 智能体");
+
+        List<Map<String, String>> breadcrumbs = Arrays.asList(
+                Map.of("name", "首页", "url", "/"),
+                Map.of("name", "AI 智能体", "url", "/agent")
+        );
+        model.addAttribute("breadcrumbs", breadcrumbs);
+
+        return "agent";
     }
 
     /**

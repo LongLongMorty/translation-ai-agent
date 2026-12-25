@@ -6,9 +6,10 @@
 
 | 脚本 | 作用 |
 | --- | --- |
-| `01_create_tables.sql` | 建表脚本：22 张核心表（含 12 个约束/外键定义） |
-| `02_init_data.sql` | 初始化数据：支持语言、术语分类、翻译引擎、系统配置、示例术语、演示用户、系统通知、示例翻译记录/质量评估/统计数据 |
+| `01_create_tables.sql` | 建表脚本：22 张核心表（含 12 个约束/外键定义）；已修正 `user_id` 列与实体 `Long` 类型不一致（`points_accounts`/`points_transactions`/`user_memberships`/`membership_orders`/`translation_records`/`terminology_entries`/`usage_statistics`），全新 MySQL 8 可一次执行成功 |
+| `02_init_data.sql` | 初始化数据：支持语言、术语分类、翻译引擎、系统配置、示例术语、演示用户、系统通知、示例翻译记录/质量评估/统计数据；示例记录/统计的 `user_id` 改为数值（2/3），并在末尾补 `UPDATE terminology_entries SET user_id=1 WHERE user_id IS NULL` 以对齐实体 |
 | `03_create_indexes.sql` | 索引优化与 4 个统计视图（`v_user_translation_stats`、`v_terminology_usage_stats`、`v_translation_quality_stats`、`v_system_performance_stats`） |
+| `04_agent_tables.sql` | **新增** AI Agent 两张表：`agent_tasks`、`agent_steps`（含索引与级联外键 `fk_agent_steps_task_id`） |
 | `PROJECT_SUMMARY.md` | 数据库设计项目总结（设计思路、部署与维护建议） |
 
 > `database/translation_init_2025-12-01.sql` 是包含真实用户数据的本地导出（用户、对话、翻译记录等），**已通过 `.gitignore` 排除，不随仓库发布**。
@@ -20,9 +21,10 @@ mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS translation DEFAULT CHARACTER
 mysql -u root -p translation < database/01_create_tables.sql
 mysql -u root -p translation < database/02_init_data.sql
 mysql -u root -p translation < database/03_create_indexes.sql
+mysql -u root -p translation < database/04_agent_tables.sql
 ```
 
-> 应用启动时 `ddl-auto: update` 会根据实体类自动补齐缺失的表和字段（例如 `Moment` 实体对应的 `moments` 表）。
+> 应用启动时 `ddl-auto: update` 会根据实体类自动补齐缺失的表和字段（例如 `Moment` 实体对应的 `moments` 表）。在 MySQL 8.0.35 上顺序执行上述 4 个脚本后共 **25 张基础表 + 4 个视图**（22 张脚本表 + `moments` + `agent_tasks` + `agent_steps`），启动 `prod` profile 无 DDL 告警。
 
 ---
 
@@ -100,6 +102,15 @@ mysql -u root -p translation < database/03_create_indexes.sql
 | 表 | 对应实体 | 说明 |
 | --- | --- | --- |
 | `moments` | `Moment` | 动态内容（`/moments` 页面数据）；不在 `01_create_tables.sql` 中，由 JPA `ddl-auto: update` 在启动时创建 |
+
+### 1.11 AI Agent（新增）
+
+| 表 | 对应实体 | 说明 |
+| --- | --- | --- |
+| `agent_tasks` | `AgentTask` | Agent 任务：`session_id`（多轮会话分组）、`user_id`、`title`、`prompt`、`status`（`RUNNING`/`COMPLETED`/`FAILED`）、`plan_summary`、`final_answer`、`steps_count`、`used_tools`（逗号串）、`model`、`fallback`、`total_tokens`、`duration_ms`、`error_message`、`created_at`、`completed_at`；索引 `idx_agent_tasks_user_created(user_id, created_at)`、`idx_agent_tasks_session(user_id, session_id)` |
+| `agent_steps` | `AgentStep` | Agent 执行步骤：外键 `task_id → agent_tasks.id ON DELETE CASCADE`、`step_order`、`step_type`（`PLAN`/`TOOL_CALL`/`TOOL_RESULT`/`FINAL`/`ERROR`）、`tool_name`、`tool_input`、`tool_output`（JSON，截断）、`content`、`status`（`SUCCESS`/`FAILED`）、`duration_ms`、`created_at`；索引 `idx_agent_steps_task_order(task_id, step_order)` |
+
+> `agent_tasks` / `agent_steps` 与 `users.id` 为逻辑关联（`user_id`，应用层用 `findByIdAndUserId` 校验归属）；表结构详见 `database/04_agent_tables.sql`。
 
 ---
 

@@ -62,7 +62,7 @@ CREATE TABLE `user_settings` (
 DROP TABLE IF EXISTS `translation_records`;
 CREATE TABLE `translation_records` (
     `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '记录ID',
-    `user_id` varchar(100) DEFAULT NULL COMMENT '用户ID（支持匿名翻译）',
+    `user_id` bigint DEFAULT NULL COMMENT '用户ID（支持匿名翻译）',
     `source_language` varchar(10) NOT NULL COMMENT '源语言代码',
     `target_language` varchar(10) NOT NULL COMMENT '目标语言代码',
     `source_text` text NOT NULL COMMENT '源文本内容',
@@ -201,7 +201,7 @@ CREATE TABLE `terminology_entries` (
     `usage_count` int(11) NOT NULL DEFAULT '0' COMMENT '使用频率',
     `is_active` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用',
     `created_by` varchar(100) DEFAULT NULL COMMENT '创建者ID',
-    `user_id` varchar(100) DEFAULT NULL COMMENT '用户ID',
+    `user_id` bigint DEFAULT NULL COMMENT '用户ID',
     `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
@@ -328,7 +328,7 @@ CREATE TABLE `supported_languages` (
 DROP TABLE IF EXISTS `usage_statistics`;
 CREATE TABLE `usage_statistics` (
     `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '统计ID',
-    `user_id` varchar(100) DEFAULT NULL COMMENT '用户ID',
+    `user_id` bigint DEFAULT NULL COMMENT '用户ID',
     `stat_date` date NOT NULL COMMENT '统计日期',
     `translation_count` int(11) NOT NULL DEFAULT '0' COMMENT '翻译次数',
     `character_count` bigint(20) NOT NULL DEFAULT '0' COMMENT '字符数',
@@ -448,7 +448,7 @@ CREATE TABLE `user_notifications` (
 -- 点数账户表
 CREATE TABLE IF NOT EXISTS `points_accounts` (
   `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
-  `user_id` VARCHAR(64) NOT NULL,
+  `user_id` BIGINT NOT NULL,
   `balance` BIGINT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -460,7 +460,7 @@ CREATE TABLE IF NOT EXISTS `points_accounts` (
 -- 点数交易表
 CREATE TABLE IF NOT EXISTS `points_transactions` (
   `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
-  `user_id` VARCHAR(64) NOT NULL,
+  `user_id` BIGINT NOT NULL,
   `type` VARCHAR(16) NOT NULL,
   `delta` BIGINT NOT NULL,
   `reference_id` VARCHAR(128),
@@ -475,7 +475,7 @@ CREATE TABLE IF NOT EXISTS `points_transactions` (
 -- 用户会员表
 CREATE TABLE IF NOT EXISTS `user_memberships` (
   `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
-  `user_id` VARCHAR(64) NOT NULL,
+  `user_id` BIGINT NOT NULL,
   `type` VARCHAR(16) NOT NULL,
   `status` VARCHAR(16) NOT NULL,
   `start_at` DATETIME NOT NULL,
@@ -494,7 +494,7 @@ CREATE TABLE IF NOT EXISTS `user_memberships` (
 CREATE TABLE IF NOT EXISTS `membership_orders` (
   `id` BIGINT PRIMARY KEY AUTO_INCREMENT,
   `order_no` VARCHAR(64) NOT NULL,
-  `user_id` VARCHAR(100) NOT NULL,
+  `user_id` BIGINT NOT NULL,
   `membership_type` ENUM('MONTHLY','QUARTERLY','YEARLY') NOT NULL,
   `period_quota` BIGINT NOT NULL,
   `months` INT NOT NULL DEFAULT 1,

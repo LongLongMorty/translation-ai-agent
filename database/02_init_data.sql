@@ -227,10 +227,10 @@ INSERT INTO `system_notifications` (`title`, `content`, `notification_type`, `pr
 -- =====================================================
 
 INSERT INTO `translation_records` (`user_id`, `source_language`, `target_language`, `source_text`, `translated_text`, `translation_type`, `translation_engine`, `quality_score`, `processing_time`, `character_count`, `use_terminology`) VALUES
-('demo_user', 'zh', 'en', '你好，欢迎使用智能翻译助手！', 'Hello, welcome to use the intelligent translation assistant!', 'TEXT', 'ALIYUN', 95, 1200, 15, 1),
-('demo_user', 'en', 'zh', 'This is a powerful AI translation system.', '这是一个强大的AI翻译系统。', 'TEXT', 'DASHSCOPE', 92, 1500, 35, 1),
-('test_user', 'zh', 'ja', '人工智能技术正在快速发展。', '人工知能技術は急速に発展している。', 'TEXT', 'ALIYUN', 88, 1800, 12, 0),
-('demo_user', 'zh', 'ko', '机器学习是人工智能的重要分支。', '머신러닝은 인공지능의 중요한 분야입니다.', 'TEXT', 'ALIYUN', 90, 1600, 16, 1);
+(2, 'zh', 'en', '你好，欢迎使用智能翻译助手！', 'Hello, welcome to use the intelligent translation assistant!', 'TEXT', 'ALIYUN', 95, 1200, 15, 1),
+(2, 'en', 'zh', 'This is a powerful AI translation system.', '这是一个强大的AI翻译系统。', 'TEXT', 'DASHSCOPE', 92, 1500, 35, 1),
+(3, 'zh', 'ja', '人工智能技术正在快速发展。', '人工知能技術は急速に発展している。', 'TEXT', 'ALIYUN', 88, 1800, 12, 0),
+(2, 'zh', 'ko', '机器学习是人工智能的重要分支。', '머신러닝은 인공지능의 중요한 분야입니다.', 'TEXT', 'ALIYUN', 90, 1600, 16, 1);
 
 -- =====================================================
 -- 10. 初始化示例质量评估数据
@@ -247,10 +247,13 @@ INSERT INTO `quality_assessments` (`translation_record_id`, `assessment_mode`, `
 -- =====================================================
 
 INSERT INTO `usage_statistics` (`user_id`, `stat_date`, `translation_count`, `character_count`, `document_count`, `chat_message_count`, `terminology_usage_count`) VALUES
-('demo_user', CURDATE(), 15, 2500, 3, 25, 8),
-('test_user', CURDATE(), 8, 1200, 1, 12, 3),
-('demo_user', DATE_SUB(CURDATE(), INTERVAL 1 DAY), 12, 1800, 2, 18, 5),
-('test_user', DATE_SUB(CURDATE(), INTERVAL 1 DAY), 6, 900, 0, 8, 2);
+(2, CURDATE(), 15, 2500, 3, 25, 8),
+(3, CURDATE(), 8, 1200, 1, 12, 3),
+(2, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 12, 1800, 2, 18, 5),
+(3, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 6, 900, 0, 8, 2);
+
+-- 示例术语关联到示例管理员用户（user_id 与实体 Long 类型对齐）
+UPDATE `terminology_entries` SET `user_id` = 1 WHERE `user_id` IS NULL;
 
 -- 提交事务
 COMMIT;

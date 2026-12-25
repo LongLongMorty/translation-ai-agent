@@ -26,6 +26,7 @@
 
 | 模块 | 说明 |
 | --- | --- |
+| AI 智能体（Agent） | 新增核心模块：自然语言任务 → 大模型 function calling 规划 → 调用 7 个平台工具（翻译/语言检测/术语检索/新增术语/质量评估/润色/点数查询）→ 观察回填 → 最终答复；支持多轮会话记忆、`agent_tasks`/`agent_steps` 步骤追踪、SSE 流式事件、无 API Key 时的规则降级；页面 `/agent` |
 | 文本翻译 | 单条 / 批量翻译，支持语言自动检测、术语约束、RAG 上下文增强与点数扣减（翻译结果缓存接口当前为占位实现） |
 | 文档翻译 | 支持 `pdf` / `doc` / `docx` / `xls` / `xlsx` / `ppt` / `pptx` / `txt` 共 8 种格式，异步任务 + 进度查询，尽量保留原文档结构与样式 |
 | 对话翻译 | 会话与消息管理、消息同步翻译，支持 SSE 流式推送（`start` / `delta` / `done` / `error`）与 LLM 自动客服回复 |
@@ -36,7 +37,8 @@
 | 用户与鉴权 | 手机号注册/登录（密码或验证码），JWT + Redis 会话，拦截器统一鉴权，`UserContext` 传递当前用户 |
 | 点数与会员 | 文本翻译按次扣点、文档翻译按任务扣点，点数不足时使用会员配额；支持包月/包季/包年会员 |
 | 订单与支付 | 会员订单创建与查询、扫码预下单、支付确认；支持支付宝、微信支付、银联（占位）及 Mock 收银台降级 |
-| 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；`application.yml` 已预留 Actuator / Prometheus 配置（引入 `spring-boot-starter-actuator` 后生效） |
+| 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；Actuator 健康检查与 Prometheus 指标（`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus`）；Agent 任务/步骤表可追踪执行过程 |
+| 容器化部署 | 多阶段 `Dockerfile`（Maven + JDK 21 构建 → JRE 21 非 root 运行）与 `docker-compose.yml`（app + MySQL + Redis + MinIO 一键启动，含健康检查与初始化 SQL 挂载），支持华为云 ECS 部署 |
 
 > 实现蓝图与需求设计见 [`docs/智能翻译助手实现方案.md`](docs/智能翻译助手实现方案.md)。
 
@@ -47,7 +49,7 @@
 | 分类 | 技术 |
 | --- | --- |
 | 语言 / 构建 | Java 21、Maven |
-| 后端框架 | Spring Boot 3.5.6（Web、Validation、Thymeleaf、Data JPA、Data Redis、WebSocket、WebFlux/WebClient） |
+| 后端框架 | Spring Boot 3.5.6（Web、Validation、Thymeleaf、Data JPA、Data Redis、WebSocket、WebFlux/WebClient、Actuator、Micrometer Prometheus） |
 | AI 能力 | Spring AI 1.0.0-M6、DashScope（通义千问 `qwen3-max`，OpenAI 兼容模式）、WebClient |
 | 机器翻译 | 阿里云机器翻译 SDK `alimt20181012` 1.3.1（失败时降级 Mock 引擎） |
 | 数据库 | MySQL 8.0+（JPA / Hibernate，`ddl-auto: update`） |
@@ -58,6 +60,7 @@
 | 消息队列（可选） | RocketMQ Spring Boot Starter 2.3.0（订单 30 分钟延迟取消） |
 | 支付 | 支付宝 EasySDK 2.2.3、微信支付 API v3 官方 SDK 0.2.17、银联（占位） |
 | 前端 | Thymeleaf 模板 + Bootstrap 5 + jQuery + Font Awesome + ECharts |
+| 容器化 / 部署 | Docker 多阶段构建、Docker Compose（MySQL 8 + Redis 7 + MinIO + App）、华为云 ECS（SWR 可选） |
 
 ---
 
@@ -120,6 +123,17 @@ flowchart TB
 
 ## 快速开始
 
+> **最快方式（Docker Compose，推荐）**：在装有 Docker（Compose v2）的环境执行
+>
+> ```bash
+> cp .env.example .env      # 修改 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET，可选填 DASHSCOPE_API_KEY
+> docker compose up -d --build
+> # 浏览器访问 http://localhost:7002/ ，AI 智能体页面：http://localhost:7002/agent
+> curl http://localhost:7002/actuator/health
+> ```
+>
+> 容器首次启动时 MySQL 自动执行 `database/01~04*.sql` 完成建表初始化；无需本机安装 JDK/Maven/MySQL/Redis/MinIO。完整说明见 `deliverables/06-Docker部署文档.md` 与 `deliverables/07-华为云部署文档.md`。以下为手工本地运行步骤。
+
 ### 1. 环境要求
 
 | 组件 | 版本 / 说明 | 是否必需 |
@@ -129,7 +143,8 @@ flowchart TB
 | MySQL | 8.0+，字符集 `utf8mb4` | 必需 |
 | Redis | 6.0+（本地默认 `localhost:6379`，DB 2） | 必需（登录态依赖 Redis） |
 | MinIO | 最新稳定版（本地默认 `http://localhost:9000`） | 必需（文档翻译依赖 MinIO） |
-| 通义千问 API Key | 阿里云百炼 / DashScope，用于 LLM 翻译、润色、质量评估、客服回复 | 可选（未配置时相关能力降级/报错） |
+| 通义千问 API Key | 阿里云百炼 / DashScope，用于 Agent 规划与工具调用、LLM 翻译、润色、质量评估、客服回复 | 可选（未配置时 Agent 走规则降级，翻译/质量评估等使用 Mock/启发式） |
+| Docker + Docker Compose（可选） | 一键部署全套依赖或通过 `docker compose up -d --build` 启动 | 可选（推荐，见上方最快方式） |
 | 阿里云机器翻译 AK/SK | 用于 `ALIBABA_CLOUD` 引擎 | 可选（未配置真实密钥时走 Mock 演示） |
 | RocketMQ | 用于订单超时自动取消 | 可选（默认关闭监听） |
 | 支付宝 / 微信支付 | 沙箱或生产参数 | 可选（未配置时降级本地 Mock 收银台） |
@@ -148,6 +163,7 @@ CREATE DATABASE IF NOT EXISTS `translation`
 mysql -u root -p translation < database/01_create_tables.sql   # 建表（22 张核心表）
 mysql -u root -p translation < database/02_init_data.sql       # 初始化语言、引擎、术语、系统配置与演示数据
 mysql -u root -p translation < database/03_create_indexes.sql  # 索引与视图
+mysql -u root -p translation < database/04_agent_tables.sql    # 新增：agent_tasks / agent_steps 两张 Agent 表
 ```
 
 > 应用配置了 `spring.jpa.hibernate.ddl-auto: update`，启动时会自动补齐实体对应的表结构（例如 `moments` 表与后续新增字段）。表结构说明见 [`docs/DATABASE.md`](docs/DATABASE.md)。
@@ -200,8 +216,9 @@ java -jar target/translation-ai-agent-1.0.0.jar
 - 文档翻译：<http://localhost:7002/document>
 - 对话翻译：<http://localhost:7002/chat>
 - 术语库：<http://localhost:7002/terminology>
+- **AI 智能体：<http://localhost:7002/agent>**（顶部导航“AI 智能体”）
 - 会员中心：<http://localhost:7002/membership>
-- 业务健康检查：`GET http://localhost:7002/api/translation/health`（需登录令牌）
+- 健康检查：`GET http://localhost:7002/actuator/health`、`GET http://localhost:7002/api/translation/health`（后者需登录令牌）
 
 首次使用请先在登录页通过手机号注册账号（验证码为演示实现，会输出在后端日志中）。
 
@@ -211,11 +228,15 @@ java -jar target/translation-ai-agent-1.0.0.jar
 mvn test
 ```
 
-当前测试覆盖文档翻译器的基础行为：
+当前共 **8 个测试类、35 个测试用例**：
 
-- `src/test/java/.../PptFileTranslatorTest.java`：旧版 PPT 文本替换、自动换行、行距
-- `src/test/java/.../PptxFileTranslatorTest.java`：PPTX 文本替换与排版
-- `src/test/java/.../PdfFileTranslatorTest.java`：PDF 文本提取、译文叠加、数字跳过
+- **AI Agent（32 个）**：
+  - `service/agent/llm/DashscopeChatClientTest`（6）：请求体、tools/tool_calls 解析、usage、配置判断
+  - `service/agent/RuleBasedPlannerTest`（8）：意图路由、文本/语言抽取、占位符计划
+  - `service/agent/tool/AgentToolRegistryTest`（3）：注册、OpenAI tools 转换、未知工具
+  - `service/agent/AgentOrchestratorTest`（7）：LLM 循环、降级、最大步数、非法参数、未知工具恢复
+  - `service/AgentServiceImplTest`（8）：未登录/空消息、任务创建、详情、历史、工具清单、SSE
+- **文档翻译器（3 个，既有回归）**：`PptFileTranslatorTest`、`PptxFileTranslatorTest`、`PdfFileTranslatorTest`
 
 ---
 
@@ -229,6 +250,7 @@ mvn test
 | `/document` | 文档翻译 | 上传文档、开始翻译、进度轮询、下载译文 |
 | `/terminology` | 术语库 | 术语管理与统计 |
 | `/chat` | 对话翻译 | 会话列表、实时消息、流式翻译与自动回复 |
+| `/agent` | AI 智能体 | 自然语言任务、Agent 步骤时间线、历史任务与工具清单（新增） |
 | `/history` | 翻译历史 | 历史记录查看 |
 | `/quality` | 质量评估 | 译文质量打分与改进建议 |
 | `/statistics` | 统计分析 | 使用数据可视化 |
@@ -251,6 +273,10 @@ mvn test
 
 | 模块 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
+| AI 智能体 | `POST` | `/api/agent/tasks` | 提交并同步执行 Agent 任务（返回最终答复与步骤时间线） |
+| AI 智能体 | `GET` | `/api/agent/tasks`、`/api/agent/tasks/{id}` | 当前用户历史任务（分页）/ 任务详情与步骤 |
+| AI 智能体 | `GET` | `/api/agent/tools` | 可用工具清单（名称、说明、JSON Schema） |
+| AI 智能体 | `GET` | `/api/agent/stream` | SSE 流式执行：`plan` / `tool_call` / `tool_result` / `final` / `error` |
 | 认证 | `POST` | `/api/auth/register/phone`、`/api/auth/login/phone` | 手机号 + 密码注册 / 登录 |
 | 认证 | `POST` | `/api/auth/code/phone`、`/api/auth/code/register` | 发送登录 / 注册验证码（演示实现，写日志） |
 | 认证 | `POST` | `/api/auth/login/phone-code`、`/api/auth/register/phone-code` | 手机号 + 验证码登录 / 注册 |
@@ -289,56 +315,67 @@ mvn test
 
 ```text
 translation-ai-agent/
-├── pom.xml                                  # Maven 构建配置（Java 21 / Spring Boot 3.5.6）
+├── pom.xml                                  # Maven 构建配置（Java 21 / Spring Boot 3.5.6 / Actuator）
 ├── README.md
 ├── LICENSE
+├── Dockerfile                               # 多阶段镜像构建（新增）
+├── docker-compose.yml                       # 一键编排：mysql + redis + minio + app（新增）
+├── .dockerignore / .env.example             # 构建排除与配置模板（新增）
 ├── docs/
 │   ├── 智能翻译助手实现方案.md              # 需求与实现蓝图
 │   ├── ARCHITECTURE.md                      # 架构设计说明
 │   ├── API.md                               # REST / SSE 接口文档
 │   ├── CONFIGURATION.md                     # 配置项与环境变量清单
 │   ├── DEPLOYMENT.md                        # 部署与运维指南
-│   └── DATABASE.md                          # 数据库设计说明
+│   ├── DATABASE.md                          # 数据库设计说明
+│   └── reppit/assignment-agent-upgrade/     # 本次课程改造过程文档（research/proposal/plan）
+├── deliverables/                            # 课程作业交付物（需求/设计/评估/部署文档 + Word/PPTX + 图表/截图）
+├── scripts/                                 # 交付文档生成脚本（图表 / Word / PPTX）
 ├── database/
 │   ├── 01_create_tables.sql                 # 建表脚本（22 张核心表）
 │   ├── 02_init_data.sql                     # 初始化数据
 │   ├── 03_create_indexes.sql                # 索引与视图
+│   ├── 04_agent_tables.sql                  # 新增：agent_tasks / agent_steps 两表
 │   └── PROJECT_SUMMARY.md                   # 数据库设计总结
 └── src/
     ├── main/
     │   ├── java/cn/net/hbl/ai/translation/
     │   │   ├── TranslationAiAgentApplication.java
-    │   │   ├── config/          # Web / Redis / MinIO / 异步线程池 / DashScope / 支付 / 属性配置
-    │   │   ├── controller/      # REST 与页面控制器（11 个）
+    │   │   ├── config/          # Web / Redis / MinIO / 异步线程池 / DashScope / 支付 / Agent 配置
+    │   │   ├── controller/      # REST 与页面控制器（12 个，含 AgentController）
     │   │   ├── converter/       # 枚举转换器
-    │   │   ├── dto/             # 请求 / 响应 DTO（含 auth、chat 子包）
-    │   │   ├── entity/          # JPA 实体（22 个）
-    │   │   ├── enums/           # 业务枚举
+    │   │   ├── dto/             # 请求 / 响应 DTO（含 auth、chat、agent 子包；68 个）
+    │   │   ├── entity/          # JPA 实体（24 个，含 AgentTask / AgentStep）
+    │   │   ├── enums/           # 业务枚举（22 个，含 3 个 Agent 枚举）
     │   │   ├── exception/       # 自定义异常
     │   │   ├── filter/          # 请求日志过滤器
     │   │   ├── handler/         # 全局异常处理
     │   │   ├── mq/              # RocketMQ 订单延迟取消（生产者 / 监听器）
     │   │   ├── payment/         # 支付渠道抽象与支付宝 / 微信 / 银联实现
-    │   │   ├── repository/      # Spring Data JPA 仓库
+    │   │   ├── repository/      # Spring Data JPA 仓库（16 个，含 AgentTask/AgentStep 仓库）
     │   │   ├── security/        # JWT、鉴权拦截器、用户上下文
     │   │   ├── service/         # 业务服务接口与实现
+    │   │   │   ├── agent/       # 新增：Agent 编排 / 规则规划 / 事件 / LLM 客户端 / 工具协议与 7 个工具
     │   │   │   ├── file/        # 文档翻译器（PDF / Word / Excel / PPT / TXT）
-    │   │   │   ├── impl/        # 核心业务实现
+    │   │   │   ├── impl/        # 核心业务实现（含 AgentServiceImpl）
     │   │   │   ├── llm/         # RAG 检索与通义千问对话
     │   │   │   ├── sse/         # SSE 流式推送
     │   │   │   └── translation/ # 翻译引擎适配（阿里云 MT / Qwen）
     │   │   └── util/            # 密码工具、用户上下文工具
     │   └── resources/
-    │       ├── application.yml  # 应用配置（敏感项全部支持环境变量覆盖）
+    │       ├── application.yml  # 应用配置（敏感项全部支持环境变量覆盖；含 app.agent.*）
+    │       ├── application-prod.yml  # 生产/容器 profile（关闭 SQL 调试日志、INFO 级别、模板缓存）
     │       ├── static/          # 静态资源
-    │       └── templates/       # Thymeleaf 页面模板（22 个）
-    └── test/java/...            # 文档翻译器单元测试
+    │       └── templates/       # Thymeleaf 页面模板（23 个，含 agent.html）
+    └── test/java/...            # 8 个测试类 / 35 个测试用例（Agent 32 个 + 文档翻译器 3 个）
 ```
 
 ---
 
 ## 核心设计要点
 
+- **AI Agent 编排（新增）**：`AgentOrchestrator` 实现“规划 → 工具调用 → 观察 → 收敛”循环（最多 `app.agent.max-steps=6` 步）：`DashscopeChatClient` 通过 OpenAI 兼容接口进行 function calling；`AgentToolRegistry` 自动收集 7 个工具；每步写入 `agent_steps`，任务汇总写入 `agent_tasks`；同 `sessionId` 最近 10 条完成任务作为多轮记忆；无 `DASHSCOPE_API_KEY` 或模型异常且无观察结果时自动切换 `RuleBasedPlanner` 规则降级（`{{tool.field}}` 占位符串联工具），保证离线可演示；同步接口 `POST /api/agent/tasks` 与 SSE 接口 `GET /api/agent/stream` 共用同一编排与步骤结构。
+- **容器化部署（新增）**：`Dockerfile` 多阶段构建（Maven + JDK 21 → JRE 21，非 root，`HEALTHCHECK /actuator/health`，默认 `prod` profile）；`docker-compose.yml` 编排 `app + mysql:8.0 + redis:7-alpine + minio`，首次启动只读挂载 `database/01~04*.sql` 自动初始化（不挂载真实数据导出），健康检查 + `depends_on: service_healthy`；全部配置由 `.env` 注入。
 - **多引擎路由与降级**：`TranslationServiceImpl` 默认使用 `ALIBABA_CLOUD`，可选 `QWEN`；其他引擎名走 Mock 演示引擎。语言检测按 `Qwen → 阿里云 → Mock` 逐级降级，保证外部服务不可用时主流程不中断。
 - **RAG 上下文**：`RagService` 从术语库与历史翻译记录中检索上下文，若容器中存在 `EmbeddingModel` 则做余弦相似度排序，否则使用关键词检索；术语以 `[[...]]` 形式预处理进源文本，并作为约束写入 Prompt。
 - **文档翻译保真**：`DocumentTranslationServiceImpl` 通过 `DocumentFileTranslatorFactory` 按扩展名选择翻译器，基于 POI / PDFBox 在保留段落、表格、文本框与样式的前提下替换文本；使用任务版本号保证重复点击“开始翻译”时安全重启旧线程。
@@ -357,7 +394,8 @@ translation-ai-agent/
 - `api-keys`、`help`、`api-docs`、`feedback`、`about`、`contact` 页面路由对应的模板尚未提供。
 - `spring.jpa.show-sql` 与 SQL 参数日志默认开启，生产部署前请按 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) 收敛。
 - 翻译结果缓存方法 `getTranslationCache` / `setTranslationCache` 当前为空实现；`detectLanguage` 与 `getSupportedLanguages` 使用 Spring Cache 注解缓存。
-- `pom.xml` 未引入 `spring-boot-starter-actuator`，`management.*` 配置需添加该依赖后才会暴露 `/actuator/**` 端点。
+- **AI Agent 相关限制**：未配置 `DASHSCOPE_API_KEY` 时仅能走规则降级路径（支持翻译+质量评估、润色、语言检测、术语检索、点数查询；`add_terminology` 等复杂参数抽取依赖大模型路径）；规则路径翻译在无任何引擎密钥时使用 `MOCK` 演示引擎；质量评估兜底为本地启发式评分；`/actuator/**` 默认未纳入登录鉴权，生产需通过安全组/Nginx 限制访问（详见 `docs/DEPLOYMENT.md` 与 `deliverables/04-软件体系结构分析与评估.md`）。
+- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与本地实测截图；Docker 镜像实际构建/Compose 启动与华为云 ECS 部署需在小组的 VMware/云环境完成并补齐截图（步骤见 `deliverables/06/07` 文档）。
 
 ---
 
@@ -372,6 +410,7 @@ translation-ai-agent/
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | 本地启动、生产部署清单、Nginx 反向代理、监控与故障排查 |
 | [`docs/DATABASE.md`](docs/DATABASE.md) | 数据库表结构、实体映射与数据关系说明 |
 | [`database/PROJECT_SUMMARY.md`](database/PROJECT_SUMMARY.md) | 数据库设计项目总结 |
+| [`deliverables/README.md`](deliverables/README.md) | **课程作业交付物索引**：需求文档 / 架构设计 / 功能设计 / 体系结构评估 / 源码结构 / Docker 部署 / 华为云部署 / PPT / 录屏脚本 / 分工表（含 Word 与 PPTX 生成物） |
 
 ---
 

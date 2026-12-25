@@ -149,6 +149,10 @@
 | `app.membership.subscribe-bonus-points` | `5000` | 会员开通赠送点数（仅订单首笔成功支付触发赠送） |
 | `app.points.text-deduction` | `1` | 文本翻译每次扣点（未命中缓存且存在 `userId` 时） |
 | `app.points.document-deduction` | `10` | 文档翻译任务启动扣点 |
+| `app.agent.max-steps` | `6` | AI Agent 单任务最大推理步数（含模型规划与工具调用轮次），超过则任务 FAILED |
+| `app.agent.timeout-seconds` | `60` | Agent 单次 LLM 请求超时（秒） |
+| `app.agent.history-window` | `10` | 多轮记忆：同用户同 `sessionId` 加载最近已完成任务条数 |
+| `app.agent.max-tool-result-chars` | `4000` | 工具入参/出参落库与回填模型的最大字符数（超出截断） |
 
 ### 2.7 RocketMQ
 
@@ -196,9 +200,22 @@
 | `logging.level.org.springframework.ai` | `DEBUG` | Spring AI 日志 |
 | `logging.level.org.hibernate.SQL` 等 | `DEBUG` / `TRACE` | Hibernate SQL 与参数绑定日志（会输出敏感参数，生产建议关闭） |
 | `logging.file.name` | `logs/translation-assistant.log` | 日志文件（`logs/` 已被忽略） |
-| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` | 暴露的 Actuator 端点（**需在 `pom.xml` 中引入 `spring-boot-starter-actuator` 后生效**，当前 pom 未包含该依赖） |
-| `management.endpoint.health.show-details` | `always` | 健康检查显示详情（生产建议设为 `never` 或 `when-authorized`） |
-| `management.metrics.export.prometheus.enabled` | `true` | Prometheus 指标导出（需引入 `micrometer-registry-prometheus`） |
+| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` | 暴露的 Actuator 端点（`pom.xml` 已引入 `spring-boot-starter-actuator` 与 `micrometer-registry-prometheus`，实测 health/metrics/prometheus 均 200） |
+| `management.endpoint.health.show-details` | `always` | 基础配置展示健康详情；`application-prod.yml` 覆盖为 `never` |
+| `management.metrics.export.prometheus.enabled` | `true` | Prometheus 指标导出（已引入 `micrometer-registry-prometheus`） |
+
+### 2.11 生产 profile（`application-prod.yml`，新增）
+
+| 配置项 | 值 | 说明 |
+| --- | --- | --- |
+| `spring.jpa.show-sql` / `format_sql` | `false` / `false` | 关闭 SQL 打印 |
+| `spring.thymeleaf.cache` | `true` | 开启模板缓存 |
+| `logging.level.root` | `INFO` | 根日志级别 |
+| `logging.level.cn.net.hbl.ai.translation` | `INFO` | 业务包 INFO（`DocumentTranslationServiceImpl` 同为 INFO） |
+| `logging.level.org.hibernate.*` | `WARN` | 关闭 SQL/绑定参数 DEBUG/TRACE |
+| `management.endpoint.health.show-details` | `never` | 健康检查不暴露详情 |
+
+> 通过 `--spring.profiles.active=prod` 或环境变量 `SPRING_PROFILES_ACTIVE=prod` 激活（Dockerfile/Compose 默认已激活）。
 
 ---
 

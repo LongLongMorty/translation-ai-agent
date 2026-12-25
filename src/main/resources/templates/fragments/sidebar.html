@@ -18,6 +18,9 @@
                 <a class="nav-link" href="/chat" th:href="@{/chat}" th:classappend="${#strings.equals(activePage, 'chat')} ? 'active' : ''">
                     <i class="fas fa-comments me-2"></i>聊天翻译
                 </a>
+                <a class="nav-link" href="/agent" th:href="@{/agent}" th:classappend="${#strings.equals(activePage, 'agent')} ? 'active' : ''">
+                    <i class="fas fa-robot me-2"></i>AI 智能体
+                </a>
             </nav>
         </div>
 

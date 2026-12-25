@@ -6,9 +6,27 @@
 
 ## 1. 本地开发启动
 
-### 1.1 准备中间件（Docker Compose 示例）
+### 1.0 一键启动（Docker Compose，推荐）
 
-仓库未内置 Dockerfile / Compose 文件，以下为**本地依赖中间件**的参考示例，可保存为项目外的 `docker-compose.yml` 使用：
+仓库已内置 `Dockerfile`（多阶段构建，JDK 21）、`docker-compose.yml`（`mysql:8.0` + `redis:7-alpine` + `minio/minio` + `app`）、`.env.example` 与 `.dockerignore`，在装有 Docker Compose v2 的环境可直接：
+
+```bash
+cp .env.example .env    # 修改 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET，可选填 DASHSCOPE_API_KEY
+docker compose up -d --build
+docker compose ps       # 4 个容器健康
+curl http://localhost:7002/actuator/health   # {"status":"UP"}
+```
+
+- MySQL 首次启动自动执行挂载的 `database/01~04*.sql`（仅首次空数据卷时执行；不挂载真实数据 dump）；
+- 应用镜像默认激活 `prod` profile（`application-prod.yml`）；健康检查依赖 `/actuator/health`；
+- 详细步骤、Docker 截图清单（DKR-01~06）与华为云 ECS 部署见 `deliverables/06-Docker部署文档.md`、`deliverables/07-华为云部署文档.md`；
+- 重置全部数据：`docker compose down -v`（会删除数据卷，谨慎）。
+
+> 如需手工在本机准备中间件，可继续参考下方 1.1~1.3。
+
+### 1.1 手工准备中间件（Docker Compose 示例）
+
+以下为**本地依赖中间件**（仅 mysql/redis/minio）的参考示例，适用于不使用仓库根目录 `docker-compose.yml` 时手工启动依赖：
 
 ```yaml
 services:
@@ -76,11 +94,13 @@ mvn spring-boot:run
 启动后验证：
 
 ```bash
-curl -I http://localhost:7002/            # 页面应返回 200
+curl -I http://localhost:7002/                              # 页面应返回 200
+curl http://localhost:7002/actuator/health                  # {"status":"UP"}
 curl http://localhost:7002/api/translation/health -H "Authorization: Bearer <token>"
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:7002/agent   # 200
 ```
 
-> 当前 `pom.xml` 未引入 `spring-boot-starter-actuator`，`application.yml` 中的 `management.*` 配置暂不生效；如需 Actuator 端点请参考 [3.1 节](#31-健康检查与指标)。
+> `pom.xml` 已引入 `spring-boot-starter-actuator` 与 `micrometer-registry-prometheus`，`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus` 可用（本地实测均 200）；生产环境请按 [3.1 节](#31-健康检查与指标) 限制访问来源。
 
 ### 1.3 构建可执行 Jar
 
@@ -129,8 +149,8 @@ mvn test
 | `logging.level.org.hibernate.*` | `DEBUG` / `TRACE` | `WARN`（TRACE 会输出 SQL 参数，存在敏感信息泄露风险） |
 | `logging.level.cn.net.hbl.ai.translation` | `DEBUG` | `INFO` |
 | `spring.thymeleaf.cache` | `false` | `true` |
-| `management.endpoint.health.show-details` | `always` | 若启用 Actuator，改为 `never` 或 `when-authorized` |
-| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` | 若启用 Actuator，仅内网暴露 `/actuator/**`，或收敛为 `health` |
+| `management.endpoint.health.show-details` | `always`（基础）/ `never`（prod profile） | 生产建议 `never` 或 `when-authorized`（`application-prod.yml` 已设为 `never`） |
+| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` | Actuator 端点默认不经过 JWT 拦截；仅内网/安全组暴露 `/actuator/**`，或收敛为 `health` |
 | `WebConfig` CORS | `allowedOriginPatterns("*")` + `allowCredentials(true)` | 修改为明确的前端域名白名单 |
 | 支付确认逻辑 | `/api/payment/pay`、`/api/payment/confirm` 为模拟成功 | 接入官方异步通知验签，移除/禁用模拟接口 |
 
@@ -245,25 +265,17 @@ server {
 
 ### 3.1 健康检查与指标
 
-仓库当前**未引入** Actuator 依赖，`application.yml` 中已预留 `management.*` 配置。如需要以下端点，请先在 `pom.xml` 中加入：
-
-```xml
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-actuator</artifactId>
-</dependency>
-<dependency>
-    <groupId>io.micrometer</groupId>
-    <artifactId>micrometer-registry-prometheus</artifactId>
-</dependency>
-```
+`pom.xml` 已引入 `spring-boot-starter-actuator` 与 `micrometer-registry-prometheus`，`application.yml` 的 `management.*` 配置生效；本地实测以下端点可直接访问（`prod` profile 下健康检查仅返回 `{"status":"UP"}`，不显示详情）：
 
 | 端点 | 说明 |
 | --- | --- |
-| `GET /actuator/health` | 应用与依赖健康状态（引入 Actuator 后可用，默认展示详情） |
+| `GET /actuator/health` | 应用与依赖健康状态；Dockerfile/Compose 健康检查探针 |
 | `GET /actuator/metrics` | 指标列表与单项指标（如 `http.server.requests`、`jvm.memory.used`） |
-| `GET /actuator/prometheus` | Prometheus 格式指标，可接入 Grafana 告警（需 `micrometer-registry-prometheus`） |
-| `GET /api/translation/health` | 业务健康检查（需登录令牌，当前可直接使用） |
+| `GET /actuator/prometheus` | Prometheus 格式指标，可接入 Grafana 告警 |
+| `GET /api/translation/health` | 业务健康检查（需登录令牌） |
+| `GET /agent`、`/api/agent/**` | AI 智能体页面与接口（接口需登录；未配置 Key 时走规则降级） |
+
+> 安全提示：Actuator 端点当前未经 JWT 拦截器保护，生产部署请通过华为云安全组/Nginx 仅允许内网访问 `/actuator/**`，或进一步引入 Spring Security 限制。
 
 ### 3.2 日志
 

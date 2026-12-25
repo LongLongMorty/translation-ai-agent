@@ -1,0 +1,30 @@
+# 生产 / 容器环境配置（通过 --spring.profiles.active=prod 或 SPRING_PROFILES_ACTIVE=prod 激活）
+# 说明：覆盖基础配置中的日志与调试开关，敏感参数仍由环境变量注入
+spring:
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  thymeleaf:
+    cache: true
+
+logging:
+  level:
+    root: INFO
+    cn.net.hbl.ai.translation: INFO
+    cn.net.hbl.ai.translation.service.impl.DocumentTranslationServiceImpl: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+    org.hibernate.type.descriptor.jdbc: WARN
+    org.hibernate.orm.jdbc.bind: WARN
+    org.hibernate.stat: WARN
+    org.springframework.ai: INFO
+    org.springframework.data.elasticsearch: WARN
+  file:
+    name: logs/translation-assistant.log
+
+management:
+  endpoint:
+    health:
+      show-details: never

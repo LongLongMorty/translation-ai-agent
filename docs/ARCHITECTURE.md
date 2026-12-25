@@ -396,3 +396,45 @@ sequenceDiagram
 ### 接入真实 Embedding
 
 - 引入 Spring AI Embedding 模型并注册 `EmbeddingModel` Bean 后，`RagService.rankByEmbedding` 会自动启用语义相似度排序；未注册时回退关键词检索。
+
+---
+
+## 12. AI Agent 子系统（课程作业改造新增）
+
+### 12.1 组件
+
+| 组件 | 文件 | 说明 |
+| --- | --- | --- |
+| Agent 控制器 | `controller/AgentController.java` | `/api/agent/tasks`、`/tasks/{id}`、`/tools`、`/stream`（SSE）；位于 `/api/**` 自动鉴权 |
+| Agent 服务 | `service/AgentService.java`、`service/impl/AgentServiceImpl.java` | 登录校验、任务创建、历史/详情归属校验、DTO 映射、SSE 生命周期（复用 `chatSseExecutor`） |
+| 编排器 | `service/agent/AgentOrchestrator.java` | 规划-工具调用-观察-收敛循环；规则降级；最大步数保护；步骤落库；观察结果汇总 |
+| LLM 客户端 | `service/agent/llm/DashscopeChatClient.java` | OpenAI 兼容 Chat Completions（`tools`/`tool_calls`/`usage`），超时 60s，异常统一 `AgentLlmException` |
+| 规则规划器 | `service/agent/RuleBasedPlanner.java` | 无 Key/模型异常时的关键词意图路由、文本与目标语言抽取、`{{tool.field}}` 占位符计划 |
+| 工具协议与注册表 | `service/agent/tool/AgentTool.java`、`AgentToolRegistry.java`、`ToolInput.java` | JSON Schema 参数声明；Spring 自动收集工具并转换为 OpenAI tools；入参校验辅助 |
+| 7 个工具 | `service/agent/tool/*.java` | `translate_text`、`detect_language`、`search_terminology`、`add_terminology`、`assess_quality`、`polish_text`、`get_points` |
+| 数据模型 | `entity/AgentTask.java`、`AgentStep.java`、`repository/AgentTaskRepository.java`、`AgentStepRepository.java`、`database/04_agent_tables.sql` | 任务汇总与步骤时间线；会话历史窗口查询；归属查询 |
+| 配置 | `config/AgentProperties.java`、`application.yml`（`app.agent.*`） | `max-steps=6`、`timeout-seconds=60`、`history-window=10`、`max-tool-result-chars=4000` |
+
+### 12.2 执行流程
+
+1. `AgentServiceImpl` 由 `UserContext` 取 `userId`，创建 `AgentTask(status=RUNNING)`，构造 `AgentContext`（服务端注入用户/会话/任务 ID）。
+2. `AgentOrchestrator.execute`：
+   - 组装系统 Prompt（角色、工具清单、5 条规则）+ 同用户同 `sessionId` 最近 `history-window` 条已完成任务 + 当前消息；
+   - 若未配置 `DASHSCOPE_API_KEY` → 直接规则降级；
+   - 否则循环最多 `max-steps` 次：调用 `DashscopeChatClient.chat`，若返回 `tool_calls` 则记录 PLAN → 逐个保存 TOOL_CALL、执行工具、保存 TOOL_RESULT（失败/非法 JSON/未知工具均写 FAILED 并回填 `{"error":...}`）→ 工具结果作为 `role=tool` 回填；无 `tool_calls` 则收敛为最终答复；
+   - `AgentLlmException`：尚无观察结果 → 规则降级；已有观察结果 → 模板汇总；超过最大步数 → 任务 FAILED（ERROR 步骤）；
+   - 保存 FINAL 步骤并回填任务汇总字段。
+3. 工具默认行为要点：`translate_text` 无 Key 时默认 `MOCK` 引擎、点数/配额不足时自动匿名重试；`assess_quality` 调用失败时使用本地启发式评估（`degraded=true`）。
+4. SSE：`GET /api/agent/stream` 在 `chatSseExecutor` 线程执行，事件 `plan` / `tool_call` / `tool_result` / `final` / `error`（JSON 数据并带 `taskId`），超时 120s。
+5. 页面：`templates/agent.html`（复用 `layout/base`），展示输入/快捷示例、答复卡片、步骤时间线（入出参折叠）、历史任务与工具清单；顶部导航与侧边栏均提供“AI 智能体”入口。
+
+### 12.3 相关接口与配置
+
+- 接口详情见 `docs/API.md` 第 12 节；配置项见 `docs/CONFIGURATION.md`；表结构见 `docs/DATABASE.md` 1.11 节。
+- 容器化：根目录 `Dockerfile`（多阶段，非 root，`HEALTHCHECK /actuator/health`，默认 `prod` profile）、`docker-compose.yml`（mysql/redis/minio/app + 健康检查 + 初始化 SQL 挂载）、`.env.example`、`application-prod.yml`。
+- 横切：`pom.xml` 已引入 `spring-boot-starter-actuator` 与 `micrometer-registry-prometheus`，`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus` 可用；生产环境需通过网络层限制 `/actuator/**` 访问。
+
+### 12.4 测试
+
+- `DashscopeChatClientTest`(6)、`RuleBasedPlannerTest`(8)、`AgentToolRegistryTest`(3)、`AgentOrchestratorTest`(7)、`AgentServiceImplTest`(8) 共 32 个新增单测；连同既有 3 个文档翻译器测试共 35 个测试，全部离线通过。
+- 业务文档与课程交付文档见 `deliverables/`（01~10 与 Word/PPTX 生成物）。

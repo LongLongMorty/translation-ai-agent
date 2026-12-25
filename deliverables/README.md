@@ -1,0 +1,85 @@
+# 软件体系结构大作业交付物清单
+
+> 项目：智能翻译助手（translation-ai-agent）—— 基于 AI Agent 与大模型的翻译应用系统  
+> 课程：软件体系结构（2026 秋） · 北京理工大学计算机学院  
+> 小组：【待填：第 X 小组 / 成员名单见 10-小组分工表模板】  
+> 版本：v1.0（2026-12-25）
+
+本目录为《软件体系结构-小组大作业》要求的全部交付文档源稿（Markdown）及生成物（Word / PPTX / 图表 / 截图）。文档与代码、测试结果保持一致，未执行或需由小组在真实环境完成的部分以 `【截图占位：编号】` / `【待填：…】` 明确标注。
+
+## 一、交付物索引
+
+| 编号 | 文件（Markdown 源稿） | Word 生成物 | 对应作业要求 |
+| --- | --- | --- | --- |
+| 01 | `01-需求文档.md` | `01-需求文档.docx` | 需求文档（需求分析） |
+| 02 | `02-设计文档-架构设计.md` | `02-设计文档-架构设计.docx` | 设计文档 · 架构设计 |
+| 03 | `03-设计文档-功能设计.md` | `03-设计文档-功能设计.docx` | 设计文档 · 功能设计 |
+| 04 | `04-软件体系结构分析与评估.md` | `04-软件体系结构分析与评估.docx` | 体系结构分析与评估（详细过程） |
+| 05 | `05-源码结构文档.md` | `05-源码结构文档.docx` | 源码结构文档（截图 + 文字说明） |
+| 06 | `06-Docker部署文档.md` | `06-Docker部署文档.docx` | Docker 部署文档（截图 + 文字说明） |
+| 07 | `07-华为云部署文档.md` | `07-华为云部署文档.docx` | 云端部署文档（截图 + 文字说明） |
+| 08 | `08-汇报PPT大纲.md` | — | 总结汇报 PPT（内容源稿） |
+| — | `软件体系结构大作业汇报.pptx` | — | 最终 PPT（由大纲生成，可直接编辑） |
+| 09 | `09-录屏与答辩脚本.md` | — | 15 分钟录屏脚本 + 20 分钟答辩提纲 |
+| 10 | `10-小组分工表模板.md` | — | 团队分工与工作量记录（模板） |
+| — | `README.md` | — | 本清单 |
+| — | `assets/diagrams/*.png` | — | 架构图 / Agent 流程图 / 部署拓扑图 / ER 图（嵌入 Word 与 PPT） |
+| — | `assets/screenshots/*.png` | — | 本地已运行界面截图（Agent 页面） |
+
+> 说明：按照 RePPIT 过程文档约定，中间的调研/方案/计划文档位于 `docs/reppit/assignment-agent-upgrade/`，属于过程记录，是否纳入最终提交由小组决定。
+
+## 二、作业要求映射（PDF《软件体系结构-小组大作业》）
+
+| 作业要求（PDF 页码） | 本项目的落实 |
+| --- | --- |
+| 题目三选一：基于 AI Agent、大模型相关的应用系统开发（P2，+5%） | 自研翻译 Agent：统一 LLM 客户端 + function calling 编排循环 + 7 个平台工具 + 任务/步骤记忆 + 无 Key 规则降级；同时保留原有翻译/RAG/术语/质量/支付等业务能力 |
+| 开发语言 Java/Go/Python 等（P5） | Java 21、Spring Boot 3.5.6、Maven |
+| 需求分析（P7） | `01-需求文档.md`（用户、场景、FR/NFR、验收标准） |
+| 软件体系结构设计（P7） | `02-设计文档-架构设计.md`（分层架构、4+1 视图、Agent 架构、ADR） |
+| 体系结构分析与评估，给出详细过程（P7） | `04-软件体系结构分析与评估.md`（场景法 + 轻量 ATAM：效用树、场景、敏感点/权衡点/风险、改进） |
+| 软件详细设计（P7） | `03-设计文档-功能设计.md`（Agent 编排时序、工具契约、状态机、数据表、接口、既有模块设计） |
+| 代码开发（P7） | `src/main/java` 261 个源码文件；新增 37 个 Agent 相关 Java 类（`service/agent` 21 个 + 服务/接口/数据模型 16 个）；35 个单元测试全部通过 |
+| 总结汇报 PPT（P7、P14） | `08-汇报PPT大纲.md` + `软件体系结构大作业汇报.pptx`（重点：AI Agent 设计、封装、部署） |
+| 文档：需求/设计/源码结构/Docker 部署/云端部署（P9） | 01~07 号文档；截图占位与操作步骤见各文档“截图清单” |
+| VMware 虚拟机（IDE + 工程 + Docker 环境，密码 123456）（P8） | 由小组在 VMware 中准备：安装 JDK 21 / IntelliJ IDEA / Docker；导入本仓库并执行 `docker compose up -d --build`。步骤见 `06/09` |
+| 15 分钟录屏（源码打包、Docker 镜像生成与发布、功能操作、部署配置管理）（P8） | `09-录屏与答辩脚本.md`（分镜、命令、时长、备用方案） |
+| 汇报 20 分钟，重点讲关键技术设计、封装、部署（P14） | `08-汇报PPT大纲.md`（18 页，时间分配）+ `09` 的答辩问答准备 |
+| 团队 3~5 人分工（P6、P13） | `10-小组分工表模板.md`（待填成员信息） |
+
+## 三、待小组补充的材料（不阻塞代码与文档）
+
+1. **小组成员信息**：姓名、学号、角色/分工、组号、封面模板（如有）。用于替换 `【待填】` 并补全 Word 封面与 PPT 首页。
+2. **截图**：源码结构（IDEA 项目树/关键类）、Docker 构建与运行（`docker compose up --build`、`docker images`、`docker compose ps`、页面访问）、华为云 ECS 控制台（实例、安全组、SSH 部署、公网访问）——按各文档“截图清单”补齐。
+3. **可选真实密钥**：`DASHSCOPE_API_KEY`（用于真实 LLM function calling 演示录屏，未配置时自动走规则降级）。
+4. **录屏与演讲**：按 `09-录屏与答辩脚本.md` 实际操作录屏；PPT 可按需微调后于 2026-12-27 20:00 前发送至 `ronbit@163.com`。
+
+## 四、重新生成 Word / PPT / 图表
+
+```bash
+# 安装生成依赖（Python 3.12）
+python -m pip install python-docx python-pptx matplotlib pillow
+
+# 生成图表 → deliverables/assets/diagrams/*.png
+python scripts/build_diagrams.py
+
+# 生成 Word 文档（读取 deliverables/*.md）
+python scripts/build_deliverables.py
+
+# 生成汇报 PPT
+python scripts/build_ppt.py
+```
+
+> 已生成的 `.docx` / `.pptx` 位于 `deliverables/` 根目录；修改 Markdown 后重新执行上述脚本即可刷新。截图与小组信息更新后建议重新生成。
+
+## 五、本地已验证与未验证项（截至 2026-12-25）
+
+| 验证项 | 结果 |
+| --- | --- |
+| `mvn test`（JDK 17 覆盖 release 编译验证；代码无 Java 21 专属 API） | 35 个测试全部通过（8 个测试类） |
+| 本地 MySQL 8 执行 `database/01~04` 脚本 | 全部成功（25 张基础表 + 4 个视图） |
+| 本地启动应用（`prod` profile）+ Actuator | `/actuator/health` 返回 `{"status":"UP"}`，`/actuator/prometheus`、`/actuator/metrics` 200 |
+| 本地 Agent 接口冒烟（无 `DASHSCOPE_API_KEY` → 规则降级） | 翻译+评估、语言检测、术语检索、点数查询、润色、历史、越权校验、SSE 事件均通过 |
+| Playwright 访问 `/agent` 页面并执行任务 | 页面无 JS 报错，7 个步骤与最终答复正常渲染，已保存截图 `assets/screenshots/ui-agent-*.png` |
+| `docker compose config` | 4 个服务（mysql/redis/minio/app）解析成功 |
+| `docker build` / `docker compose up` | **未在本机验证**：Docker Desktop 守护进程未运行且镜像拉取网络受限；请在虚拟机/ECS 上按 `06` 执行并补截图 |
+| 华为云 ECS 实际部署 | **未执行**：需小组使用华为云账号按 `07` 操作并补截图 |

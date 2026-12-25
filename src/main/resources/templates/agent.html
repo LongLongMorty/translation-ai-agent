@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>AI 智能体 - 智能翻译助手</title>
+
+    <th:block th:fragment="page-styles">
+        <style>
+            .agent-container { max-width: 1320px; margin: 0 auto; }
+            .agent-card { background: #fff; border-radius: .75rem; box-shadow: 0 4px 6px rgba(0, 0, 0, .08); }
+            .agent-hero { background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; border-radius: .75rem; padding: 1.25rem 1.5rem; }
+            .prompt-chip { border-radius: 999px; }
+            .step-item { position: relative; padding-left: 1.75rem; padding-bottom: 1rem; border-left: 2px solid #e2e8f0; margin-left: .55rem; }
+            .step-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+            .step-dot { position: absolute; left: -.62rem; top: .15rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #2563eb; border: 2px solid #fff; box-shadow: 0 0 0 2px #dbeafe; }
+            .step-dot.failed { background: #dc2626; box-shadow: 0 0 0 2px #fee2e2; }
+            .step-dot.final { background: #16a34a; box-shadow: 0 0 0 2px #dcfce7; }
+            .step-dot.plan { background: #7c3aed; box-shadow: 0 0 0 2px #ede9fe; }
+            .step-title { font-size: .9rem; font-weight: 600; }
+            .step-meta { font-size: .75rem; color: #64748b; }
+            pre.agent-json { background: #0f172a; color: #e2e8f0; font-size: .76rem; border-radius: .5rem; padding: .6rem .75rem; max-height: 210px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: .4rem 0 0; }
+            .answer-box { white-space: pre-wrap; line-height: 1.8; word-break: break-word; }
+            .history-item { cursor: pointer; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .65rem .75rem; margin-bottom: .5rem; transition: all .15s ease; }
+            .history-item:hover, .history-item.active { border-color: #2563eb; background: #eff6ff; }
+            .history-title { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .history-sub { font-size: .75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .tool-chip { display: block; border: 1px solid #e2e8f0; border-radius: .55rem; padding: .5rem .65rem; margin-bottom: .5rem; }
+            .tool-chip code { font-size: .8rem; color: #1d4ed8; }
+            .tool-chip small { color: #64748b; }
+            details > summary { cursor: pointer; font-size: .78rem; color: #2563eb; }
+            @media (max-width: 991.98px) { .agent-hero { text-align: left; } }
+        </style>
+    </th:block>
+</head>
+<body>
+<div th:fragment="content">
+    <div class="agent-container">
+        <!-- 顶部介绍 -->
+        <div class="agent-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h1 class="h3 mb-1"><i class="fas fa-robot me-2"></i>AI 智能体 · 翻译 Agent</h1>
+                <p class="mb-0 opacity-75">自主规划任务、调用平台工具（翻译 / 语言检测 / 术语库 / 质量评估 / 润色 / 点数），并展示可追踪的执行步骤。</p>
+            </div>
+            <div class="text-end">
+                <div class="small opacity-75">LLM：DashScope · 通义千问（可由环境变量配置）</div>
+                <button class="btn btn-light btn-sm mt-2" id="newSessionBtn"><i class="fas fa-plus me-1"></i>新会话</button>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- 左侧主区 -->
+            <div class="col-lg-8">
+                <!-- 输入区 -->
+                <div class="agent-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h5 mb-0">向 Agent 下达任务</h2>
+                        <span class="text-muted small">当前会话：<code id="sessionIdLabel">—</code></span>
+                    </div>
+                    <textarea id="agentMessage" class="form-control" rows="4" maxlength="4000"
+                              placeholder="例如：把“人工智能正在改变世界”翻译成英文并评估质量"></textarea>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-success btn-sm prompt-chip"
+                                data-prompt="把“人工智能正在改变世界”翻译成英文并评估质量">
+                            <i class="fas fa-lightbulb me-1"></i>翻译 + 质量评估
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                                data-prompt="把“人工智能正在改变世界”翻译成英文并润色成正式风格">
+                            <i class="fas fa-pen me-1"></i>翻译 + 润色
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                                data-prompt="检测这段文本是什么语言：Bonjour tout le monde">
+                            <i class="fas fa-search me-1"></i>语言检测
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                                data-prompt="帮我搜索术语「人工智能」">
+                            <i class="fas fa-book me-1"></i>术语检索
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm prompt-chip"
+                                data-prompt="查询我的点数余额">
+                            <i class="fas fa-coins me-1"></i>点数查询
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+                        <small class="text-muted">Agent 会先规划再调用工具；未配置大模型密钥时自动切换规则降级模式，保证功能可用。</small>
+                        <button class="btn btn-primary" id="runAgentBtn">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" id="runAgentSpinner" role="status"></span>
+                            <i class="fas fa-paper-plane me-1" id="runAgentIcon"></i><span id="runAgentText">交给 Agent 处理</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 最终答复 -->
+                <div class="agent-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h2 class="h5 mb-0"><i class="fas fa-comment-dots me-1"></i>最终答复</h2>
+                        <div id="answerMeta" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+                    <div id="answerLoading" class="text-center py-4 d-none">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="text-muted mt-2 mb-0">Agent 正在规划并调用工具…</p>
+                    </div>
+                    <div id="answerEmpty" class="text-muted py-2">还没有结果。输入你的翻译或术语任务，点击「交给 Agent 处理」开始。</div>
+                    <div id="answerBox" class="answer-box" style="display: none;"></div>
+                </div>
+
+                <!-- 执行步骤 -->
+                <div class="agent-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0"><i class="fas fa-project-diagram me-1"></i>执行步骤</h2>
+                        <span class="text-muted small" id="stepsCountLabel">0 步</span>
+                    </div>
+                    <div id="stepsEmpty" class="text-muted small">暂无步骤</div>
+                    <div id="stepsContainer"></div>
+                </div>
+            </div>
+
+            <!-- 右侧栏 -->
+            <div class="col-lg-4">
+                <div class="agent-card p-3 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h6 mb-0"><i class="fas fa-history me-1"></i>历史任务</h2>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="refreshHistoryBtn">刷新</button>
+                    </div>
+                    <div id="historyContainer"><div class="text-muted small">加载中…</div></div>
+                </div>
+                <div class="agent-card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h6 mb-0"><i class="fas fa-toolbox me-1"></i>可用工具</h2>
+                        <span class="badge bg-light text-dark border" id="toolCountBadge">0</span>
+                    </div>
+                    <div id="toolsContainer"><div class="text-muted small">加载中…</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 页面特定脚本 -->
+<th:block th:fragment="page-scripts">
+        <script>
+            (function () {
+                var SESSION_KEY = 'agentSessionId';
+                var STEP_LABELS = {
+                    PLAN: '规划', TOOL_CALL: '工具调用', TOOL_RESULT: '工具结果', FINAL: '最终答复', ERROR: '错误'
+                };
+                var STATUS_BADGES = {
+                    COMPLETED: ['已完成', 'bg-success'],
+                    FAILED: ['失败', 'bg-danger'],
+                    RUNNING: ['执行中', 'bg-primary']
+                };
+
+                function newSessionId() {
+                    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                        return 'web-' + window.crypto.randomUUID();
+                    }
+                    return 'web-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
+                }
+
+                function getSessionId() {
+                    var sid = sessionStorage.getItem(SESSION_KEY);
+                    if (!sid) {
+                        sid = newSessionId();
+                        sessionStorage.setItem(SESSION_KEY, sid);
+                    }
+                    return sid;
+                }
+
+                function escapeHtml(value) {
+                    if (value === null || value === undefined) return '';
+                    return String(value)
+                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                }
+
+                function authHeaders() {
+                    var headers = { 'Accept': 'application/json' };
+                    try {
+                        var token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
+                        if (token) headers['Authorization'] = 'Bearer ' + token;
+                    } catch (e) { /* ignore */ }
+                    return headers;
+                }
+
+                function showToastSafe(message, type) {
+                    try {
+                        if (window.Utils && typeof Utils.showToast === 'function') {
+                            Utils.showToast(message, type || 'info');
+                            return;
+                        }
+                    } catch (e) { /* ignore */ }
+                    if (type === 'danger') alert(message);
+                }
+
+                function prettyJson(text) {
+                    if (!text) return '';
+                    try {
+                        return JSON.stringify(JSON.parse(text), null, 2);
+                    } catch (e) {
+                        return String(text);
+                    }
+                }
+
+                function refreshSessionLabel() {
+                    $('#sessionIdLabel').text(getSessionId());
+                }
+
+                function setLoading(loading) {
+                    $('#runAgentBtn').prop('disabled', loading);
+                    $('#runAgentSpinner').toggleClass('d-none', !loading);
+                    $('#runAgentIcon').toggleClass('d-none', loading);
+                    $('#runAgentText').text(loading ? 'Agent 执行中…' : '交给 Agent 处理');
+                    $('#answerLoading').toggleClass('d-none', !loading);
+                    if (loading) {
+                        $('#answerEmpty').addClass('d-none');
+                        $('#answerBox').hide().empty();
+                        $('#answerMeta').empty();
+                    }
+                }
+
+                function clearResult() {
+                    $('#answerEmpty').removeClass('d-none');
+                    $('#answerBox').hide().empty();
+                    $('#answerMeta').empty();
+                    $('#stepsContainer').empty();
+                    $('#stepsEmpty').removeClass('d-none');
+                    $('#stepsCountLabel').text('0 步');
+                }
+
+                function renderTask(task) {
+                    if (!task) return;
+                    var metaHtml = '';
+                    if (task.status) {
+                        var badge = STATUS_BADGES[task.status] || [task.status, 'bg-secondary'];
+                        metaHtml += '<span class="badge ' + badge[1] + '">' + escapeHtml(badge[0]) + '</span>';
+                    }
+                    if (task.fallback) {
+                        metaHtml += '<span class="badge bg-warning text-dark">规则降级</span>';
+                    }
+                    if (task.usedTools) {
+                        var tools = String(task.usedTools).split(',');
+                        for (var i = 0; i < tools.length; i++) {
+                            if (tools[i]) metaHtml += '<span class="badge bg-light text-dark border">' + escapeHtml(tools[i]) + '</span>';
+                        }
+                    }
+                    if (task.durationMs !== null && task.durationMs !== undefined) {
+                        metaHtml += '<span class="badge bg-light text-dark border">' + escapeHtml(task.durationMs) + ' ms</span>';
+                    }
+                    if (task.model) {
+                        metaHtml += '<span class="badge bg-light text-dark border">' + escapeHtml(task.model) + '</span>';
+                    }
+                    $('#answerMeta').html(metaHtml);
+
+                    var answer = task.finalAnswer || task.errorMessage || '(无答复)';
+                    $('#answerEmpty').addClass('d-none');
+                    $('#answerBox').text(answer).show();
+
+                    var steps = task.steps || [];
+                    $('#stepsCountLabel').text(steps.length + ' 步');
+                    var container = $('#stepsContainer').empty();
+                    if (!steps.length) {
+                        $('#stepsEmpty').removeClass('d-none');
+                        return;
+                    }
+                    $('#stepsEmpty').addClass('d-none');
+                    for (var j = 0; j < steps.length; j++) {
+                        var step = steps[j];
+                        var dotClass = 'step-dot';
+                        if (step.status === 'FAILED') dotClass += ' failed';
+                        if (step.stepType === 'FINAL') dotClass += ' final';
+                        if (step.stepType === 'PLAN') dotClass += ' plan';
+
+                        var title = STEP_LABELS[step.stepType] || step.stepType || '步骤';
+                        var metaParts = [];
+                        metaParts.push('#' + (step.stepOrder !== undefined && step.stepOrder !== null ? step.stepOrder : (j + 1)));
+                        if (step.toolName) metaParts.push('工具：' + step.toolName);
+                        if (step.status) metaParts.push(step.status === 'SUCCESS' ? '成功' : '失败');
+                        if (step.durationMs !== null && step.durationMs !== undefined) metaParts.push(step.durationMs + ' ms');
+
+                        var html = '<div class="step-item">';
+                        html += '<span class="' + dotClass + '"></span>';
+                        html += '<div class="d-flex justify-content-between align-items-start flex-wrap gap-1">';
+                        html += '<div class="step-title">' + escapeHtml(title) + '</div>';
+                        html += '<div class="step-meta">' + escapeHtml(metaParts.join(' · ')) + '</div>';
+                        html += '</div>';
+                        if (step.content) {
+                            html += '<div class="mt-2" style="white-space:pre-wrap;">' + escapeHtml(step.content) + '</div>';
+                        }
+                        if (step.toolInput) {
+                            html += '<details><summary>查看入参</summary><pre class="agent-json">' + escapeHtml(prettyJson(step.toolInput)) + '</pre></details>';
+                        }
+                        if (step.toolOutput) {
+                            html += '<details><summary>查看出参</summary><pre class="agent-json">' + escapeHtml(prettyJson(step.toolOutput)) + '</pre></details>';
+                        }
+                        html += '</div>';
+                        container.append(html);
+                    }
+                }
+
+                function renderError(message) {
+                    $('#answerEmpty').addClass('d-none');
+                    $('#answerMeta').html('<span class="badge bg-danger">请求失败</span>');
+                    $('#answerBox').text(message || 'Agent 请求失败，请稍后重试').show();
+                    $('#stepsContainer').empty();
+                    $('#stepsEmpty').removeClass('d-none');
+                    $('#stepsCountLabel').text('0 步');
+                }
+
+                function runAgent() {
+                    var message = ($('#agentMessage').val() || '').trim();
+                    if (!message) {
+                        showToastSafe('请输入要交给 Agent 的任务内容', 'warning');
+                        return;
+                    }
+                    var token = null;
+                    try {
+                        token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
+                    } catch (e) { token = null; }
+                    if (!token) {
+                        showToastSafe('请先登录后再使用 AI 智能体', 'warning');
+                        return;
+                    }
+
+                    setLoading(true);
+                    var payload = { message: message, sessionId: getSessionId() };
+                    $.ajax({
+                        url: '/api/agent/tasks',
+                        method: 'POST',
+                        contentType: 'application/json; charset=UTF-8',
+                        data: JSON.stringify(payload),
+                        headers: authHeaders()
+                    }).done(function (response) {
+                        if (response && response.success && response.data) {
+                            renderTask(response.data);
+                            loadHistory();
+                        } else {
+                            var msg = (response && (response.message || response.error)) || 'Agent 执行失败';
+                            renderError(msg);
+                            showToastSafe(msg, 'danger');
+                        }
+                    }).fail(function (xhr) {
+                        var msg = 'Agent 请求失败';
+                        try {
+                            var body = xhr.responseJSON;
+                            if (body && (body.message || body.error)) {
+                                msg = (body.message || '请求失败') + (body.data ? '：' + (typeof body.data === 'string' ? body.data : JSON.stringify(body.data)) : '');
+                            }
+                        } catch (e) { /* ignore */ }
+                        renderError(msg);
+                        showToastSafe(msg, 'danger');
+                    }).always(function () {
+                        setLoading(false);
+                    });
+                }
+
+                function loadHistory() {
+                    var container = $('#historyContainer');
+                    $.ajax({
+                        url: '/api/agent/tasks?page=0&size=10',
+                        method: 'GET',
+                        headers: authHeaders()
+                    }).done(function (response) {
+                        if (!response || !response.success) {
+                            container.html('<div class="text-muted small">暂无历史任务</div>');
+                            return;
+                        }
+                        var pageData = response.data || {};
+                        var items = pageData.content || [];
+                        if (!items.length) {
+                            container.html('<div class="text-muted small">还没有历史任务，先执行一次吧。</div>');
+                            return;
+                        }
+                        var html = '';
+                        for (var i = 0; i < items.length; i++) {
+                            var item = items[i];
+                            var st = STATUS_BADGES[item.status] || [item.status, 'bg-secondary'];
+                            var title = item.title || item.prompt || ('任务 #' + item.id);
+                            var sub = item.finalAnswer || item.prompt || '';
+                            var timeText = item.createdAt ? String(item.createdAt).substring(0, 16) : '';
+                            html += '<div class="history-item" data-task-id="' + escapeHtml(item.id) + '">';
+                            html += '<div class="d-flex justify-content-between align-items-center gap-2">';
+                            html += '<div class="history-title">' + escapeHtml(title) + '</div>';
+                            html += '<span class="badge ' + st[1] + '">' + escapeHtml(st[0]) + '</span>';
+                            html += '</div>';
+                            html += '<div class="history-sub mt-1">' + escapeHtml(sub) + '</div>';
+                            html += '<div class="d-flex justify-content-between mt-1"><span class="history-sub">' + escapeHtml(timeText) + '</span>';
+                            if (item.fallback) html += '<span class="badge bg-warning text-dark">规则降级</span>';
+                            html += '</div></div>';
+                        }
+                        container.html(html);
+                    }).fail(function () {
+                        container.html('<div class="text-muted small">历史任务加载失败，请确认已登录</div>');
+                    });
+                }
+
+                function loadTaskDetail(taskId, element) {
+                    if (!taskId) return;
+                    $('#historyContainer .history-item').removeClass('active');
+                    if (element) $(element).addClass('active');
+                    $.ajax({
+                        url: '/api/agent/tasks/' + encodeURIComponent(taskId),
+                        method: 'GET',
+                        headers: authHeaders()
+                    }).done(function (response) {
+                        if (response && response.success && response.data) {
+                            renderTask(response.data);
+                            $('html, body').animate({ scrollTop: $('#answerBox').closest('.agent-card').offset().top - 80 }, 250);
+                        } else {
+                            showToastSafe('加载任务详情失败', 'danger');
+                        }
+                    }).fail(function () {
+                        showToastSafe('加载任务详情失败', 'danger');
+                    });
+                }
+
+                function loadTools() {
+                    var container = $('#toolsContainer');
+                    $.ajax({
+                        url: '/api/agent/tools',
+                        method: 'GET',
+                        headers: authHeaders()
+                    }).done(function (response) {
+                        if (!response || !response.success || !response.data) {
+                            container.html('<div class="text-muted small">工具清单加载失败</div>');
+                            return;
+                        }
+                        var tools = response.data;
+                        $('#toolCountBadge').text(tools.length);
+                        if (!tools.length) {
+                            container.html('<div class="text-muted small">暂无可用工具</div>');
+                            return;
+                        }
+                        var html = '';
+                        for (var i = 0; i < tools.length; i++) {
+                            html += '<div class="tool-chip"><code>' + escapeHtml(tools[i].name) + '</code>';
+                            html += '<div><small>' + escapeHtml(tools[i].description) + '</small></div></div>';
+                        }
+                        container.html(html);
+                    }).fail(function () {
+                        container.html('<div class="text-muted small">工具清单加载失败，请确认已登录</div>');
+                    });
+                }
+
+                $(document).ready(function () {
+                    refreshSessionLabel();
+                    loadTools();
+                    loadHistory();
+
+                    $('.prompt-chip').on('click', function () {
+                        $('#agentMessage').val($(this).attr('data-prompt') || '').focus();
+                    });
+                    $('#runAgentBtn').on('click', runAgent);
+                    $('#refreshHistoryBtn').on('click', loadHistory);
+                    $('#newSessionBtn').on('click', function () {
+                        sessionStorage.setItem(SESSION_KEY, newSessionId());
+                        refreshSessionLabel();
+                        $('#agentMessage').val('');
+                        clearResult();
+                        $('#historyContainer .history-item').removeClass('active');
+                        showToastSafe('已开启新会话', 'info');
+                    });
+                    $('#agentMessage').on('keydown', function (e) {
+                        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                            e.preventDefault();
+                            runAgent();
+                        }
+                    });
+                    $('#historyContainer').on('click', '.history-item', function () {
+                        loadTaskDetail($(this).attr('data-task-id'), this);
+                    });
+                });
+            })();
+        </script>
+    </th:block>
+</body>
+</html>

@@ -170,6 +170,12 @@ app:
   points:
     text-deduction: 1
     document-deduction: 10
+  # AI Agent 配置（复用 ai.dashscope 的 base-url / model / api-key）
+  agent:
+    max-steps: 6
+    timeout-seconds: 60
+    history-window: 10
+    max-tool-result-chars: 4000
 
 # 日志配置
 logging:

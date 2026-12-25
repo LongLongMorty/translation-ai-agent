@@ -1,0 +1,16 @@
+# 构建镜像时排除的文件与目录
+target/
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+logs/
+docs/
+deliverables/
+scripts/
+*.pdf
+*.md
+.env
+.env.*
+database/translation_init_2025-12-01.sql

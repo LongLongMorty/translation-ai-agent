@@ -661,3 +661,80 @@ data:{"messageId":"123","translatedText":"你好"}
 | `TranslationTypeEnum` | `STANDARD`、`PROFESSIONAL`、`FAST`、`ACCURATE` |
 | `DocumentTypeEnum` | `PDF`、`DOC`、`DOCX`、`TXT`、`XLS`、`XLSX`、`PPT`、`PPTX`、`HTML`、`XML`、`JSON` |
 | `MessageTypeEnum` | `TEXT(1)`、`IMAGE(2)`、`FILE(3)`、`VOICE(4)`、`SYSTEM(5)` |
+| `AgentTaskStatusEnum` | `RUNNING`、`COMPLETED`、`FAILED` |
+| `AgentStepTypeEnum` | `PLAN`、`TOOL_CALL`、`TOOL_RESULT`、`FINAL`、`ERROR` |
+| `AgentStepStatusEnum` | `SUCCESS`、`FAILED` |
+
+---
+
+## 12. AI 智能体接口 `/api/agent`（新增）
+
+需登录（`/api/agent/**` 自动受 `AuthTokenInterceptor` 保护）；JSON 响应由 `ApiResponseAdvice` 统一包装（SSE 不包装）。
+
+### 12.1 提交并同步执行任务
+
+`POST /api/agent/tasks`
+
+请求体（`AgentTaskRequest`）：
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `message` | string | 是 | 自然语言指令，非空且 ≤ 4000 字符 |
+| `sessionId` | string | 否 | 会话 ID（≤64 字符），不传则生成 UUID；同会话多轮任务共享历史窗口 |
+| `sourceLanguage` | string | 否 | 源语言提示（规则降级时作为 `sourceLanguage`，默认 `auto`） |
+| `targetLanguage` | string | 否 | 目标语言提示（无语言关键词时作为目标语言推断） |
+
+响应 `data`（`AgentTaskResponse`）：`id`、`sessionId`、`title`、`prompt`、`status`（`COMPLETED`/`FAILED`）、`planSummary`、`finalAnswer`、`stepsCount`、`usedTools`（逗号分隔）、`model`、`fallback`、`totalTokens`、`durationMs`、`errorMessage`、`createdAt`、`completedAt`、`steps[]`。
+
+`steps[]`（`AgentStepResponse`）：`id`、`stepOrder`、`stepType`（`PLAN`/`TOOL_CALL`/`TOOL_RESULT`/`FINAL`/`ERROR`）、`toolName`、`toolInput`（JSON 字符串）、`toolOutput`（JSON 字符串，截断）、`content`、`status`（`SUCCESS`/`FAILED`）、`durationMs`、`createdAt`。
+
+示例请求：
+
+```json
+{ "message": "把“人工智能正在改变世界”翻译成英文并评估质量", "sessionId": "web-demo-001" }
+```
+
+未配置 `DASHSCOPE_API_KEY` 时走规则降级：`fallback=true`，`errorMessage="DashScope API Key 未配置，已使用规则降级"`，`usedTools="translate_text,assess_quality"`，`finalAnswer` 包含 `【译文】` 与 `【质量评估】`（评分/维度/建议/注意事项）；步骤典型为 2 个 PLAN（降级说明 + 规则规划）+ 2 组 TOOL_CALL/TOOL_RESULT + FINAL，共 7 步。配置 Key 后由模型自主规划工具调用。
+
+### 12.2 任务历史（分页）
+
+`GET /api/agent/tasks?page=0&size=10`
+
+- 仅返回当前登录用户任务，按创建时间倒序；`size` 上限 50；
+- 响应 `data` 为 Spring `Page<AgentTaskSummaryResponse>`：`content[]` 摘要字段 `id/sessionId/title/prompt/status/finalAnswer(截断120字符)/stepsCount/usedTools/model/fallback/durationMs/createdAt/completedAt`，以及 `totalElements`、`totalPages` 等。
+
+### 12.3 任务详情
+
+`GET /api/agent/tasks/{id}`
+
+- 仅任务所有者可查；不存在或非本人返回 HTTP 400，`{ "success": false, "message": "非法参数", "error": "ILLEGAL_ARGUMENT", "data": "任务不存在" }`；
+- 响应 `data` 为 `AgentTaskResponse`（包含全部 `steps`，按 `stepOrder` 升序）。
+
+### 12.4 可用工具清单
+
+`GET /api/agent/tools`
+
+响应 `data`：`AgentToolInfo[]`（`name`、`description`、`parameters` 即 JSON Schema）。当前 7 个工具：`add_terminology`、`assess_quality`、`detect_language`、`get_points`、`polish_text`、`search_terminology`、`translate_text`（实际顺序由 Spring Bean 注入顺序决定）。
+
+### 12.5 SSE 流式执行
+
+`GET /api/agent/stream?message=<必填>&sessionId=&sourceLanguage=&targetLanguage=`
+
+- 响应 `Content-Type: text/event-stream`，超时 120 秒；任务在 `chatSseExecutor` 线程池异步执行；事件 `data` 均为 JSON 字符串并附带 `taskId`：
+
+| 事件 | data 示例 | 触发时机 |
+| --- | --- | --- |
+| `plan` | `{"summary":"规则降级规划：翻译 + 质量评估","taskId":12}` | 规划步骤产生时 |
+| `tool_call` | `{"tool":"translate_text","input":"{...}","taskId":12}` | 调用工具前 |
+| `tool_result` | `{"tool":"translate_text","output":"{...}","success":true,"durationMs":66,"taskId":12}` | 工具执行后 |
+| `final` | `{"answer":"【译文】...","taskId":12}` | 任务成功结束 |
+| `error` | `{"message":"SSE 连接超时","taskId":12}` | 执行异常 / 超时 |
+
+本地实测无 Key 时事件顺序：`plan, plan, tool_call, tool_result, tool_call, tool_result, final`。
+
+### 12.6 配置项与错误说明
+
+- `app.agent.max-steps`（默认 6）：超过最大步数任务 `FAILED`，`errorMessage` 含“超过最大推理步数”；
+- `app.agent.timeout-seconds`（默认 60）：单次 LLM 请求超时；超时或 4xx/5xx 触发降级（无观察结果时）或基于已有结果汇总；
+- `app.agent.history-window`（默认 10）、`app.agent.max-tool-result-chars`（默认 4000）；
+- 单工具异常/非法参数 JSON 不会使接口失败：对应步骤 `status=FAILED`，错误 JSON 回填模型继续推理；未登录 401 由拦截器返回 `{"code":401,"message":"..."}`。
