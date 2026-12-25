@@ -7,28 +7,14 @@
     <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .settings-container {
-                max-width: 800px;
-                margin: 0 auto;
-            }
-
             .settings-card {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
                 overflow: hidden;
                 margin-bottom: 1.5rem;
             }
 
-            .settings-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                padding: 1.5rem;
-            }
-
             .settings-section {
-                padding: 1.5rem;
-                border-bottom: 1px solid #e2e8f0;
+                padding: 1.3rem 1.55rem;
+                border-bottom: 1px solid var(--line-soft);
             }
 
             .settings-section:last-child {
@@ -36,26 +22,29 @@
             }
 
             .settings-label {
-                font-weight: 500;
-                margin-bottom: 0.5rem;
+                font-weight: 600;
+                font-size: 0.96rem;
+                color: var(--ink);
+                margin-bottom: 0.25rem;
             }
 
             .settings-description {
-                font-size: 0.875rem;
-                color: #64748b;
-                margin-bottom: 1rem;
+                font-size: 0.84rem;
+                color: var(--muted);
+                margin-bottom: 0.9rem;
             }
 
             .form-check-label {
-                font-weight: normal;
+                font-weight: 500;
+                color: var(--ink-2);
             }
 
             .api-key-input {
-                font-family: 'Courier New', monospace;
+                font-family: var(--mono);
             }
 
             .test-connection-btn {
-                margin-top: 0.5rem;
+                margin-top: 0.65rem;
             }
         </style>
     </th:block>
@@ -65,8 +54,12 @@
     <div th:fragment="content">
         <div class="settings-container">
             <!-- 页面标题 -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1 class="h3 mb-0">系统设置</h1>
+            <div class="apple-page-header">
+                <div>
+                    <p class="pd-kicker">系统偏好 · macOS 分组设置</p>
+                    <h1>系统设置</h1>
+                    <p>配置默认语言对、翻译引擎偏好、质量评估开关与 API 连接参数。</p>
+                </div>
                 <button class="btn btn-primary">
                     <i class="fas fa-save me-1"></i>保存设置
                 </button>

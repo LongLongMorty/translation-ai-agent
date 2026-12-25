@@ -7,259 +7,42 @@
     <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            :root {
-                --primary-color: #2563eb;
-                --secondary-color: #64748b;
-                --success-color: #059669;
-                --warning-color: #d97706;
-                --danger-color: #dc2626;
-                --light-bg: #f8fafc;
-                --dark-text: #1e293b;
-            }
-
-            .hero-section {
-                background: linear-gradient(135deg, var(--primary-color), #3b82f6);
-                color: white;
-                padding: 4rem 0;
-                margin: 0;
-                width: 100vw;
-                position: relative;
-                left: 50%;
-                right: 50%;
-                margin-left: -50vw;
-                margin-right: -50vw;
-            }
-
-            .feature-card {
-                background: white;
-                border-radius: 12px;
-                padding: 2rem;
-                margin-bottom: 2rem;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-                transition: transform 0.3s ease, box-shadow 0.3s ease;
-                border: 1px solid #e2e8f0;
-                height: 100%;
-            }
-
-            .feature-card:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-            }
-
-            .feature-icon {
-                width: 60px;
-                height: 60px;
-                background: linear-gradient(135deg, var(--primary-color), #3b82f6);
-                border-radius: 12px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: white;
-                font-size: 1.5rem;
-                margin-bottom: 1rem;
-            }
-
-            .translation-demo {
-                background: white;
-                border-radius: 12px;
-                padding: 2rem;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-                margin-bottom: 2rem;
-            }
-
-            .language-selector {
-                background: var(--light-bg);
-                border: 2px solid #e2e8f0;
-                border-radius: 8px;
-                padding: 0.75rem 1rem;
-                margin-bottom: 1rem;
-            }
-
-            .translation-area {
-                min-height: 150px;
-                border: 2px solid #e2e8f0;
-                border-radius: 8px;
-                padding: 1rem;
-                background: white;
-                resize: vertical;
-            }
-
-            .translation-result {
-                background: var(--light-bg);
-                border: 2px solid var(--success-color);
-                border-radius: 8px;
-                padding: 1rem;
-                min-height: 150px;
-                margin-top: 1rem;
-            }
-
-            .btn-primary {
-                background: linear-gradient(135deg, var(--primary-color), #3b82f6);
-                border: none;
-                border-radius: 8px;
-                padding: 0.75rem 2rem;
-                font-weight: 600;
-                transition: all 0.3s ease;
-            }
-
-            .btn-primary:hover {
-                background: linear-gradient(135deg, #1d4ed8, var(--primary-color));
-                transform: translateY(-2px);
-                box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
-            }
-
-            .stats-card {
-                background: white;
-                border-radius: 12px;
-                padding: 1.5rem;
-                text-align: center;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            }
-
             .stats-number {
-                font-size: 2.5rem;
+                font-size: 2.2rem;
                 font-weight: 700;
-                color: var(--primary-color);
-                margin-bottom: 0.5rem;
-            }
-
-            .tab-content {
-                background: white;
-                border-radius: 12px;
-                padding: 2rem;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            }
-
-            .nav-tabs {
-                border-bottom: none;
-                margin-bottom: 0;
-            }
-
-            .nav-tabs .nav-link {
-                border: none;
-                border-radius: 8px 8px 0 0;
-                color: #374151;
-                font-weight: 600;
-                padding: 1rem 1.5rem;
-                background: #f3f4f6;
-                margin-right: 0.5rem;
-                border: 1px solid #e5e7eb;
-                text-shadow: none;
-            }
-
-            .nav-tabs .nav-link:hover {
-                color: var(--primary-color);
-                background: #e5e7eb;
-                border-color: #d1d5db;
-            }
-
-            .nav-tabs .nav-link.active {
-                background: var(--primary-color) !important;
-                color: white !important;
-                border-color: var(--primary-color) !important;
-                text-shadow: none !important;
-            }
-
-            .file-upload-area {
-                border: 2px dashed #cbd5e1;
-                border-radius: 12px;
-                padding: 3rem;
-                text-align: center;
-                background: var(--light-bg);
-                transition: all 0.3s ease;
-            }
-
-            .file-upload-area:hover {
-                border-color: var(--primary-color);
-                background: #eff6ff;
-            }
-
-            .chat-container {
-                height: 400px;
-                overflow-y: auto;
-                border: 1px solid #e2e8f0;
-                border-radius: 8px;
-                padding: 1rem;
-                background: white;
-                user-select: text; /* 允许鼠标选中文本 */
-            }
-
-            .chat-message {
-                margin-bottom: 1rem;
-                padding: 0.75rem 1rem;
-                border-radius: 12px;
-                max-width: 80%;
-            }
-
-            .chat-message.user {
-                background: var(--primary-color);
-                color: white;
-                margin-left: auto;
-            }
-
-            .chat-message.assistant {
-                background: var(--light-bg);
-                color: var(--dark-text);
-            }
-
-            /* 翻译（中文）消息设为蓝色背景 */
-            .chat-message.assistant.translation-zh {
-                background: #0d6efd; /* Bootstrap 主色蓝 */
-                color: #ffffff;
-            }
-
-            .quality-meter {
-                height: 20px;
-                background: #e2e8f0;
-                border-radius: 10px;
-                overflow: hidden;
-                margin: 1rem 0;
-            }
-
-            .quality-fill {
-                height: 100%;
-                background: linear-gradient(90deg, var(--success-color), #10b981);
-                transition: width 0.5s ease;
+                letter-spacing: -0.03em;
+                color: var(--blue);
+                margin-bottom: 0.25rem;
+                line-height: 1.1;
             }
 
             .terminology-item {
-                background: white;
-                border: 1px solid #e2e8f0;
-                border-radius: 8px;
-                padding: 1rem;
+                background: var(--surface);
+                border: 1px solid var(--line-soft);
+                border-radius: var(--radius-sm);
+                padding: 0.9rem 1.1rem;
                 margin-bottom: 0.5rem;
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
             }
 
-            .navbar {
-                background: linear-gradient(135deg, var(--primary-color), #3b82f6);
-                box-shadow: 0 2px 10px rgba(37, 99, 235, 0.1);
+            #arch-section {
+                padding-top: 4.5rem;
+                padding-bottom: 1rem;
             }
 
-            .navbar-brand {
-                font-weight: 700;
-                font-size: 1.5rem;
-            }
-
-            .nav-link {
-                font-weight: 600;
-                text-shadow: 1px 1px 3px rgba(0,0,0,0.7);
-            }
-
-            @media (max-width: 768px) {
-                .hero-section {
-                    padding: 2rem 0;
-                }
-                
-                .feature-card {
-                    padding: 1.5rem;
-                }
-                
-                .translation-demo {
-                    padding: 1.5rem;
-                }
+            .arch-icon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 38px;
+                height: 38px;
+                border-radius: 11px;
+                background: var(--blue-soft);
+                color: var(--blue);
+                font-size: 1rem;
+                margin-right: 0.65rem;
             }
         </style>
     </th:block>
@@ -473,14 +256,14 @@
                                     <i class="fas fa-paste"></i>
                                 </button>
                             </div>
-                            <div class="mt-3">
-                                <button class="btn btn-primary me-2" onclick="translateText()">
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button class="btn btn-primary" onclick="translateText()">
                                     <i class="fas fa-exchange-alt me-2"></i>在线翻译
                                 </button>
-                                <button class="btn btn-outline-secondary me-2" onclick="detectLanguage()">
+                                <button class="btn btn-outline-secondary" onclick="detectLanguage()">
                                     <i class="fas fa-search me-2"></i>检测语言
                                 </button>
-                                <button class="btn btn-outline-secondary me-2" onclick="swapLanguages()">
+                                <button class="btn btn-outline-secondary" onclick="swapLanguages()">
                                     <i class="fas fa-exchange-alt me-2"></i>交换语言
                                 </button>
                                 <button class="btn btn-outline-secondary">
@@ -516,20 +299,20 @@
                                 </div>
                                 <p class="mb-0" id="translationResult">Hello, welcome to the Intelligent Translation Assistant! This is a multilingual translation system based on Spring AI, supporting text translation, document translation, and real-time conversation translation.</p>
                             </div>
-                            <div class="mt-3">
-                                <button class="btn btn-outline-primary me-2" onclick="readAloudTranslation()">
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button class="btn btn-outline-primary" onclick="readAloudTranslation()">
                                     <i class="fas fa-volume-up me-2"></i>朗读
                                 </button>
-                                <button class="btn btn-outline-secondary me-2" onclick="copyTranslationResult()">
+                                <button class="btn btn-outline-secondary" onclick="copyTranslationResult()">
                                     <i class="fas fa-copy me-2"></i>复制结果
                                 </button>
                                 <button class="btn btn-outline-secondary">
                                     <i class="fas fa-share me-2"></i>分享
                                 </button>
-                                <button class="btn btn-warning ms-2" id="homePolishBtn" onclick="polishTranslation()" disabled>
+                                <button class="btn btn-warning" id="homePolishBtn" onclick="polishTranslation()" disabled>
                                     <i class="fas fa-magic me-2"></i>润色
                                 </button>
-            </div>
+                            </div>
                         </div>
             </div>
         </div>
@@ -940,32 +723,18 @@
                                     <h6 class="fw-bold mb-0">改进建议</h6>
                                 </div>
                                 <div class="card-body">
-                                    <div id="qaSuggestions" class="alert alert-info">
+                                    <div id="qaSuggestions" class="alert alert-info mb-0">
                                         <i class="fas fa-lightbulb me-2"></i>
                                         <strong>建议：</strong>请在左侧填写文本并点击“立即评估”。
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-                                    </div>
-                                    <div class="alert alert-warning">
-                                        <i class="fas fa-exclamation-triangle me-2"></i>
-                                        <strong>注意：</strong>检测到术语"AI"在文档中的翻译不一致，建议统一使用"人工智能"。
-                                    </div>
-                                    <div class="alert alert-success">
-                                        <i class="fas fa-check-circle me-2"></i>
-                                        <strong>优秀：</strong>整体语法结构正确，语言表达自然流畅。
-                                </div>
-                            </div>
-                            </div>
-                        </div>
                         <div class="col-md-4">
                             <div class="card">
                                 <div class="card-header">
                                     <h6 class="fw-bold mb-0">评估设置</h6>
-                    </div>
+                                </div>
                                 <div class="card-body">
                                     <div class="mb-3">
                                         <label class="form-label">评估模式</label>
@@ -974,17 +743,17 @@
                                             <option>严格评估</option>
                                             <option>宽松评估</option>
                                         </select>
-                </div>
+                                    </div>
                                     <div class="mb-3">
                                         <label class="form-label">评估维度</label>
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" checked>
                                             <label class="form-check-label">准确性</label>
-            </div>
+                                        </div>
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" checked>
                                             <label class="form-check-label">流畅性</label>
-        </div>
+                                        </div>
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" checked>
                                             <label class="form-check-label">一致性</label>
@@ -994,7 +763,7 @@
                                             <label class="form-check-label">完整性</label>
                                         </div>
                                     </div>
-                                    <button class="btn btn-primary w-100">重新评估</button>
+                                    <button class="btn btn-primary w-100" type="button" onclick="document.getElementById('qaAssessBtn')?.click()">重新评估</button>
                                 </div>
                             </div>
 
@@ -1026,73 +795,74 @@
             </div>
         </section>
 
-        
-
         <!-- 技术架构 -->
-        <section class="container mt-5">
-            <div class="text-center mb-5">
-                <h2 class="display-5 fw-bold mb-3">技术架构</h2>
-                <p class="lead text-muted">基于现代化技术栈，确保系统稳定可靠</p>
+        <section id="arch-section" class="container">
+            <div class="pd-section-head">
+                <div>
+                    <p class="pd-kicker">系统架构</p>
+                    <h2>技术架构</h2>
+                    <p>基于现代化技术栈构建，兼顾工程可维护性、AI 扩展性与云端稳定运行。</p>
+                </div>
             </div>
 
-            <div class="row">
+            <div class="row g-4">
                 <div class="col-lg-6">
                     <div class="feature-card">
-                        <h5 class="fw-bold mb-3">
-                            <i class="fas fa-server text-primary me-2"></i>
+                        <h5 class="fw-bold d-flex align-items-center mb-3">
+                            <span class="arch-icon"><i class="fas fa-server"></i></span>
                             后端技术
                         </h5>
                         <ul class="list-unstyled">
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Spring Boot 3.x - 现代化Java框架</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Spring AI Starter - AI集成框架</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>通义千问 - 文本理解和优化</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>阿里云机器翻译 - 专业翻译服务</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Spring Boot 3.x - 现代化Java框架</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Spring AI Starter - AI集成框架</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>通义千问 - 文本理解和优化</li>
+                            <li class="mb-0"><i class="fas fa-check me-2"></i>阿里云机器翻译 - 专业翻译服务</li>
                         </ul>
                     </div>
                 </div>
                 <div class="col-lg-6">
                     <div class="feature-card">
-                        <h5 class="fw-bold mb-3">
-                            <i class="fas fa-database text-primary me-2"></i>
+                        <h5 class="fw-bold d-flex align-items-center mb-3">
+                            <span class="arch-icon"><i class="fas fa-database"></i></span>
                             数据存储
                         </h5>
                         <ul class="list-unstyled">
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>MySQL - 翻译记录持久化</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Redis - 高性能缓存</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Elasticsearch - 全文搜索</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>MinIO - 文档存储</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>MySQL - 翻译记录持久化</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Redis - 高性能缓存</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Elasticsearch - 全文搜索</li>
+                            <li class="mb-0"><i class="fas fa-check me-2"></i>MinIO / RustFS - 文档对象存储</li>
                         </ul>
                     </div>
                 </div>
                 <div class="col-lg-6">
                     <div class="feature-card">
-                        <h5 class="fw-bold mb-3">
-                            <i class="fas fa-desktop text-primary me-2"></i>
+                        <h5 class="fw-bold d-flex align-items-center mb-3">
+                            <span class="arch-icon"><i class="fas fa-desktop"></i></span>
                             前端技术
                         </h5>
                         <ul class="list-unstyled">
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Thymeleaf - 服务端模板引擎</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Bootstrap 5 - 响应式UI框架</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>JavaScript ES6+ - 现代化前端</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>WebSocket - 实时通信</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Thymeleaf - 服务端模板引擎</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Apple Design System - 极简毛玻璃界面</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>JavaScript ES6+ - 现代化交互体验</li>
+                            <li class="mb-0"><i class="fas fa-check me-2"></i>WebSocket / SSE - 实时流式通信</li>
                         </ul>
                     </div>
                 </div>
                 <div class="col-lg-6">
                     <div class="feature-card">
-                        <h5 class="fw-bold mb-3">
-                            <i class="fas fa-cloud text-primary me-2"></i>
+                        <h5 class="fw-bold d-flex align-items-center mb-3">
+                            <span class="arch-icon"><i class="fas fa-cloud"></i></span>
                             部署运维
                         </h5>
                         <ul class="list-unstyled">
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Docker - 容器化部署</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Kubernetes - 容器编排</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Nginx - 负载均衡</li>
-                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Prometheus - 监控告警</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Docker Compose - 一键容器化部署</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Kubernetes - 容器编排扩展</li>
+                            <li class="mb-2"><i class="fas fa-check me-2"></i>Nginx - 反向代理与负载均衡</li>
+                            <li class="mb-0"><i class="fas fa-check me-2"></i>Prometheus / Actuator - 监控观测</li>
                         </ul>
+                    </div>
                 </div>
             </div>
-        </div>
         </section>
 
         
@@ -3574,80 +3344,6 @@
         })();
         </script>
     </th:block>
-
-    <!-- 页脚（由基础布局提供，移除首页重复页脚） -->
-    <footer class="footer" style="background: #000000 !important; color: #ffffff !important; padding: 3rem 0 2rem 0; margin-top: 4rem;" th:remove="all">
-        <style>
-            .footer * {
-                color: #ffffff !important;
-            }
-            .footer p, .footer a, .footer li {
-                color: #ffffff !important;
-                opacity: 1 !important;
-            }
-            .footer h5, .footer h6 {
-                color: #ffffff !important;
-                font-weight: bold !important;
-            }
-        </style>
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-4 mb-4">
-                    <h5 class="fw-bold mb-3" style="color: #ffffff !important;">智能翻译助手</h5>
-                    <p style="color: #ffffff !important; font-size: 1rem !important; font-weight: 400 !important; opacity: 1 !important;">基于Spring AI的多语言翻译助手，让语言不再是沟通的障碍。</p>
-                    <div class="d-flex gap-3">
-                        <a href="#" class="text-white"><i class="fab fa-github fa-lg"></i></a>
-                        <a href="#" class="text-white"><i class="fab fa-twitter fa-lg"></i></a>
-                        <a href="#" class="text-white"><i class="fab fa-linkedin fa-lg"></i></a>
-                    </div>
-                </div>
-                <div class="col-lg-2 col-md-6 mb-4">
-                    <h6 class="fw-bold mb-3" style="color: #ffffff !important;">在线产品</h6>
-                    <ul class="list-unstyled">
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">在线文本翻译</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">云端文档翻译</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">实时对话翻译</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">云端术语库</a></li>
-                    </ul>
-                </div>
-                <div class="col-lg-2 col-md-6 mb-4">
-                    <h6 class="fw-bold mb-3" style="color: #ffffff !important;">支持</h6>
-                    <ul class="list-unstyled">
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">帮助中心</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">API文档</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">开发者</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">社区</a></li>
-                    </ul>
-                </div>
-                <div class="col-lg-2 col-md-6 mb-4">
-                    <h6 class="fw-bold mb-3" style="color: #ffffff !important;">公司</h6>
-                    <ul class="list-unstyled">
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">关于我们</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">新闻动态</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">招聘</a></li>
-                        
-                    </ul>
-                </div>
-                <div class="col-lg-2 col-md-6 mb-4">
-                    <h6 class="fw-bold mb-3" style="color: #ffffff !important;">法律</h6>
-                    <ul class="list-unstyled">
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">隐私政策</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">服务条款</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">Cookie政策</a></li>
-                    </ul>
-                </div>
-            </div>
-            <hr class="my-4 border-secondary">
-            <div class="row align-items-center">
-                <div class="col-md-6">
-                    <p class="mb-0" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">&copy; 2024 智能翻译助手. 保留所有权利.</p>
-                </div>
-                <div class="col-md-6 text-md-end">
-                    <p class="mb-0" style="color: #ffffff !important; font-size: 0.95rem !important; font-weight: 400 !important; opacity: 1 !important;">基于 Spring AI 云端构建</p>
-                </div>
-            </div>
-        </div>
-    </footer>
 </body>
 
 </html>

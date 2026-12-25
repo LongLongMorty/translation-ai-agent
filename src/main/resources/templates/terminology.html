@@ -7,67 +7,43 @@
     <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .terminology-container {
-                max-width: 1200px;
-                margin: 0 auto;
-            }
-
             .terminology-card {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
                 overflow: hidden;
             }
 
-            .terminology-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
+            .search-box,
+            .import-export-section {
+                background: var(--surface);
+                border: 1px solid var(--card-border);
+                border-radius: var(--radius-lg);
+                box-shadow: var(--shadow-sm);
                 padding: 1.5rem;
             }
 
             .search-box {
-                background: #f8fafc;
-                border-radius: 0.5rem;
-                padding: 1.5rem;
                 margin-bottom: 1.5rem;
             }
 
-            .terminology-table {
-                border-collapse: separate;
-                border-spacing: 0;
-                width: 100%;
+            .import-export-section {
+                margin-top: 1.5rem;
             }
 
-            .terminology-table th,
-            .terminology-table td {
-                padding: 1rem;
-                text-align: left;
-                border-bottom: 1px solid #e2e8f0;
-            }
-
-            .terminology-table th {
-                background: #f1f5f9;
-                font-weight: 600;
-            }
-
-            .terminology-table tr:last-child td {
-                border-bottom: none;
-            }
-
-            .terminology-table tr:hover td {
-                background: #f8fafc;
+            .import-export-tile {
+                background: var(--surface-2);
+                border: 1px solid var(--line-soft);
+                border-radius: var(--radius-md);
+                padding: 1.25rem;
+                height: 100%;
             }
 
             .action-buttons .btn {
-                padding: 0.25rem 0.5rem;
-                font-size: 0.875rem;
-            }
-
-            .import-export-section {
-                background: #f8fafc;
-                border-radius: 0.5rem;
-                padding: 1.5rem;
-                margin-top: 1.5rem;
+                width: 34px;
+                height: 34px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 10px;
             }
         </style>
     </th:block>
@@ -77,8 +53,12 @@
     <div th:fragment="content">
         <div class="terminology-container">
             <!-- 页面标题 -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1 class="h3 mb-0">术语库管理</h1>
+            <div class="apple-page-header">
+                <div>
+                    <p class="pd-kicker">术语库 · 专有译法与 RAG 增强</p>
+                    <h1>术语库管理</h1>
+                    <p>按账号隔离的专业术语词典，翻译与译后润色时自动检索并注入模型上下文。</p>
+                </div>
                 <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTerminologyModal">
                     <i class="fas fa-plus me-1"></i>添加术语
                 </button>
@@ -208,22 +188,22 @@
 
             <!-- 导入导出 -->
             <div class="import-export-section">
-                <h5 class="mb-3">导入/导出术语库</h5>
+                <h5 class="mb-3">导入 / 导出术语库</h5>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <div class="border rounded p-3">
+                        <div class="import-export-tile">
                             <h6 class="mb-3">导入术语</h6>
                             <div class="mb-3">
                                 <label class="form-label">选择文件</label>
                                 <input class="form-control" type="file" accept=".csv,.xlsx">
                             </div>
-                            <button class="btn btn-success">
+                            <button class="btn btn-success btn-sm">
                                 <i class="fas fa-upload me-1"></i>导入
                             </button>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="border rounded p-3">
+                        <div class="import-export-tile">
                             <h6 class="mb-3">导出术语</h6>
                             <div class="mb-3">
                                 <label class="form-label">导出格式</label>
@@ -233,7 +213,7 @@
                                     <option>JSON (.json)</option>
                                 </select>
                             </div>
-                            <button class="btn btn-info">
+                            <button class="btn btn-info btn-sm">
                                 <i class="fas fa-download me-1"></i>导出
                             </button>
                         </div>
@@ -244,7 +224,7 @@
 
         <!-- 添加术语模态框 -->
         <div class="modal fade" id="addTerminologyModal" tabindex="-1">
-            <div class="modal-dialog">
+            <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">添加术语</h5>

@@ -5,78 +5,97 @@
     <title>支付成功</title>
     <th:block th:fragment="page-styles">
         <style>
+            .success-wrap {
+                max-width: 1000px;
+                margin: 0 auto;
+                padding: 2.2rem 1rem 1rem;
+            }
             .success-hero {
-                background: linear-gradient(135deg, #16a34a 0%, #22c55e 50%, #10b981 100%);
-                color: white;
-                border-radius: 12px;
-                padding: 24px;
+                background: var(--surface);
+                border: 1px solid var(--card-border);
+                border-radius: var(--radius-xl);
+                box-shadow: var(--shadow-sm);
+                padding: 2rem 2.2rem;
             }
             .success-icon {
-                width: 64px; height: 64px; border-radius: 50%;
-                background: rgba(255,255,255,0.2);
-                display: flex; align-items: center; justify-content: center;
+                width: 62px;
+                height: 62px;
+                border-radius: 50%;
+                background: var(--green-soft);
+                color: var(--green-ios);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
             }
+            .receipt-kv {
+                padding: 0.65rem 0;
+                border-bottom: 1px solid var(--line-soft);
+                font-size: 0.92rem;
+            }
+            .receipt-kv:last-child { border-bottom: 0; }
         </style>
     </th:block>
 </head>
 <body>
 <th:block th:fragment="content">
-    <div class="container py-4">
+    <div class="success-wrap">
         <div class="success-hero mb-4">
-            <div class="d-flex align-items-center">
-                <div class="success-icon me-3">
-                    <i class="fas fa-check fa-2x"></i>
+            <div class="d-flex align-items-center gap-3">
+                <div class="success-icon">
+                    <i class="fas fa-check fa-xl"></i>
                 </div>
                 <div>
-                    <h3 class="mb-1">支付成功</h3>
-                    <div id="descLine" class="opacity-75">会员开通已完成，权益立即生效。</div>
+                    <p class="pd-kicker mb-1" style="color: var(--green);">支付完成</p>
+                    <h1 class="h3 mb-1">支付成功</h1>
+                    <div id="descLine" class="text-muted">会员开通已完成，权益立即生效。</div>
                 </div>
             </div>
         </div>
 
-        <div class="row">
+        <div class="row g-4">
             <div class="col-lg-8">
-                <div class="card shadow-sm mb-3">
+                <div class="card mb-4">
                     <div class="card-header">
-                        <strong><i class="fas fa-receipt me-2"></i>订单信息</strong>
+                        <i class="fas fa-receipt text-primary me-2"></i>订单信息
                     </div>
                     <div class="card-body">
-                        <div class="row mb-2">
-                            <div class="col-6">订单号：<span id="orderId">-</span></div>
-                            <div class="col-6">用户ID：<span id="userId">-</span></div>
+                        <div class="row receipt-kv">
+                            <div class="col-sm-6"><span class="text-muted">订单号：</span><strong id="orderId">-</strong></div>
+                            <div class="col-sm-6"><span class="text-muted">用户ID：</span><strong id="userId">-</strong></div>
                         </div>
-                        <div class="row mb-2">
-                            <div class="col-6">会员类型：<span id="type">-</span></div>
-                            <div class="col-6">本期额度：<span id="quota">-</span> 点</div>
+                        <div class="row receipt-kv">
+                            <div class="col-sm-6"><span class="text-muted">会员类型：</span><strong id="type">-</strong></div>
+                            <div class="col-sm-6"><span class="text-muted">本期额度：</span><strong id="quota">-</strong> 点</div>
                         </div>
-                        <div class="row mb-2">
-                            <div class="col-6">生效时间：<span id="startAt">-</span></div>
-                            <div class="col-6">到期时间：<span id="endAt">-</span></div>
+                        <div class="row receipt-kv">
+                            <div class="col-sm-6"><span class="text-muted">生效时间：</span><span id="startAt">-</span></div>
+                            <div class="col-sm-6"><span class="text-muted">到期时间：</span><span id="endAt">-</span></div>
                         </div>
-                        <div class="row mb-2">
-                            <div class="col-6">支付金额：¥<span id="amount">-</span></div>
-                            <div class="col-6">支付时间：<span id="paidAt">-</span></div>
+                        <div class="row receipt-kv">
+                            <div class="col-sm-6"><span class="text-muted">支付金额：</span><strong class="text-primary">¥<span id="amount">-</span></strong></div>
+                            <div class="col-sm-6"><span class="text-muted">支付时间：</span><span id="paidAt">-</span></div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-header">
-                        <strong><i class="fas fa-gift me-2"></i>会员权益</strong>
+                        <i class="fas fa-gift text-primary me-2"></i>会员权益
                     </div>
                     <div class="card-body">
-                        <ul class="mb-0">
-                            <li>每月 5000 点文档/文本翻译额度</li>
-                            <li>优先队列与更快的处理速度</li>
-                            <li>高级引擎（如 Qwen、DeepL 等）使用权限</li>
-                            <li>专属客服与问题优先处理</li>
+                        <ul class="list-unstyled mb-0 d-flex flex-column gap-2 text-muted small">
+                            <li><i class="fas fa-check text-primary me-2"></i>每月 5000 点文档 / 文本翻译额度</li>
+                            <li><i class="fas fa-check text-primary me-2"></i>优先队列与更快的处理速度</li>
+                            <li><i class="fas fa-check text-primary me-2"></i>高级引擎（如 Qwen、阿里云 MT 等）使用权限</li>
+                            <li><i class="fas fa-check text-primary me-2"></i>专属客服与问题优先处理</li>
                         </ul>
                     </div>
                 </div>
             </div>
 
             <div class="col-lg-4">
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body">
                         <div class="d-grid gap-2">
                             <a class="btn btn-primary" href="/document" th:href="@{/document}">

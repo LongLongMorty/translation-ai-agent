@@ -6,28 +6,13 @@
 
     <th:block th:fragment="page-styles">
         <style>
-            .agent-container { max-width: 1320px; margin: 0 auto; }
-            .agent-card { background: #fff; border-radius: .75rem; box-shadow: 0 4px 6px rgba(0, 0, 0, .08); }
-            .agent-hero { background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; border-radius: .75rem; padding: 1.25rem 1.5rem; }
-            .prompt-chip { border-radius: 999px; }
-            .step-item { position: relative; padding-left: 1.75rem; padding-bottom: 1rem; border-left: 2px solid #e2e8f0; margin-left: .55rem; }
-            .step-item:last-child { border-left-color: transparent; padding-bottom: 0; }
-            .step-dot { position: absolute; left: -.62rem; top: .15rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #2563eb; border: 2px solid #fff; box-shadow: 0 0 0 2px #dbeafe; }
-            .step-dot.failed { background: #dc2626; box-shadow: 0 0 0 2px #fee2e2; }
-            .step-dot.final { background: #16a34a; box-shadow: 0 0 0 2px #dcfce7; }
-            .step-dot.plan { background: #7c3aed; box-shadow: 0 0 0 2px #ede9fe; }
-            .step-title { font-size: .9rem; font-weight: 600; }
-            .step-meta { font-size: .75rem; color: #64748b; }
-            pre.agent-json { background: #0f172a; color: #e2e8f0; font-size: .76rem; border-radius: .5rem; padding: .6rem .75rem; max-height: 210px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: .4rem 0 0; }
-            .answer-box { white-space: pre-wrap; line-height: 1.8; word-break: break-word; }
-            .history-item { cursor: pointer; border: 1px solid #e2e8f0; border-radius: .6rem; padding: .65rem .75rem; margin-bottom: .5rem; transition: all .15s ease; }
-            .history-item:hover, .history-item.active { border-color: #2563eb; background: #eff6ff; }
-            .history-title { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .history-sub { font-size: .75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .tool-chip { display: block; border: 1px solid #e2e8f0; border-radius: .55rem; padding: .5rem .65rem; margin-bottom: .5rem; }
-            .tool-chip code { font-size: .8rem; color: #1d4ed8; }
-            .tool-chip small { color: #64748b; }
-            details > summary { cursor: pointer; font-size: .78rem; color: #2563eb; }
+            .agent-session-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.4rem;
+                font-size: 0.78rem;
+                color: var(--muted);
+            }
             @media (max-width: 991.98px) { .agent-hero { text-align: left; } }
         </style>
     </th:block>
@@ -52,10 +37,10 @@
             <!-- 左侧主区 -->
             <div class="col-lg-8">
                 <!-- 输入区 -->
-                <div class="agent-card p-4 mb-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="agent-card agent-composer-card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                         <h2 class="h5 mb-0">向 Agent 下达任务</h2>
-                        <span class="text-muted small">当前会话：<code id="sessionIdLabel">—</code></span>
+                        <span class="agent-session-pill">当前会话：<code id="sessionIdLabel">—</code></span>
                     </div>
                     <textarea id="agentMessage" class="form-control" rows="4" maxlength="4000"
                               placeholder="例如：把“人工智能正在改变世界”翻译成英文并评估质量"></textarea>

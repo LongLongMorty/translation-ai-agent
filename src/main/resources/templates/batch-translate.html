@@ -5,119 +5,68 @@
     <title>批量翻译 - 智能翻译助手</title>
     <th:block th:fragment="page-styles">
     <style>
-        .batch-translate-container {
-            background: #f8f9fa;
-            min-height: calc(100vh - 120px);
-            padding: 20px 0;
-        }
-        
         .batch-card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
         }
-        
-        .batch-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 12px 12px 0 0;
-        }
-        
-        .upload-area {
-            border: 2px dashed #dee2e6;
-            border-radius: 8px;
-            padding: 40px;
-            text-align: center;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-        
-        .upload-area:hover {
-            border-color: #667eea;
-            background: #f8f9ff;
-        }
-        
-        .upload-area.dragover {
-            border-color: #667eea;
-            background: #f0f4ff;
-        }
-        
+
         .text-list {
             max-height: 400px;
             overflow-y: auto;
         }
-        
+
         .text-item {
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 10px;
-            margin-bottom: 10px;
-            background: #f8f9fa;
+            padding: 0.78rem 2.2rem 0.78rem 0.95rem;
+            margin-bottom: 0.6rem;
             position: relative;
         }
-        
+
         .text-item .remove-btn {
             position: absolute;
-            top: 5px;
-            right: 5px;
-            background: #dc3545;
-            color: white;
-            border: none;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%);
+            background: var(--red-soft);
+            color: var(--red);
+            border: 0;
             border-radius: 50%;
-            width: 20px;
-            height: 20px;
+            width: 24px;
+            height: 24px;
             font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
+            transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
         }
-        
-        .progress-container {
-            display: none;
-            margin-top: 20px;
+
+        .text-item .remove-btn:hover {
+            background: var(--red-ios);
+            color: #ffffff;
         }
-        
-        .result-container {
-            display: none;
-            margin-top: 20px;
-        }
-        
-        .result-item {
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 15px;
-            margin-bottom: 15px;
-            background: white;
-        }
-        
-        .result-item .source-text {
-            color: #6c757d;
-            font-size: 14px;
-            margin-bottom: 8px;
-        }
-        
-        .result-item .translated-text {
-            color: #212529;
-            font-weight: 500;
-        }
-        
-        .stats-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 8px;
-            padding: 20px;
-            text-align: center;
-        }
-        
-        .stats-number {
-            font-size: 2rem;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        
+
+        .progress-container,
+        .result-container,
         .export-options {
             display: none;
-            margin-top: 20px;
+            margin-top: 1.5rem;
+        }
+
+        .result-item {
+            padding: 1rem 1.15rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .result-item .source-text {
+            color: var(--muted);
+            font-size: 0.86rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .result-item .translated-text {
+            color: var(--ink);
+            font-weight: 500;
+            line-height: 1.6;
         }
     </style>
     </th:block>
@@ -126,17 +75,28 @@
     <div th:fragment="content">
         <main>
             <div class="batch-translate-container">
-                <div class="container-fluid">
+                <div>
                     <!-- 面包屑导航 -->
-                    <nav aria-label="breadcrumb" class="mb-4">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
-                            <li class="breadcrumb-item"><a href="/translate" class="text-decoration-none">文本翻译</a></li>
+                    <nav aria-label="breadcrumb" class="mb-3">
+                        <ol class="breadcrumb mb-2">
+                            <li class="breadcrumb-item"><a href="/">首页</a></li>
+                            <li class="breadcrumb-item"><a href="/translate">文本翻译</a></li>
                             <li class="breadcrumb-item active" aria-current="page">批量翻译</li>
                         </ol>
                     </nav>
 
-                    <div class="row">
+                    <div class="apple-page-header">
+                        <div>
+                            <p class="pd-kicker">批量处理 · 高效多条翻译</p>
+                            <h1>批量翻译</h1>
+                            <p>支持文件导入或逐行粘贴多条文本，统一选择语言对与翻译引擎，一键批量输出与导出。</p>
+                        </div>
+                        <a href="/translate" th:href="@{/translate}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i>返回单条翻译
+                        </a>
+                    </div>
+
+                    <div class="row g-4">
                         <!-- 左侧主要内容 -->
                         <div class="col-lg-8">
                             <!-- 批量翻译卡片 -->

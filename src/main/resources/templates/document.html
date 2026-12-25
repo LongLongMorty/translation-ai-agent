@@ -8,140 +8,60 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <th:block th:fragment="page-styles">
     <style>
-        .document-container {
-            background: #f8f9fa;
-            min-height: calc(100vh - 120px);
-            padding: 20px 0;
-        }
-        
         .document-card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
         }
-        
-        .document-header {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 12px 12px 0 0;
-        }
-        
-        .upload-zone {
-            border: 3px dashed #dee2e6;
-            border-radius: 12px;
-            padding: 60px 20px;
-            text-align: center;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            background: #fafbfc;
-        }
-        
-        .upload-zone:hover {
-            border-color: #28a745;
-            background: #f8fff9;
-        }
-        
-        .upload-zone.dragover {
-            border-color: #28a745;
-            background: #e8f5e8;
-            transform: scale(1.02);
-        }
-        
+
         .file-info {
-            background: #f8f9fa;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 15px 0;
+            padding: 1rem 1.2rem;
+            margin: 1rem 0;
         }
-        
+
         .task-item {
-            border: 1px solid #e9ecef;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 15px;
-            background: white;
-            transition: all 0.3s ease;
+            padding: 1.15rem 1.25rem;
+            margin-bottom: 0.9rem;
+            transition: box-shadow 0.22s var(--ease), transform 0.22s var(--ease);
         }
-        
+
         .task-item:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow-md);
         }
-        
-        .task-status {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        
-        .status-pending {
-            background: #fff3cd;
-            color: #856404;
-        }
-        
-        .status-processing {
-            background: #cce7ff;
-            color: #004085;
-        }
-        
-        .status-completed {
-            background: #d4edda;
-            color: #155724;
-        }
-        
-        .status-failed {
-            background: #f8d7da;
-            color: #721c24;
-        }
-        
+
         .progress-ring {
-            width: 60px;
-            height: 60px;
+            width: 56px;
+            height: 56px;
         }
-        
+
         .progress-ring circle {
             fill: none;
             stroke-width: 4;
             stroke-linecap: round;
         }
-        
+
         .progress-ring .background {
-            stroke: #e9ecef;
+            stroke: var(--control-fill);
         }
-        
+
         .progress-ring .progress {
-            stroke: #28a745;
+            stroke: var(--blue);
             stroke-dasharray: 0 100;
-            transition: stroke-dasharray 0.3s ease;
+            transition: stroke-dasharray 0.3s var(--ease);
         }
-        
+
         .file-preview {
             max-height: 300px;
             overflow-y: auto;
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 15px;
-            background: #f8f9fa;
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
+            padding: 1rem;
+            font-size: 0.85rem;
         }
-        
+
         .supported-formats {
             display: flex;
             flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 15px;
-        }
-        
-        .format-badge {
-            background: #e9ecef;
-            color: #495057;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.15rem;
         }
     </style>
     </th:block>
@@ -150,16 +70,27 @@
     <div th:replace="~{layout/base :: layout(~{::title}, ~{::main}, ~{::page-styles}, ~{::page-scripts})}">
         <main>
             <div class="document-container">
-                <div class="container-fluid">
+                <div>
                     <!-- 面包屑导航 -->
-                    <nav aria-label="breadcrumb" class="mb-4">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">首页</a></li>
+                    <nav aria-label="breadcrumb" class="mb-3">
+                        <ol class="breadcrumb mb-2">
+                            <li class="breadcrumb-item"><a href="/">首页</a></li>
                             <li class="breadcrumb-item active" aria-current="page">文档翻译</li>
                         </ol>
                     </nav>
 
-                    <div class="row">
+                    <div class="apple-page-header">
+                        <div>
+                            <p class="pd-kicker">文档翻译 · 格式保留与异步导出</p>
+                            <h1>文档翻译</h1>
+                            <p>支持 PDF、Word、Excel、PPT、TXT 等 8 种格式异步翻译，保持原有排版并一键下载译文。</p>
+                        </div>
+                        <a href="/translate" th:href="@{/translate}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-language me-1"></i>文本翻译
+                        </a>
+                    </div>
+
+                    <div class="row g-4">
                         <!-- 左侧主要内容 -->
                         <div class="col-lg-8">
                             <!-- 文档上传卡片 -->
@@ -213,10 +144,10 @@
 
                                     <!-- 文档上传区域 -->
                                     <div class="upload-zone" id="uploadZone">
-                                        <i class="fas fa-cloud-upload-alt fa-4x text-muted mb-3"></i>
-                                        <h4>拖拽文档到此处或点击上传</h4>
-                                        <p class="text-muted mb-3">支持多种文档格式，最大文件大小 50MB</p>
-                                        <button type="button" class="btn btn-success btn-lg" id="selectFileBtn">
+                                        <i class="fas fa-cloud-upload-alt fa-3x text-primary opacity-75 mb-3"></i>
+                                        <h4 class="h5 fw-bold mb-2">拖拽文档到此处或点击上传</h4>
+                                        <p class="text-muted small mb-3">支持多种文档格式，最大文件大小 50MB</p>
+                                        <button type="button" class="btn btn-primary" id="selectFileBtn">
                                             <i class="fas fa-folder-open me-2"></i>选择文件
                                         </button>
                                         <input type="file" id="fileInput" class="d-none" 

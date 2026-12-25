@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-    <!-- 侧边栏导航 -->
-    <div th:fragment="sidebar">
+    <!-- 侧边栏导航（macOS 风格） -->
+    <div th:fragment="sidebar" class="p-3">
         <div class="mb-4">
-            <h6 class="text-muted text-uppercase fw-bold mb-3">翻译功能</h6>
+            <h6 class="pd-kicker mb-2 px-2">翻译功能</h6>
             <nav class="nav flex-column">
                 <a class="nav-link" href="/translate" th:href="@{/translate}" th:classappend="${#strings.equals(activePage, 'translate')} ? 'active' : ''">
                     <i class="fas fa-language me-2"></i>文本翻译
@@ -25,7 +25,7 @@
         </div>
 
         <div class="mb-4">
-            <h6 class="text-muted text-uppercase fw-bold mb-3">管理工具</h6>
+            <h6 class="pd-kicker mb-2 px-2">管理工具</h6>
             <nav class="nav flex-column">
                 <a class="nav-link" href="/terminology" th:href="@{/terminology}" th:classappend="${#strings.equals(activePage, 'terminology')} ? 'active' : ''">
                     <i class="fas fa-book me-2"></i>术语库
@@ -46,7 +46,7 @@
         </div>
 
         <div class="mb-4">
-            <h6 class="text-muted text-uppercase fw-bold mb-3">系统设置</h6>
+            <h6 class="pd-kicker mb-2 px-2">系统设置</h6>
             <nav class="nav flex-column">
                 <a class="nav-link" href="/settings" th:href="@{/settings}" th:classappend="${#strings.equals(activePage, 'settings')} ? 'active' : ''">
                     <i class="fas fa-cog me-2"></i>系统设置
@@ -61,7 +61,7 @@
         </div>
 
         <div class="mb-4">
-            <h6 class="text-muted text-uppercase fw-bold mb-3">帮助支持</h6>
+            <h6 class="pd-kicker mb-2 px-2">帮助支持</h6>
             <nav class="nav flex-column">
                 <a class="nav-link" href="/help" th:href="@{/help}" th:classappend="${#strings.equals(activePage, 'help')} ? 'active' : ''">
                     <i class="fas fa-question-circle me-2"></i>使用帮助
@@ -76,9 +76,9 @@
         </div>
 
         <!-- 快速统计信息 -->
-        <div class="card border-0 bg-light">
+        <div class="card">
             <div class="card-body p-3">
-                <h6 class="card-title text-muted mb-3">今日统计</h6>
+                <h6 class="pd-kicker mb-3">今日统计</h6>
                 <div class="row g-2 text-center">
                     <div class="col-6">
                         <div class="small text-muted">翻译次数</div>

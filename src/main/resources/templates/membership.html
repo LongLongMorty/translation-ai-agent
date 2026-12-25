@@ -5,70 +5,115 @@
     <title>开通会员</title>
     <th:block th:fragment="page-styles">
         <style>
-            .membership-header {
-                color: #0f172a;
+            .membership-wrap {
+                max-width: 1080px;
+                margin: 0 auto;
+                padding: 3rem 1rem 1.5rem;
+            }
+            .plan-badge {
+                position: absolute;
+                top: 1.25rem;
+                right: 1.35rem;
+            }
+            .plan-icon {
+                width: 46px;
+                height: 46px;
+                border-radius: 13px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.15rem;
+                margin-bottom: 1.1rem;
+            }
+            .plan-icon.monthly { background: var(--orange-soft); color: var(--orange); }
+            .plan-icon.quarterly { background: var(--blue-soft); color: var(--blue); }
+            .plan-icon.yearly { background: var(--purple-soft); color: var(--purple); }
+            .plan-features {
+                list-style: none;
+                padding: 0;
+                margin: 1.25rem 0 1.75rem;
+                display: flex;
+                flex-direction: column;
+                gap: 0.55rem;
+                font-size: 0.88rem;
+                color: var(--ink-2);
+            }
+            .plan-features li i {
+                color: var(--blue);
+                margin-right: 0.5rem;
             }
         </style>
     </th:block>
 </head>
 <body>
 <th:block th:fragment="content">
-<div class="container py-4">
-    <div class="row mb-3">
-        <div class="col-12">
-            <h2 class="fw-bold membership-header">开通会员</h2>
-            <p class="text-muted">会员每月获得 <span id="headerQuota">5000</span> 点额度，支持包月、包季、包年。</p>
+<div class="membership-wrap">
+    <div class="pd-section-head">
+        <div>
+            <p class="pd-kicker">会员订阅 · 更高额度与优先体验</p>
+            <h2 class="membership-header">选择适合你的会员方案</h2>
+            <p>会员每月畅享 <span id="headerQuota">5000</span> 点翻译额度，支持包月、包季与超值包年方案，即开即用。</p>
         </div>
     </div>
 
-    <div class="row mb-4">
+    <div class="row g-4 mb-5">
         <div class="col-md-6 col-lg-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-crown text-warning me-2"></i>包月会员</h5>
-                    <p class="card-text mb-1">每月额度：<span id="monthlyQuota">5000</span> 点</p>
-                    <p class="card-text mb-1">价格：¥<span id="monthlyPrice">49</span>/月</p>
-                    <p class="card-text mb-0">周期：1个月</p>
-                    <button class="btn btn-primary w-100" data-type="MONTHLY" id="subscribeMonthlyBtn">开通包月</button>
-                </div>
+            <div class="apple-plan-card">
+                <div class="plan-icon monthly"><i class="fas fa-crown"></i></div>
+                <h5 class="fw-bold mb-1">包月会员</h5>
+                <p class="text-muted small mb-3">灵活按月订阅，随时启停</p>
+                <div class="apple-plan-price">¥<span id="monthlyPrice">49</span><small> / 月</small></div>
+                <ul class="plan-features">
+                    <li><i class="fas fa-check"></i>每月额度：<strong id="monthlyQuota">5000</strong> 点</li>
+                    <li><i class="fas fa-check"></i>服务周期：1 个月</li>
+                    <li><i class="fas fa-check"></i>全引擎文本、文档与 AI 智能体可用</li>
+                </ul>
+                <button class="btn btn-outline-primary w-100 mt-auto" data-type="MONTHLY" id="subscribeMonthlyBtn">开通包月</button>
             </div>
         </div>
         <div class="col-md-6 col-lg-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-gem text-info me-2"></i>包季会员</h5>
-                    <p class="card-text mb-1">每月额度：<span id="quarterlyQuota">5000</span> 点</p>
-                    <p class="card-text mb-1">价格：¥<span id="quarterlyPrice">139</span>/季</p>
-                    <p class="card-text mb-0">周期：3个月</p>
-                    <button class="btn btn-info w-100" data-type="QUARTERLY" id="subscribeQuarterlyBtn">开通包季</button>
-                </div>
+            <div class="apple-plan-card">
+                <div class="plan-icon quarterly"><i class="fas fa-gem"></i></div>
+                <h5 class="fw-bold mb-1">包季会员</h5>
+                <p class="text-muted small mb-3">季度持续使用，性价比更优</p>
+                <div class="apple-plan-price">¥<span id="quarterlyPrice">139</span><small> / 季</small></div>
+                <ul class="plan-features">
+                    <li><i class="fas fa-check"></i>每月额度：<strong id="quarterlyQuota">5000</strong> 点</li>
+                    <li><i class="fas fa-check"></i>服务周期：3 个月</li>
+                    <li><i class="fas fa-check"></i>支持全部 8 种文档格式无损排版翻译</li>
+                </ul>
+                <button class="btn btn-outline-primary w-100 mt-auto" data-type="QUARTERLY" id="subscribeQuarterlyBtn">开通包季</button>
             </div>
         </div>
         <div class="col-md-6 col-lg-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-shield-heart text-success me-2"></i>包年会员</h5>
-                    <p class="card-text mb-1">每月额度：<span id="yearlyQuota">5000</span> 点</p>
-                    <p class="card-text mb-1">价格：¥<span id="yearlyPrice">299</span>/年</p>
-                    <p class="card-text mb-0">周期：12个月</p>
-                    <button class="btn btn-success w-100" data-type="YEARLY" id="subscribeYearlyBtn">开通包年</button>
-                </div>
+            <div class="apple-plan-card featured">
+                <span class="badge bg-primary plan-badge">最受欢迎</span>
+                <div class="plan-icon yearly"><i class="fas fa-shield-heart"></i></div>
+                <h5 class="fw-bold mb-1">包年会员</h5>
+                <p class="text-muted small mb-3">全年畅享，折合仅约 ¥25/月</p>
+                <div class="apple-plan-price">¥<span id="yearlyPrice">299</span><small> / 年</small></div>
+                <ul class="plan-features">
+                    <li><i class="fas fa-check"></i>每月额度：<strong id="yearlyQuota">5000</strong> 点</li>
+                    <li><i class="fas fa-check"></i>服务周期：12 个月</li>
+                    <li><i class="fas fa-check"></i>优先队列与全套术语库 / RAG 增强</li>
+                </ul>
+                <button class="btn btn-primary w-100 mt-auto" data-type="YEARLY" id="subscribeYearlyBtn">开通包年</button>
             </div>
         </div>
     </div>
 
-    <div class="row mb-4">
-        <div class="col-md-6">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
             <div class="card">
                 <div class="card-body">
-                    <h5 class="card-title">当前登录用户</h5>
+                    <h5 class="card-title h6 fw-bold mb-3">当前登录账户</h5>
                     <div class="mb-3" id="userInputGroup">
                         <label for="userIdInput" class="form-label">用户ID</label>
                         <input type="text" class="form-control" id="userIdInput" placeholder="请输入用户ID" />
                         <div class="form-text">已接入登录校验。登录后将自动使用当前用户开通。</div>
                     </div>
                     <div class="mb-2 d-none" id="currentUserInfo"></div>
-                    <div id="subscribeStatus" class="alert d-none" role="alert"></div>
+                    <div id="subscribeStatus" class="alert d-none mt-2 mb-0" role="alert"></div>
                 </div>
             </div>
         </div>

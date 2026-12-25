@@ -7,128 +7,92 @@
     <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .quality-container {
-                max-width: 1200px;
-                margin: 0 auto;
-            }
-
-            .quality-card {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            .quality-card,
+            .feedback-section {
                 overflow: hidden;
                 margin-bottom: 1.5rem;
             }
 
-            .quality-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
+            .feedback-section {
                 padding: 1.5rem;
             }
 
             .quality-score-display {
                 text-align: center;
-                padding: 2rem;
-                background: #f8fafc;
-                border-radius: 0.75rem;
-                margin: 1.5rem 0;
+                padding: 2.2rem 1.5rem;
+                background: var(--surface-2);
+                border-radius: var(--radius-md);
+                margin-bottom: 1.5rem;
             }
 
             .score-circle {
-                width: 120px;
-                height: 120px;
-                border-radius: 50%;
-                background: conic-gradient(#10b981 70%, #e2e8f0 0);
+                width: 132px;
+                height: 132px;
+                border-radius: 50% !important;
+                background: conic-gradient(var(--green-ios) 84%, var(--control-fill) 0);
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 margin: 0 auto 1rem;
-                position: relative;
+                box-shadow: 0 8px 24px rgba(52, 199, 89, 0.18);
             }
 
             .score-inner {
-                width: 90px;
-                height: 90px;
+                width: 102px;
+                height: 102px;
                 border-radius: 50%;
-                background: white;
+                background: var(--surface);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 2rem;
-                font-weight: bold;
-                color: #10b981;
+                font-size: 2.15rem;
+                font-weight: 700;
+                letter-spacing: -0.03em;
+                color: var(--ink);
             }
 
             .dimension-card {
-                background: #f8fafc;
-                border-radius: 0.75rem;
-                padding: 1.5rem;
+                background: var(--surface-2);
+                border: 1px solid var(--line-soft);
+                border-radius: var(--radius-md);
+                padding: 1.3rem 1.35rem;
                 margin-bottom: 1rem;
-                border-left: 4px solid #2563eb;
-            }
-
-            .dimension-high {
-                border-left-color: #10b981;
-            }
-
-            .dimension-medium {
-                border-left-color: #f59e0b;
-            }
-
-            .dimension-low {
-                border-left-color: #ef4444;
             }
 
             .dimension-score {
-                font-size: 1.5rem;
-                font-weight: bold;
+                font-size: 1.45rem;
+                font-weight: 700;
+                letter-spacing: -0.02em;
             }
 
             .progress-container {
-                height: 8px;
-                background: #e2e8f0;
-                border-radius: 4px;
+                height: 7px;
+                background: var(--control-fill);
+                border-radius: var(--radius-pill);
                 overflow: hidden;
-                margin-top: 0.5rem;
+                margin-top: 0.65rem;
             }
 
-            .progress-bar {
-                height: 100%;
-                border-radius: 4px;
-            }
-
-            .progress-high {
-                background: #10b981;
-            }
-
-            .progress-medium {
-                background: #f59e0b;
-            }
-
-            .progress-low {
-                background: #ef4444;
-            }
-
-            .feedback-section {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-                padding: 1.5rem;
-                margin-top: 1.5rem;
-            }
+            .progress-high { background: var(--green-ios) !important; }
+            .progress-medium { background: var(--orange-ios) !important; }
+            .progress-low { background: var(--red-ios) !important; }
 
             .improvement-suggestion {
-                background: #eff6ff;
-                border-left: 4px solid #3b82f6;
-                padding: 1rem;
-                border-radius: 0 0.5rem 0.5rem 0;
-                margin-bottom: 1rem;
+                background: var(--blue-soft);
+                border-radius: var(--radius-md);
+                padding: 1.05rem 1.2rem;
+                margin-bottom: 0.85rem;
+                color: var(--ink-2);
+            }
+
+            .improvement-suggestion:last-child {
+                margin-bottom: 0;
             }
 
             .quality-chart {
-                height: 300px;
-                background: #f8fafc;
-                border-radius: 0.5rem;
+                height: 280px;
+                background: var(--surface-2);
+                border-radius: var(--radius-md);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -141,8 +105,12 @@
     <div th:fragment="content">
         <div class="quality-container">
             <!-- 页面标题 -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1 class="h3 mb-0">翻译质量评估</h1>
+            <div class="apple-page-header">
+                <div>
+                    <p class="pd-kicker">质量评估 · 四维量化诊断</p>
+                    <h1>翻译质量评估</h1>
+                    <p>从准确性、流畅性、一致性与完整性四个维度全面评估译文质量，并生成改进建议。</p>
+                </div>
                 <button class="btn btn-primary">
                     <i class="fas fa-redo me-1"></i>重新评估
                 </button>

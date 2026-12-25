@@ -6,19 +6,28 @@
     <th:block th:fragment="page-styles">
         <style>
             .login-container {
-                max-width: 480px;
-                margin: 4rem auto;
+                max-width: 440px;
+                margin: 5rem auto;
+                padding: 0 1rem;
             }
             .login-card {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
                 overflow: hidden;
+                text-align: center;
+                padding: 2.5rem 2rem 2.2rem;
             }
-            .login-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                padding: 1.25rem 1.5rem;
+            .login-seal {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 56px;
+                height: 56px;
+                border-radius: 16px;
+                background: linear-gradient(145deg, #0a84ff 0%, #5e5ce6 68%, #af52de 100%);
+                color: #ffffff;
+                font-size: 1.55rem;
+                font-weight: 700;
+                box-shadow: 0 10px 26px rgba(0, 113, 227, 0.32);
+                margin-bottom: 1.25rem;
             }
         </style>
     </th:block>
@@ -27,13 +36,10 @@
 <div th:fragment="content">
     <div class="login-container">
         <div class="login-card">
-            <div class="login-header">
-                <h2 class="h5 mb-0">登录您的账户</h2>
-            </div>
-            <div class="p-3">
-                <p class="text-muted mb-3">请使用右上角“登录”按钮或下方按钮打开登录窗。</p>
-                <button id="openLoginModalBtn" class="btn btn-primary w-100">打开登录窗口</button>
-            </div>
+            <div class="login-seal" aria-hidden="true">译</div>
+            <h1 class="h4 fw-bold mb-2">登录智能翻译助手</h1>
+            <p class="text-muted small mb-4">使用手机号与密码登录您的账户，解锁 AI 智能体、文档翻译与云端术语库。</p>
+            <button id="openLoginModalBtn" class="btn btn-primary w-100 btn-lg">打开登录窗口</button>
         </div>
     </div>
     <!-- 依赖基础布局中的登录Modal -->

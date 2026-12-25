@@ -24,7 +24,7 @@
 | 10 | `10-小组分工表模板.md` | — | 团队分工与工作量记录（模板） |
 | — | `README.md` | — | 本清单 |
 | — | `assets/diagrams/*.png` | — | 架构图 / Agent 流程图 / 部署拓扑图 / ER 图（嵌入 Word 与 PPT） |
-| — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务） |
+| — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-home.png`（首页浅色）、`ui-home-dark.png`（首页深色）、`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务） |
 
 > 说明：按照 RePPIT 过程文档约定，中间的调研/方案/计划文档位于 `docs/reppit/assignment-agent-upgrade/`，属于过程记录，是否纳入最终提交由小组决定。
 
@@ -86,5 +86,5 @@ python scripts/build_ppt.py
 | `docker compose config` | 4 个服务（mysql/redis/minio/app）解析成功；`minio` 服务已切换为 S3 兼容的 `rustfs/rustfs:latest`（MinIO 官方 Docker Hub 镜像已下架；应用仍用 MinIO Java SDK，无代码改动） |
 | **华为云 ECS 实际部署**（Huawei Cloud EulerOS 3.0 x86_64，2 vCPU / 4 GiB，Docker 26.1.3 + Compose v2.27.0） | `docker compose up -d --build` 构建成功（构建参数 `MAVEN_MIRROR_URL=https://repo.huaweicloud.com/repository/maven/`）；4 容器全部 `healthy`（`translation-app` 镜像 `translation-ai-agent:1.0.0`、`translation-minio` 为 `rustfs/rustfs:latest`、`translation-mysql`、`translation-redis`）；`/actuator/health` 返回 `{"status":"UP"}`，`/actuator/metrics`、`/actuator/prometheus` 均 200；日志显示 `MinioConfig - 已创建 MinIO 桶: translation-dev`（RustFS 与 MinIO SDK 兼容） |
 | **云端真实大模型 + 公网页面**（`http://<ECS 公网IP>:7002`） | 注册/登录、7 个工具、Agent 任务（`COMPLETED`、`fallback=false`、`deepseek-v4.1-flash-1214`、7 步 `translate_text → assess_quality`、约 8s、tokens 约 6.2k~6.8k）、文档翻译端到端（上传 TXT → RustFS → 异步翻译 → `COMPLETED` → `/api/document/download/{id}` 200 且返回中文译文）全部通过；Playwright 访问公网 `/agent` 页面无 JS 报错，截图 `assets/screenshots/ui-agent-cloud.png` |
-| **Apple 风格界面 + 翻译历史真实数据**（2026-12-25 云端实测） | 全站切换 Apple 风格设计系统；`/history` 接入 `GET /api/translation/history`：演示账号 25 条记录、关键词“人工智能”筛选 16 条、详情弹窗、重新翻译（25→26 条，QWEN 消耗 1 点）、删除（26→25 条）均正常；其他账号访问本人记录返回 400 且历史为空、未登录 401；交付截图已按新界面重拍，Word/PPT 已重建 |
+| **Apple 风格界面 + 深浅主题 + 翻译历史真实数据**（2026-12-25 云端实测） | 全站 Apple 风格设计系统并支持浅色/深色主题切换（`#themeToggleBtn`，`data-theme=dark` + `localStorage.appleTheme` 持久化，刷新后保持；移动端 390px 折叠菜单内可用）；`/history` 接入 `GET /api/translation/history`：演示账号 28 条记录、关键词筛选、详情弹窗、重新翻译、删除均正常；其他账号访问本人记录返回 400 且历史为空、未登录 401；`/`、`/agent`、`/translate`、`/document`、`/terminology`、`/quality`、`/membership`、`/profile`、`/chat`、`/translate/batch`、`/history` 浅色/深色主题均无 JS 报错；交付截图按最新界面重拍，Word/PPT 已重建 |
 | 尚待小组补充 | 华为云控制台截图（HW-01 实例详情、HW-02 安全组、HW-05 SWR 可选）；小组成员/分工信息；VMware 虚拟机封装；15 分钟录屏；最终 PPT 封面与提交 |

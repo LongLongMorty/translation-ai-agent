@@ -6,36 +6,36 @@
 
     <th:block th:fragment="page-styles">
         <style>
-            .moments-container { max-width: 900px; margin: 0 auto; }
-            .moment-card { background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin-bottom: 1rem; }
-            .moment-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid #e2e8f0; }
-            .moment-content { padding: 1rem; }
-            .moment-image { max-width: 100%; border-radius: 0.5rem; margin-top: 0.5rem; }
-            .composer-card { background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; margin-bottom: 1.5rem; }
-            .btn-primary { background: var(--primary-color); border-color: var(--primary-color); }
-            .empty { text-align: center; color: #64748b; padding: 2rem 1rem; }
+            .moments-container { max-width: 820px; }
+            .moment-card { margin-bottom: 1.1rem; overflow: hidden; }
+            .moment-header { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1.25rem; border-bottom: 1px solid var(--line-soft); }
+            .moment-content { padding: 1.15rem 1.25rem; line-height: 1.65; }
+            .moment-image { max-width: 100%; border-radius: var(--radius-md); margin-top: 0.75rem; }
+            .composer-card { margin-bottom: 1.5rem; }
+            .empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; }
         </style>
     </th:block>
 </head>
 <body>
 <th:block th:fragment="content">
-    <div class="container my-4 moments-container">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h4 mb-0"><i class="fas fa-users me-2"></i>朋友圈</h2>
-            <div class="small text-muted" th:if="${breadcrumbs != null}">
-                <span th:each="bc : ${breadcrumbs}" th:text="${bc.name}" class="me-2">首页</span>
+    <div class="moments-container">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">社区动态 · 译者交流</p>
+                <h1>朋友圈</h1>
+                <p>分享翻译心得、双语表达与学习笔记。</p>
             </div>
         </div>
 
         <!-- 发帖框 -->
         <div class="composer-card">
-            <div class="p-3">
-                <div class="mb-2">
-                    <textarea id="momentContent" class="form-control" rows="3" placeholder="说点什么吧..."></textarea>
+            <div class="p-4">
+                <div class="mb-3">
+                    <textarea id="momentContent" class="form-control" rows="3" placeholder="说点什么吧…"></textarea>
                 </div>
-                <div class="d-flex align-items-center">
+                <div class="d-flex align-items-center gap-2">
                     <input id="momentImage" type="file" accept="image/*" class="form-control form-control-sm" />
-                    <button id="postMomentBtn" class="btn btn-primary btn-sm ms-2">
+                    <button id="postMomentBtn" class="btn btn-primary btn-sm text-nowrap">
                         <i class="fas fa-paper-plane me-1"></i>发布
                     </button>
                 </div>

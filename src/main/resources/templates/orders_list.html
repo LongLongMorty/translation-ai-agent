@@ -5,8 +5,7 @@
     <title>我的订单 - 智能翻译助手</title>
     <th:block th:fragment="page-styles">
         <style>
-            .orders-container { max-width: 1200px; margin: 0 auto; }
-            .order-status-badge { font-size: 0.85rem; }
+            .order-status-badge { font-size: 0.74rem; }
             .table thead th { white-space: nowrap; }
             .order-actions { flex-wrap: nowrap; }
             .order-actions .btn { white-space: nowrap; }
@@ -16,16 +15,23 @@
 <body>
 <div th:fragment="content">
     <div class="orders-container">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="h3 mb-0">我的订单</h1>
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">订单中心 · 订阅与账单记录</p>
+                <h1>我的订单</h1>
+                <p>查看所有会员订阅订单的状态、有效期与支付详情。</p>
+            </div>
+            <a class="btn btn-primary btn-sm" href="/membership" th:href="@{/membership}">
+                <i class="fas fa-crown me-1"></i>开通会员
+            </a>
         </div>
 
-        <div id="ordersAlert" class="alert alert-info d-none"></div>
+        <div id="ordersAlert" class="alert alert-info d-none mb-3"></div>
 
-        <div class="card">
-            <div class="card-body">
+        <div class="card overflow-hidden">
+            <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle" id="ordersTable">
+                    <table class="table table-hover align-middle mb-0" id="ordersTable">
                         <thead>
                         <tr>
                             <th>订单号</th>

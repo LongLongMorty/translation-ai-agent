@@ -38,7 +38,7 @@
 | 点数与会员 | 文本翻译按次扣点、文档翻译按任务扣点，点数不足时使用会员配额；支持包月/包季/包年会员 |
 | 订单与支付 | 会员订单创建与查询、扫码预下单、支付确认；支持支付宝、微信支付、银联（占位）及 Mock 收银台降级 |
 | 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；Actuator 健康检查与 Prometheus 指标（`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus`）；Agent 任务/步骤表可追踪执行过程 |
-| 界面设计 | **Apple 风格设计系统**：`#f5f5f7` 浅灰页面 + 纯白大圆角卡片 + 苹果蓝 `#0071e3`；无衬线大字重标题、毛玻璃吸顶导航、药丸按钮、分段控件 Tab；首页含 macOS 风格「AI 智能体」产品窗口（展示译文、质量评分与执行步骤）；全站统一样式见 `src/main/resources/static/css/proof-desk.css` |
+| 界面设计 | **Apple 风格设计系统（支持浅色 / 深色主题）**：`#f5f5f7` 浅灰页面 + 纯白大圆角卡片 + 苹果蓝 `#0071e3`；无衬线大字重标题、毛玻璃吸顶导航（右上角月亮/太阳一键切换深浅主题，`localStorage.appleTheme` 持久化）、药丸按钮、分段控件 Tab、浅色/深色两套完整配色；首页含 macOS 风格「AI 智能体」产品窗口；全站统一样式见 `src/main/resources/static/css/proof-desk.css` |
 | 容器化部署 | 多阶段 `Dockerfile`（Maven + JDK 21 构建 → JRE 21 非 root 运行）与 `docker-compose.yml`（app + MySQL + Redis + RustFS（S3 兼容对象存储）一键启动，含健康检查与初始化 SQL 挂载）；已在华为云 ECS 实测部署（4 容器 healthy、公网 `/agent` 真实大模型 7 步、文档翻译端到端） |
 
 > 实现蓝图与需求设计见 [`docs/智能翻译助手实现方案.md`](docs/智能翻译助手实现方案.md)。
@@ -409,7 +409,7 @@ translation-ai-agent/
 - **大模型兼容性与双模型路由**：`ai.dashscope.base-url` 可指向任意 OpenAI 兼容 Chat Completions 端点（完整 `/chat/completions` 地址），目标模型需支持 tools/tool_calling。云端实测：普通在线翻译等使用 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`（日志 `QWEN 翻译成功，model=deepseek-v4.1-flash-1017`），Agent 编排使用 `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（任务 `model=deepseek-v4.1-flash-1214`、`fallback=false`、7 步：模型规划→翻译→评估→最终答复）。
 - **在线翻译计费/页面修复**：引擎返回 `status=ERROR` 时不再扣点（返回 `usedPoints=0`、余额不变）；`/translate`、`/translate/batch` 已修复请求字段为 `translationEngine` 并对接真实翻译接口（批量页不再是前端模拟），`/translate/batch` 模板布局修复为 200 可访问；`TranslationController` 以服务端登录态为准覆盖 `userId`，防止客户端伪造用户 ID 扣他人点数。
 - **文档翻译导出修复**：原先首页“文档翻译”结果里的“下载/下载原件”打开的是 `http://minio:9000/...` 预签名链接（容器内网地址，浏览器不可达）。现改为统一由后端流式代理下载：新增 `GET /api/document/download-original/{id}`（下载原件），`GET /api/document/download/{id}` 使用 ASCII 回退名 + UTF-8 `filename*`（支持中文文件名）；首页与 `/document` 页面的下载改用带 `Authorization` 的 `fetch` + Blob 保存（均支持下载译文与原件）；`/document` 页轮询刷新在任务数据未变化或下拉菜单展开时不再重绘 DOM，避免“下载/删除”菜单被轮询关闭。
-- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与 **Apple 风格新界面实测截图**（`ui-agent-initial.png`、`ui-agent-llm-result.png`、`ui-agent-result.png`、`ui-agent-detect.png`、`ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
+- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与 **Apple 风格新界面实测截图**（`ui-home.png` 首页浅色、`ui-home-dark.png` 首页深色、`ui-agent-initial.png`、`ui-agent-llm-result.png`、`ui-agent-result.png`、`ui-agent-detect.png`、`ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
 - **翻译历史真实化**：`/history` 页已接入 `GET /api/translation/history`（JPA Specification 按登录用户 + 关键词 + 语言对 + 引擎 + 最近天数筛选），支持查看详情、重新翻译（默认沿用 QWEN / ALIBABA_CLOUD）、删除、清空本人历史；记录归属由服务端强制校验（非本人返回 400），未登录 401。
 
 ---

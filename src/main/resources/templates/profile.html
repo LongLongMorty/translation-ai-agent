@@ -7,45 +7,32 @@
     <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .profile-container {
-                max-width: 800px;
-                margin: 0 auto;
-            }
-
             .profile-card {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
                 overflow: hidden;
                 margin-bottom: 1.5rem;
             }
 
-            .profile-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                padding: 1.5rem;
-            }
-
             .avatar-section {
                 text-align: center;
-                padding: 2rem;
-                background: #f8fafc;
-                border-bottom: 1px solid #e2e8f0;
+                padding: 2.25rem 1.5rem;
+                background: var(--bg-elevated);
+                border-bottom: 1px solid var(--line-soft);
             }
 
             .avatar {
-                width: 120px;
-                height: 120px;
+                width: 104px;
+                height: 104px;
                 border-radius: 50%;
                 object-fit: cover;
-                border: 4px solid white;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                border: 3px solid var(--surface);
+                box-shadow: var(--shadow-md);
                 margin: 0 auto 1rem;
+                display: block;
             }
 
             .profile-section {
-                padding: 1.5rem;
-                border-bottom: 1px solid #e2e8f0;
+                padding: 1.45rem 1.55rem;
+                border-bottom: 1px solid var(--line-soft);
             }
 
             .profile-section:last-child {
@@ -53,16 +40,21 @@
             }
 
             .profile-label {
-                font-weight: 500;
-                margin-bottom: 0.5rem;
-                color: #334155;
+                font-size: 0.78rem;
+                font-weight: 600;
+                margin-bottom: 0.35rem;
+                color: var(--muted);
+                letter-spacing: 0.02em;
             }
 
             .profile-value {
                 margin-bottom: 1rem;
-                padding: 0.5rem;
-                background: #f1f5f9;
-                border-radius: 0.375rem;
+                padding: 0.65rem 0.9rem;
+                background: var(--surface-2);
+                border: 1px solid var(--line-soft);
+                border-radius: var(--radius-sm);
+                color: var(--ink);
+                font-size: 0.94rem;
             }
 
             .edit-form {
@@ -71,27 +63,31 @@
 
             .stats-grid {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-                gap: 1rem;
+                grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+                gap: 0.9rem;
                 margin-top: 1rem;
             }
 
             .stat-card {
-                background: #f8fafc;
-                border-radius: 0.5rem;
-                padding: 1rem;
+                background: var(--surface-2);
+                border: 1px solid var(--line-soft);
+                border-radius: var(--radius-md);
+                padding: 1.05rem 0.85rem;
                 text-align: center;
             }
 
             .stat-number {
                 font-size: 1.5rem;
-                font-weight: bold;
-                color: #2563eb;
+                font-weight: 700;
+                letter-spacing: -0.025em;
+                color: var(--blue);
+                line-height: 1.2;
             }
 
             .stat-label {
-                font-size: 0.875rem;
-                color: #64748b;
+                font-size: 0.8rem;
+                color: var(--muted);
+                margin-top: 0.25rem;
             }
         </style>
     </th:block>
@@ -101,8 +97,12 @@
     <div th:fragment="content">
         <div class="profile-container">
             <!-- 页面标题 -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1 class="h3 mb-0">个人资料</h1>
+            <div class="apple-page-header">
+                <div>
+                    <p class="pd-kicker">账户管理 · Apple ID 风格档案</p>
+                    <h1>个人资料</h1>
+                    <p>查看并管理您的账户信息、使用统计、点数余额与安全设置。</p>
+                </div>
                 <button class="btn btn-primary" id="editProfileBtn">
                     <i class="fas fa-edit me-1"></i>编辑资料
                 </button>
@@ -116,10 +116,10 @@
                 
                 <!-- 头像区域 -->
                 <div class="avatar-section">
-                    <img src="https://ui-avatars.com/api/?name=AI+User&size=120&background=2563eb&color=ffffff" 
+                    <img src="/img/avatar.png" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=AI+User&size=120&background=0071e3&color=ffffff'" 
                          alt="用户头像" class="avatar">
-                    <h3>AI翻译助手用户</h3>
-                    <p class="text-muted mb-0">高级用户</p>
+                    <h3 class="h4 mb-1">AI翻译助手用户</h3>
+                    <span class="badge bg-primary">高级用户</span>
                 </div>
 
                 <!-- 资料展示区域 -->
@@ -249,7 +249,7 @@
 
         <!-- 修改密码模态框 -->
         <div class="modal fade" id="changePasswordModal" tabindex="-1">
-            <div class="modal-dialog">
+            <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">修改密码</h5>

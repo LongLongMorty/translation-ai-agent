@@ -7,69 +7,62 @@
     <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .statistics-container {
-                max-width: 1200px;
-                margin: 0 auto;
-            }
-
             .stats-card {
-                background: white;
-                border-radius: 0.75rem;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
                 overflow: hidden;
                 margin-bottom: 1.5rem;
-            }
-
-            .stats-header {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                padding: 1.5rem;
             }
 
             .summary-stats {
                 display: grid;
                 grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                gap: 1.5rem;
-                margin: 1.5rem 0;
+                gap: 1.15rem;
+                margin: 0.25rem 0;
             }
 
             .stat-card {
-                background: #f8fafc;
-                border-radius: 0.75rem;
-                padding: 1.5rem;
+                background: var(--surface-2);
+                border: 1px solid var(--line-soft);
+                border-radius: var(--radius-md);
+                padding: 1.45rem 1.25rem;
                 text-align: center;
-                transition: transform 0.3s ease;
+                transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease);
             }
 
             .stat-card:hover {
-                transform: translateY(-5px);
+                transform: translateY(-3px);
+                box-shadow: var(--shadow-sm);
             }
 
             .stat-number {
                 font-size: 2rem;
-                font-weight: bold;
-                margin: 0.5rem 0;
+                font-weight: 700;
+                letter-spacing: -0.03em;
+                color: var(--ink);
+                margin: 0.6rem 0 0.2rem;
+                line-height: 1.1;
             }
 
             .stat-label {
-                color: #64748b;
-                font-size: 0.875rem;
+                color: var(--muted);
+                font-size: 0.84rem;
             }
 
             .chart-container {
-                height: 300px;
-                background: #f8fafc;
-                border-radius: 0.5rem;
+                height: 290px;
+                background: var(--surface-2);
+                border-radius: var(--radius-md);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                margin: 1rem 0;
+                margin: 0.25rem 0;
             }
 
             .filter-section {
-                background: #f8fafc;
-                border-radius: 0.75rem;
-                padding: 1.5rem;
+                background: var(--surface);
+                border: 1px solid var(--card-border);
+                border-radius: var(--radius-lg);
+                box-shadow: var(--shadow-sm);
+                padding: 1.45rem 1.55rem;
                 margin-bottom: 1.5rem;
             }
 
@@ -82,8 +75,9 @@
             .ranking-item {
                 display: flex;
                 align-items: center;
-                padding: 0.75rem 0;
-                border-bottom: 1px solid #e2e8f0;
+                padding: 0.8rem 0;
+                border-bottom: 1px solid var(--line-soft);
+                font-size: 0.9rem;
             }
 
             .ranking-item:last-child {
@@ -91,48 +85,40 @@
             }
 
             .rank-number {
-                width: 30px;
-                height: 30px;
+                width: 28px;
+                height: 28px;
                 border-radius: 50%;
-                background: #e2e8f0;
+                background: var(--control-fill);
+                color: var(--ink-2);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-weight: bold;
-                margin-right: 1rem;
+                font-weight: 700;
+                font-size: 0.8rem;
+                margin-right: 0.85rem;
+                flex-shrink: 0;
             }
 
-            .rank-1 {
-                background: #fbbf24;
-                color: white;
-            }
-
-            .rank-2 {
-                background: #94a3b8;
-                color: white;
-            }
-
-            .rank-3 {
-                background: #cd7f32;
-                color: white;
-            }
+            .rank-1 { background: var(--orange-ios); color: #ffffff; }
+            .rank-2 { background: var(--muted); color: #ffffff; }
+            .rank-3 { background: var(--purple); color: #ffffff; }
 
             .progress-container {
                 flex: 1;
-                margin: 0 1rem;
+                margin: 0 0.85rem;
             }
 
-            .progress-bar {
-                height: 8px;
-                background: #e2e8f0;
-                border-radius: 4px;
+            .ranking-item .progress-bar {
+                height: 6px;
+                background: var(--control-fill);
+                border-radius: var(--radius-pill);
                 overflow: hidden;
             }
 
             .progress-fill {
                 height: 100%;
-                background: linear-gradient(90deg, #667eea, #764ba2);
-                border-radius: 4px;
+                background: linear-gradient(90deg, var(--blue), var(--purple));
+                border-radius: var(--radius-pill);
             }
         </style>
     </th:block>
@@ -142,9 +128,13 @@
     <div th:fragment="content">
         <div class="statistics-container">
             <!-- 页面标题 -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1 class="h3 mb-0">统计分析</h1>
-                <div class="d-flex gap-2">
+            <div class="apple-page-header">
+                <div>
+                    <p class="pd-kicker">数据洞察 · 翻译效能分析</p>
+                    <h1>统计分析</h1>
+                    <p>概览平台翻译次数、字符量、热门语言对与引擎使用分布。</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
                     <select class="form-select form-select-sm" style="width: auto;">
                         <option>今日</option>
                         <option selected>本周</option>
