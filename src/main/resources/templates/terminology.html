@@ -59,7 +59,7 @@
                     <h1>术语库管理</h1>
                     <p>按账号隔离的专业术语词典，翻译与译后润色时自动检索并注入模型上下文。</p>
                 </div>
-                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTerminologyModal">
+                <button class="btn btn-primary" id="addTerminologyBtn" data-bs-toggle="modal" data-bs-target="#addTerminologyModal">
                     <i class="fas fa-plus me-1"></i>添加术语
                 </button>
             </div>
@@ -68,29 +68,30 @@
             <div class="search-box">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">源术语</label>
-                        <input type="text" class="form-control" placeholder="搜索源术语">
+                        <label class="form-label" for="termSearchSource">源术语</label>
+                        <input type="text" class="form-control" id="termSearchSource" placeholder="搜索源术语">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">目标术语</label>
-                        <input type="text" class="form-control" placeholder="搜索目标术语">
+                        <label class="form-label" for="termSearchTarget">目标术语</label>
+                        <input type="text" class="form-control" id="termSearchTarget" placeholder="搜索目标术语">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">语言对</label>
-                        <select class="form-select">
+                        <label class="form-label" for="termSearchLang">语言对</label>
+                        <select class="form-select" id="termSearchLang">
                             <option value="">全部语言对</option>
                             <option value="en-zh">英语 → 中文</option>
                             <option value="zh-en">中文 → 英语</option>
+                            <option value="en-ja">英语 → 日语</option>
                             <option value="ja-zh">日语 → 中文</option>
                             <option value="zh-ja">中文 → 日语</option>
                         </select>
                     </div>
                     <div class="col-md-12">
                         <div class="d-flex justify-content-end">
-                            <button class="btn btn-primary me-2">
+                            <button type="button" class="btn btn-primary me-2" id="termSearchBtn">
                                 <i class="fas fa-search me-1"></i>搜索
                             </button>
-                            <button class="btn btn-outline-secondary">
+                            <button type="button" class="btn btn-outline-secondary" id="termResetBtn">
                                 <i class="fas fa-undo me-1"></i>重置
                             </button>
                         </div>
@@ -115,49 +116,7 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td>Hello World</td>
-                                    <td>你好世界</td>
-                                    <td>英语 → 中文</td>
-                                    <td>计算机</td>
-                                    <td>2024-01-15</td>
-                                    <td class="action-buttons">
-                                        <button class="btn btn-sm btn-outline-primary me-1">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-danger">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Good morning</td>
-                                    <td>早上好</td>
-                                    <td>英语 → 中文</td>
-                                    <td>日常用语</td>
-                                    <td>2024-01-14</td>
-                                    <td class="action-buttons">
-                                        <button class="btn btn-sm btn-outline-primary me-1">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-danger">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Thank you</td>
-                                    <td>谢谢</td>
-                                    <td>英语 → 中文</td>
-                                    <td>日常用语</td>
-                                    <td>2024-01-13</td>
-                                    <td class="action-buttons">
-                                        <button class="btn btn-sm btn-outline-primary me-1">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-danger">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </td>
+                                    <td colspan="6" class="text-center text-muted">加载中…</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -167,23 +126,7 @@
 
             <!-- 分页 -->
             <nav class="d-flex justify-content-end mt-4">
-                <ul class="pagination">
-                    <li class="page-item disabled">
-                        <a class="page-link" href="#" tabindex="-1">上一页</a>
-                    </li>
-                    <li class="page-item active">
-                        <a class="page-link" href="#">1</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">2</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">3</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">下一页</a>
-                    </li>
-                </ul>
+                <ul class="pagination"></ul>
             </nav>
 
             <!-- 导入导出 -->
@@ -194,10 +137,11 @@
                         <div class="import-export-tile">
                             <h6 class="mb-3">导入术语</h6>
                             <div class="mb-3">
-                                <label class="form-label">选择文件</label>
-                                <input class="form-control" type="file" accept=".csv,.xlsx">
+                                <label class="form-label" for="termImportFile">选择文件（CSV / JSON）</label>
+                                <input class="form-control" type="file" id="termImportFile" accept=".csv,.json">
+                                <small class="text-muted d-block mt-1">CSV 表头：源术语,目标术语,源语言,目标语言,领域（语言可用 en/zh/ja/ko 或中文名）</small>
                             </div>
-                            <button class="btn btn-success btn-sm">
+                            <button type="button" class="btn btn-success btn-sm" id="termImportBtn">
                                 <i class="fas fa-upload me-1"></i>导入
                             </button>
                         </div>
@@ -206,14 +150,13 @@
                         <div class="import-export-tile">
                             <h6 class="mb-3">导出术语</h6>
                             <div class="mb-3">
-                                <label class="form-label">导出格式</label>
-                                <select class="form-select">
-                                    <option>Excel (.xlsx)</option>
-                                    <option>CSV (.csv)</option>
-                                    <option>JSON (.json)</option>
+                                <label class="form-label" for="termExportFormat">导出格式</label>
+                                <select class="form-select" id="termExportFormat">
+                                    <option value="csv">CSV (.csv)</option>
+                                    <option value="json">JSON (.json)</option>
                                 </select>
                             </div>
-                            <button class="btn btn-info btn-sm">
+                            <button type="button" class="btn btn-info btn-sm" id="termExportBtn">
                                 <i class="fas fa-download me-1"></i>导出
                             </button>
                         </div>
@@ -222,53 +165,54 @@
             </div>
         </div>
 
-        <!-- 添加术语模态框 -->
-        <div class="modal fade" id="addTerminologyModal" tabindex="-1">
+        <!-- 添加 / 编辑术语模态框 -->
+        <div class="modal fade" id="addTerminologyModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">添加术语</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <h5 class="modal-title" id="terminologyModalTitle">添加术语</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
                     </div>
                     <div class="modal-body">
-                        <form>
+                        <form id="terminologyForm" novalidate>
                             <div class="mb-3">
-                                <label class="form-label">源术语</label>
-                                <input type="text" class="form-control" placeholder="输入源术语">
+                                <label class="form-label" for="termSourceInput">源术语 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="termSourceInput" placeholder="输入源术语" maxlength="200">
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">目标术语</label>
-                                <input type="text" class="form-control" placeholder="输入目标术语">
+                                <label class="form-label" for="termTargetInput">目标术语 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="termTargetInput" placeholder="输入目标术语" maxlength="200">
                             </div>
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label">源语言</label>
-                                    <select class="form-select">
-                                        <option>英语</option>
-                                        <option>中文</option>
-                                        <option>日语</option>
-                                        <option>韩语</option>
+                                    <label class="form-label" for="termSourceLang">源语言</label>
+                                    <select class="form-select" id="termSourceLang">
+                                        <option value="en" selected>英语</option>
+                                        <option value="zh">中文</option>
+                                        <option value="ja">日语</option>
+                                        <option value="ko">韩语</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label">目标语言</label>
-                                    <select class="form-select">
-                                        <option>中文</option>
-                                        <option>英语</option>
-                                        <option>日语</option>
-                                        <option>韩语</option>
+                                    <label class="form-label" for="termTargetLang">目标语言</label>
+                                    <select class="form-select" id="termTargetLang">
+                                        <option value="zh" selected>中文</option>
+                                        <option value="en">英语</option>
+                                        <option value="ja">日语</option>
+                                        <option value="ko">韩语</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label">领域</label>
-                                <input type="text" class="form-control" placeholder="输入领域（如：计算机、医学等）">
+                            <div class="mb-3 mt-3">
+                                <label class="form-label" for="termDomainInput">领域</label>
+                                <input type="text" class="form-control" id="termDomainInput" placeholder="输入领域（如：计算机、医学等）" maxlength="100">
                             </div>
+                            <p class="text-muted mb-0 d-none" id="termEditHint" style="font-size:.8rem;">编辑模式仅支持修改源术语、目标术语与领域，语言对不可变更。</p>
                         </form>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                        <button type="button" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-primary" id="saveTerminologyBtn">保存</button>
                     </div>
                 </div>
             </div>
@@ -385,13 +329,32 @@
                 let pageSize = 10;
                 let totalPages = 0;
                 let totalElements = 0;
+                let currentTerms = [];
+                let editingId = null;
+                const LANG_NAME = { en: '英语', zh: '中文', ja: '日语', ko: '韩语' };
+                const LANG_CODE = { '英语': 'en', '中文': 'zh', '日语': 'ja', '韩语': 'ko' };
+                function langName(code) {
+                    const k = String(code || '').toLowerCase();
+                    return LANG_NAME[k] || code || '';
+                }
+                function langCode(raw) {
+                    const s = String(raw || '').trim();
+                    return LANG_CODE[s] || (LANG_NAME[s.toLowerCase()] ? s.toLowerCase() : '');
+                }
 
                 // 加载术语列表
                 async function loadTerminologyList() {
-                    const keyword = $('.search-box input[placeholder="搜索源术语"]').val() || 
-                                   $('.search-box input[placeholder="搜索目标术语"]').val() || '';
-                    const langPair = $('.search-box select').val() || '';
+                    const keyword = ($('#termSearchSource').val() || $('#termSearchTarget').val() || '').trim();
+                    const langPair = $('#termSearchLang').val() || '';
                     const [sourceLanguage, targetLanguage] = langPair ? langPair.split('-') : ['', ''];
+                    if (!getAuthToken()) {
+                        currentTerms = [];
+                        totalPages = 0;
+                        totalElements = 0;
+                        $('.terminology-table tbody').html('<tr><td colspan="6" class="text-center text-muted">请先登录后查看术语库</td></tr>');
+                        updatePagination();
+                        return;
+                    }
 
                     try {
                         const response = await TerminologyAPI.list({
@@ -409,6 +372,7 @@
                             : (Array.isArray(pageObj.data) ? pageObj.data : (Array.isArray(pageObj.content) ? pageObj.content : []));
                         totalPages = pageObj.totalPages || 0;
                         totalElements = pageObj.totalElements || 0;
+                        currentTerms = data;
 
                         const tbody = $('.terminology-table tbody');
                         if (data.length === 0) {
@@ -418,14 +382,14 @@
                                 <tr>
                                     <td>${escapeHtml(item.sourceTerm || '')}</td>
                                     <td>${escapeHtml(item.targetTerm || '')}</td>
-                                    <td>${escapeHtml((item.sourceLanguage || '') + ' → ' + (item.targetLanguage || ''))}</td>
+                                    <td>${escapeHtml(langName(item.sourceLanguage) + ' → ' + langName(item.targetLanguage))}</td>
                                     <td>${escapeHtml(item.domain || '')}</td>
                                     <td>${formatDate(item.createdAt)}</td>
                                     <td class="action-buttons">
-                                        <button class="btn btn-sm btn-outline-primary me-1" onclick="editTerminology(${item.id})">
+                                        <button class="btn btn-sm btn-outline-primary me-1" onclick="editTerminology(${item.id})" title="编辑术语" aria-label="编辑术语">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteTerminology(${item.id})">
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteTerminology(${item.id})" title="删除术语" aria-label="删除术语">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>
@@ -445,6 +409,7 @@
                 function updatePagination() {
                     const pagination = $('.pagination');
                     pagination.empty();
+                    if (!totalPages) return;
 
                     // 上一页
                     pagination.append(`
@@ -477,10 +442,27 @@
                     loadTerminologyList();
                 };
 
-                // 编辑术语
+                // 编辑术语：打开同一个模态框并预填当前术语（后端 PUT 仅支持修改术语文本、领域与定义）
+                function fillTermLangSelect($sel, raw) {
+                    const code = langCode(raw);
+                    if (code && $sel.find('option[value="' + code + '"]').length) $sel.val(code);
+                }
                 window.editTerminology = function(id) {
-                    // TODO: 实现编辑功能
-                    Utils.showToast('编辑功能待实现', 'info');
+                    const item = currentTerms.find(x => String(x.id) === String(id));
+                    if (!item) {
+                        Utils.showToast('未找到该术语，请刷新后重试', 'warning');
+                        return;
+                    }
+                    editingId = item.id;
+                    $('#terminologyModalTitle').text('编辑术语');
+                    $('#termSourceInput').val(item.sourceTerm || '');
+                    $('#termTargetInput').val(item.targetTerm || '');
+                    $('#termDomainInput').val(item.domain || '');
+                    fillTermLangSelect($('#termSourceLang'), item.sourceLanguage);
+                    fillTermLangSelect($('#termTargetLang'), item.targetLanguage);
+                    $('#termSourceLang, #termTargetLang').prop('disabled', true);
+                    $('#termEditHint').removeClass('d-none');
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('addTerminologyModal')).show();
                 };
 
                 // 删除术语
@@ -519,54 +501,248 @@
                     }
                 }
 
-                // 搜索按钮事件
-                $('.search-box button:contains("搜索")').on('click', function() {
+                // 搜索 / 重置
+                $('#termSearchBtn').on('click', function() {
+                    currentPage = 0;
+                    loadTerminologyList();
+                });
+                $('#termSearchSource, #termSearchTarget').on('keydown', function(e) {
+                    if (e.key === 'Enter') { e.preventDefault(); currentPage = 0; loadTerminologyList(); }
+                });
+                $('#termResetBtn').on('click', function() {
+                    $('#termSearchSource').val('');
+                    $('#termSearchTarget').val('');
+                    $('#termSearchLang').val('');
                     currentPage = 0;
                     loadTerminologyList();
                 });
 
-                // 重置按钮事件
-                $('.search-box button:contains("重置")').on('click', function() {
-                    $('.search-box input').val('');
-                    $('.search-box select').val('');
-                    currentPage = 0;
-                    loadTerminologyList();
+                // 打开“添加术语”前重置为新增模式
+                $('#addTerminologyBtn').on('click', function() {
+                    editingId = null;
+                    $('#terminologyModalTitle').text('添加术语');
+                    $('#terminologyForm')[0].reset();
+                    $('#termSourceLang').val('en');
+                    $('#termTargetLang').val('zh');
+                    $('#termSourceLang, #termTargetLang').prop('disabled', false);
+                    $('#termEditHint').addClass('d-none');
                 });
 
                 // 模态框事件
                 $('#addTerminologyModal').on('shown.bs.modal', function () {
-                    $(this).find('input:first').focus();
+                    $('#termSourceInput').trigger('focus');
                 });
 
-                // 保存术语
-                $('#addTerminologyModal .btn-primary').on('click', async function() {
-                    const form = $('#addTerminologyModal form');
-                    const sourceTerm = form.find('input[placeholder="输入源术语"]').val();
-                    const targetTerm = form.find('input[placeholder="输入目标术语"]').val();
-                    const sourceLang = form.find('select').eq(0).val();
-                    const targetLang = form.find('select').eq(1).val();
-                    const domain = form.find('input[placeholder*="领域"]').val();
+                // 保存术语（新增或编辑）
+                $('#saveTerminologyBtn').on('click', async function() {
+                    const sourceTerm = ($('#termSourceInput').val() || '').trim();
+                    const targetTerm = ($('#termTargetInput').val() || '').trim();
+                    const sourceLang = $('#termSourceLang').val();
+                    const targetLang = $('#termTargetLang').val();
+                    const domain = ($('#termDomainInput').val() || '').trim();
+                    const isEdit = editingId != null;
 
                     if (!sourceTerm || !targetTerm) {
                         Utils.showToast('请填写源术语和目标术语', 'warning');
                         return;
                     }
+                    if (!isEdit && sourceLang === targetLang) {
+                        Utils.showToast('源语言与目标语言不能相同', 'warning');
+                        return;
+                    }
 
+                    const $btn = $(this);
+                    $btn.prop('disabled', true);
                     try {
-                        await TerminologyAPI.create({
-                            sourceTerm: sourceTerm,
-                            targetTerm: targetTerm,
-                            sourceLanguage: sourceLang,
-                            targetLanguage: targetLang,
-                            domain: domain || undefined
-                        });
-                        Utils.showToast('添加成功', 'success');
-                        bootstrap.Modal.getInstance($('#addTerminologyModal')).hide();
-                        form[0].reset();
+                        if (isEdit) {
+                            const cur = currentTerms.find(x => String(x.id) === String(editingId)) || {};
+                            await TerminologyAPI.update(editingId, {
+                                sourceTerm: sourceTerm,
+                                targetTerm: targetTerm,
+                                domain: domain,
+                                category: cur.category || 'GENERAL',
+                                definition: cur.definition || ''
+                            });
+                            Utils.showToast('更新成功', 'success');
+                        } else {
+                            await TerminologyAPI.create({
+                                sourceTerm: sourceTerm,
+                                targetTerm: targetTerm,
+                                sourceLanguage: sourceLang,
+                                targetLanguage: targetLang,
+                                domain: domain || undefined
+                            });
+                            Utils.showToast('添加成功', 'success');
+                        }
+                        const modalEl = document.getElementById('addTerminologyModal');
+                        const inst = bootstrap.Modal.getInstance(modalEl);
+                        if (inst) inst.hide();
+                        $('#terminologyForm')[0].reset();
+                        editingId = null;
+                        $('#termSourceLang, #termTargetLang').prop('disabled', false);
+                        $('#termEditHint').addClass('d-none');
                         loadTerminologyList();
                     } catch (error) {
-                        console.error('添加失败:', error);
-                        Utils.showToast('添加失败: ' + (error.message || '服务器错误'), 'danger');
+                        console.error('保存术语失败:', error);
+                        Utils.showToast((isEdit ? '更新失败: ' : '添加失败: ') + (error.message || '服务器错误'), 'danger');
+                    } finally {
+                        $btn.prop('disabled', false);
+                    }
+                });
+
+                // ---------- 导入 / 导出（当前登录用户的术语库） ----------
+                function downloadTextFile(filename, content, mime) {
+                    const blob = new Blob([content], { type: mime || 'application/octet-stream' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function() { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+                }
+                function csvCell(v) {
+                    const s = String(v == null ? '' : v);
+                    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+                }
+                function parseCsv(text) {
+                    const rows = [];
+                    let row = [], cell = '', quoted = false;
+                    text = String(text || '').replace(/^\ufeff/, '');
+                    for (let i = 0; i < text.length; i++) {
+                        const c = text[i];
+                        if (quoted) {
+                            if (c === '"') {
+                                if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+                            } else cell += c;
+                        } else if (c === '"') quoted = true;
+                        else if (c === ',') { row.push(cell); cell = ''; }
+                        else if (c === '\n' || c === '\r') {
+                            if (c === '\r' && text[i + 1] === '\n') i++;
+                            row.push(cell); cell = '';
+                            if (row.some(x => x.trim() !== '')) rows.push(row);
+                            row = [];
+                        } else cell += c;
+                    }
+                    if (cell !== '' || row.length) {
+                        row.push(cell);
+                        if (row.some(x => x.trim() !== '')) rows.push(row);
+                    }
+                    return rows;
+                }
+
+                $('#termExportBtn').on('click', async function() {
+                    const fmt = $('#termExportFormat').val();
+                    const $btn = $(this);
+                    $btn.prop('disabled', true);
+                    try {
+                        const resp = await TerminologyAPI.list({ page: 0, size: 1000 });
+                        const pageObj = (resp && resp.data) ? resp.data : {};
+                        const list = Array.isArray(pageObj) ? pageObj
+                            : (Array.isArray(pageObj.data) ? pageObj.data
+                            : (Array.isArray(pageObj.content) ? pageObj.content : []));
+                        if (!list.length) {
+                            Utils.showToast('当前账号暂无可导出的术语', 'warning');
+                            return;
+                        }
+                        const d = new Date();
+                        const pad = n => String(n).padStart(2, '0');
+                        const stamp = '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+                        if (fmt === 'json') {
+                            downloadTextFile('terminology-' + stamp + '.json', JSON.stringify(list, null, 2), 'application/json;charset=utf-8');
+                        } else {
+                            const rows = [];
+                            rows.push(['源术语', '目标术语', '源语言', '目标语言', '领域', '创建时间']);
+                            list.forEach(function(it) {
+                                rows.push([it.sourceTerm || '', it.targetTerm || '', it.sourceLanguage || '', it.targetLanguage || '', it.domain || '', it.createdAt || '']);
+                            });
+                            downloadTextFile('terminology-' + stamp + '.csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+                        }
+                        Utils.showToast('已导出 ' + list.length + ' 条术语', 'success');
+                    } catch (error) {
+                        console.error('导出失败:', error);
+                        Utils.showToast('导出失败: ' + (error.message || '服务器错误'), 'danger');
+                    } finally {
+                        $btn.prop('disabled', false);
+                    }
+                });
+
+                $('#termImportBtn').on('click', async function() {
+                    const fileInput = document.getElementById('termImportFile');
+                    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+                    if (!file) {
+                        Utils.showToast('请先选择要导入的 CSV 或 JSON 文件', 'warning');
+                        return;
+                    }
+                    const $btn = $(this);
+                    $btn.prop('disabled', true);
+                    try {
+                        const text = await file.text();
+                        const trimmed = text.trim();
+                        let items = [];
+                        if (/\.json$/i.test(file.name) || trimmed.startsWith('[') || trimmed.startsWith('{')) {
+                            let parsed = JSON.parse(text);
+                            if (parsed && !Array.isArray(parsed) && parsed.data) parsed = parsed.data;
+                            if (parsed && !Array.isArray(parsed) && parsed.data) parsed = parsed.data;
+                            items = Array.isArray(parsed) ? parsed : [];
+                        } else {
+                            const rows = parseCsv(text);
+                            if (rows.length < 2) throw new Error('CSV 至少需要表头和一行数据');
+                            const head = rows[0].map(h => String(h || '').trim());
+                            const col = function(names, def) {
+                                for (const n of names) {
+                                    const i = head.findIndex(h => h === n);
+                                    if (i >= 0) return i;
+                                }
+                                return def;
+                            };
+                            const iS = col(['源术语', 'sourceTerm', 'source_term'], 0);
+                            const iT = col(['目标术语', 'targetTerm', 'target_term'], 1);
+                            const iSL = col(['源语言', 'sourceLanguage', 'source_language'], 2);
+                            const iTL = col(['目标语言', 'targetLanguage', 'target_language'], 3);
+                            const iD = col(['领域', 'domain'], 4);
+                            items = rows.slice(1).map(function(r) {
+                                return {
+                                    sourceTerm: (r[iS] || '').trim(),
+                                    targetTerm: (r[iT] || '').trim(),
+                                    sourceLanguage: r[iSL],
+                                    targetLanguage: r[iTL],
+                                    domain: (iD >= 0 ? (r[iD] || '') : '').trim()
+                                };
+                            });
+                        }
+                        items = items.map(function(it) {
+                            return {
+                                sourceTerm: String(it.sourceTerm || it.source_term || '').trim(),
+                                targetTerm: String(it.targetTerm || it.target_term || '').trim(),
+                                sourceLanguage: langCode(it.sourceLanguage || it.source_language) || String(it.sourceLanguage || 'en').trim() || 'en',
+                                targetLanguage: langCode(it.targetLanguage || it.target_language) || String(it.targetLanguage || 'zh').trim() || 'zh',
+                                domain: String(it.domain || '').trim()
+                            };
+                        }).filter(function(it) { return it.sourceTerm && it.targetTerm; });
+                        if (!items.length) throw new Error('未识别到有效术语（需要 sourceTerm 与 targetTerm 字段）');
+
+                        let ok = 0, fail = 0;
+                        for (const it of items) {
+                            try {
+                                await TerminologyAPI.create(it);
+                                ok++;
+                            } catch (e) {
+                                fail++;
+                            }
+                        }
+                        Utils.showToast('导入完成：成功 ' + ok + ' 条' + (fail ? '，失败 ' + fail + ' 条' : ''), fail ? 'warning' : 'success');
+                        if (ok) {
+                            fileInput.value = '';
+                            currentPage = 0;
+                            loadTerminologyList();
+                        }
+                    } catch (error) {
+                        console.error('导入失败:', error);
+                        Utils.showToast('导入失败: ' + (error.message || '文件格式错误'), 'danger');
+                    } finally {
+                        $btn.prop('disabled', false);
                     }
                 });
 

@@ -219,40 +219,10 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="message message-user">
-                    <div class="flex-grow-1">
-                        <div class="message-sender">您</div>
-                        <div class="message-content">
-                            Hello, how are you today?
-                        </div>
-                    </div>
-                </div>
-
-                <div class="message message-ai">
-                    <div class="flex-grow-1">
-                        <div class="message-sender">AI翻译助手</div>
-                        <div class="message-content">
-                            你好！我很好，谢谢。你今天怎么样？
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <!-- 输入区域 -->
             <div class="chat-input">
-                <div class="translation-preview">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <small class="text-muted">翻译预览</small>
-                        <button class="btn btn-sm btn-outline-primary">
-                            <i class="fas fa-paper-plane me-1"></i>发送翻译
-                        </button>
-                    </div>
-                    <div class="bg-white p-2 rounded">
-                        你好！我很好，谢谢。你今天怎么样？
-                    </div>
-                </div>
-
                     <div class="d-flex align-items-center gap-2">
                         <input type="text" class="form-control" id="chatInput" placeholder="输入消息并按 Enter 发送…">
                         <button class="btn btn-primary" id="sendButton" type="button" title="发送">
@@ -307,21 +277,35 @@
 
                 let currentSessionId = null;
                 const defaultUser = { id: 'guest', name: '游客' };
+                const chatHasToken = !!(getAuthToken() && getAuthToken().trim());
 
-                // 初始化会话
-                API.createSession({
-                    sessionName: '临时会话',
-                    sourceLanguage: $('#chatSourceLanguage').val(),
-                    targetLanguage: $('#chatTargetLanguage').val(),
-                    createdBy: defaultUser.id,
-                    description: '实时翻译对话'
-                }).done(function(resp) {
-                    const payload = (resp && resp.data) ? resp.data : resp;
-                    currentSessionId = payload && payload.sessionId ? payload.sessionId : null;
-                    if (!currentSessionId) {
-                        Utils.showToast('会话初始化失败：无法获取sessionId', 'danger');
-                    }
-                }).fail(Utils.handleAjaxError);
+                // 未登录：不发必然 401 的请求，提示先登录并禁用输入
+                if (!chatHasToken) {
+                    $('.chat-messages').append(`
+                        <div class="message message-ai">
+                            <div class="flex-grow-1">
+                                <div class="message-sender">系统</div>
+                                <div class="message-content">请先登录后使用实时聊天翻译（点击右上角「登录」）。</div>
+                            </div>
+                        </div>`);
+                    $('#chatInput').prop('disabled', true).attr('placeholder', '请先登录后使用聊天翻译');
+                    $('#sendButton').prop('disabled', true);
+                } else {
+                    // 初始化会话
+                    API.createSession({
+                        sessionName: '临时会话',
+                        sourceLanguage: $('#chatSourceLanguage').val(),
+                        targetLanguage: $('#chatTargetLanguage').val(),
+                        createdBy: defaultUser.id,
+                        description: '实时翻译对话'
+                    }).done(function(resp) {
+                        const payload = (resp && resp.data) ? resp.data : resp;
+                        currentSessionId = payload && payload.sessionId ? payload.sessionId : null;
+                        if (!currentSessionId) {
+                            Utils.showToast('会话初始化失败：无法获取sessionId', 'danger');
+                        }
+                    }).fail(Utils.handleAjaxError);
+                }
 
                 // 语言交换
                 $('#swapLanguages').on('click', function() {
@@ -370,9 +354,20 @@
                 function sendMessage() {
                     const input = $('#chatInput');
                     const message = input.val().trim();
-                    if (!message) return;
+                    if (!message) {
+                        Utils.showToast('请输入要翻译的内容', 'warning');
+                        return;
+                    }
+                    if (!chatHasToken) {
+                        Utils.showToast('请先登录后再使用聊天翻译', 'warning');
+                        try {
+                            const loginEl = document.getElementById('loginModal');
+                            if (loginEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                        } catch (e) { /* ignore */ }
+                        return;
+                    }
                     if (!currentSessionId) {
-                        Utils.showToast('会话未初始化，稍后重试', 'warning');
+                        Utils.showToast('会话未初始化，请刷新页面后重试', 'warning');
                         return;
                     }
 

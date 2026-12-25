@@ -30,13 +30,14 @@
 | 文本翻译 | 单条 / 批量翻译，支持语言自动检测、术语约束、RAG 上下文增强与点数扣减（翻译结果缓存接口当前为占位实现） |
 | 文档翻译 | 支持 `pdf` / `doc` / `docx` / `xls` / `xlsx` / `ppt` / `pptx` / `txt` 共 8 种格式，异步任务 + 进度查询，尽量保留原文档结构与样式 |
 | 对话翻译 | 会话与消息管理、消息同步翻译，支持 SSE 流式推送（`start` / `delta` / `done` / `error`）与 LLM 自动客服回复 |
-| 术语库 | 术语条目增删改查、分页/关键字/语言对/分类/领域筛选、统计信息；术语同时参与 RAG 与译后润色 |
+| 术语库 | 术语条目增删改查（含编辑）、分页/关键字/语言对筛选、CSV/JSON 导入导出（按当前账号隔离）；术语同时参与 RAG 与译后润色；页面 `/terminology` |
 | 译后润色 | 基于 OpenAI 兼容大模型（默认 DashScope）对机翻结果进行后编辑（Post-Editing），结合术语库与风格指令，输出术语命中统计 |
 | 质量评估 | 从准确性、流畅性、一致性、完整性四个维度打分并给出改进建议（LLM 评估 + 启发式降级） |
 | 检索增强（RAG） | 从术语库与历史翻译记录中检索上下文，按需使用 Embedding 做相似度排序，并将术语约束注入 Prompt |
 | 用户与鉴权 | 手机号注册/登录（密码或验证码），JWT + Redis 会话，拦截器统一鉴权，`UserContext` 传递当前用户 |
 | 点数与会员 | 文本翻译按次扣点、文档翻译按任务扣点，点数不足时使用会员配额；支持包月/包季/包年会员 |
 | 订单与支付 | 会员订单创建与查询、扫码预下单、支付确认；支持支付宝、微信支付、银联（占位）及 Mock 收银台降级 |
+| 账户与偏好 | 个人资料（真实昵称/邮箱/手机号/角色/会员状态与使用统计，可编辑昵称与邮箱、校验当前密码后修改密码）；系统设置（默认语言对与引擎保存在浏览器本地，自动应用到在线翻译/批量翻译/文档翻译/首页初始选项）；统计分析（真实个人累计数据、语言对与引擎分布、CSV 导出） |
 | 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；Actuator 健康检查与 Prometheus 指标（`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus`）；Agent 任务/步骤表可追踪执行过程 |
 | 界面设计 | **Apple 风格设计系统（支持浅色 / 深色主题）**：`#f5f5f7` 浅灰页面 + 纯白大圆角卡片 + 苹果蓝 `#0071e3`；无衬线大字重标题、毛玻璃吸顶导航（右上角月亮/太阳一键切换深浅主题，`localStorage.appleTheme` 持久化）、药丸按钮、分段控件 Tab、浅色/深色两套完整配色；首页含 macOS 风格「AI 智能体」产品窗口；全站统一样式见 `src/main/resources/static/css/proof-desk.css` |
 | 容器化部署 | 多阶段 `Dockerfile`（Maven + JDK 21 构建 → JRE 21 非 root 运行）与 `docker-compose.yml`（app + MySQL + Redis + RustFS（S3 兼容对象存储）一键启动，含健康检查与初始化 SQL 挂载）；已在华为云 ECS 实测部署（4 容器 healthy、公网 `/agent` 真实大模型 7 步、文档翻译端到端） |
@@ -254,17 +255,19 @@ mvn test
 | `/translate` | 文本翻译 | 单条翻译、语言检测、润色、质量评估入口 |
 | `/translate/batch` | 批量翻译 | 多段文本批量翻译 |
 | `/document` | 文档翻译 | 上传文档、开始翻译、进度轮询、下载译文 |
-| `/terminology` | 术语库 | 术语管理与统计 |
-| `/chat` | 对话翻译 | 会话列表、实时消息、流式翻译与自动回复 |
+| `/terminology` | 术语库 | 术语增删改查、搜索/重置、CSV/JSON 导入导出（真实接口） |
+| `/chat` | 对话翻译 | 实时聊天翻译（SSE 流式返回）；未登录时展示登录提示并禁用输入 |
 | `/agent` | AI 智能体 | 自然语言任务、Agent 步骤时间线、历史任务与工具清单（新增） |
-| `/history` | 翻译历史 | 历史记录查看 |
-| `/quality` | 质量评估 | 译文质量打分与改进建议 |
-| `/statistics` | 统计分析 | 使用数据可视化 |
-| `/settings` / `/profile` | 设置 / 个人中心 | 偏好设置与账号信息 |
+| `/history` | 翻译历史 | 真实翻译历史（筛选 / 详情 / 重新翻译 / 删除 / 清空，按账号隔离） |
+| `/quality` | 质量评估 | 重定向到首页真实质量评估标签页（`/#quality-assessment`） |
+| `/statistics` | 统计分析 | 当前账号真实统计（翻译次数、文档数、字符数、术语数、质量均分、点数、语言对与引擎分布）与 CSV 导出 |
+| `/settings` / `/profile` | 系统设置 / 个人资料 | 默认语言对与引擎偏好（localStorage，应用到翻译页）；真实资料展示与编辑、修改密码 |
 | `/membership` / `/membership/pay` / `/membership/success` | 会员与支付 | 套餐、扫码收银台、支付结果 |
 | `/orders` / `/orders/{orderNo}` | 订单 | 订单列表与详情 |
-| `/moments` | 动态 | 社区动态 |
+| `/moments` | 朋友圈 | 功能未开放说明页（不调用后端、不展示虚构动态） |
 | `/login` | 登录 / 注册 | 默认手机号 + 密码（无需验证码）；可选验证码方式 |
+| `/help`、`/about`、`/contact` | 帮助 / 关于 / 联系 | 快速上手、点数规则、功能入口、项目介绍与 GitHub 联系方式 |
+| `/api-docs`、`/api-keys`、`/feedback` | 开发与反馈 | API 摘要、会话令牌鉴权说明（未开放独立 API Key）、GitHub Issues 反馈模板 |
 | `/mock/alipay/precreate`、`/mock/wechat/unifiedorder` | Mock 收银台 | 未配置真实支付参数时的本地降级页 |
 
 ---
@@ -314,7 +317,10 @@ mvn test
 | 术语库 | `GET` / `POST` / `PUT` / `DELETE` | `/api/terminology`、`/api/terminology/{id}`、`/api/terminology/stats` | 术语 CRUD 与统计 |
 | 质量评估 | `POST` | `/api/quality/assess` | 译文质量四维评估 |
 | 点数 | `GET` | `/api/points/balance` | 当前用户点数余额 |
-| 会员 | `GET` / `POST` | `/api/membership/plans`、`/api/membership/subscribe` | 会员套餐 / 直接开通 |
+| 用户 | `GET` / `PUT` | `/api/user/profile` | 获取 / 更新当前用户真实资料（昵称、邮箱、手机号、角色、会员状态、注册与最后登录时间） |
+| 用户 | `PUT` | `/api/user/password` | 修改密码（校验当前密码，新密码 6~64 位） |
+| 统计 | `GET` | `/api/statistics/overview` | 当前用户真实统计：翻译次数、文档数、字符数、术语数、质量均分、点数、语言对与引擎分布 |
+| 会员 | `GET` / `POST` | `/api/membership/plans`、`/api/membership/subscribe` | 会员套餐（公开定价）/ 直接开通 |
 | 订单 | `POST` / `GET` | `/api/membership/order`、`/api/membership/order/{orderNo}`、`/api/membership/orders` | 创建订单 / 订单详情 / 我的订单 |
 | 支付 | `POST` | `/api/payment/prepay`、`/api/payment/pay`、`/api/payment/confirm` | 扫码预下单 / 直接支付（模拟）/ 确认支付（模拟） |
 
@@ -402,7 +408,7 @@ translation-ai-agent/
 - 银联渠道为占位实现（返回 `unionpay://qr?...` 自定义 scheme），完整接入需对接银联预下单接口。
 - 支付确认接口 `/api/payment/confirm` 目前为模拟回调，不校验第三方签名；生产环境需接入支付宝 / 微信官方异步通知验签。
 - `/translate`、`/translate/batch`、`/document` 及首页文档上传的翻译引擎下拉已统一为 `QWEN`（大模型翻译）与 `ALIBABA_CLOUD`（阿里云机器翻译，需配置 `ALIYUN_ACCESS_KEY_ID/SECRET`）；未配置阿里云 AK/SK 时选 `ALIBABA_CLOUD` 会明确提示翻译失败且不扣点。
-- `api-keys`、`help`、`api-docs`、`feedback`、`about`、`contact` 页面路由对应的模板尚未提供。
+- `api-keys`、`help`、`api-docs`、`feedback`、`about`、`contact` 页面已提供（Apple 风格静态说明页，复用统一布局）；`/moments` 为「暂未开放」说明页；`/quality` 重定向到首页真实质量评估标签页；当前未开放独立 API Key 管理，接口采用登录会话令牌。
 - `spring.jpa.show-sql` 与 SQL 参数日志默认开启，生产部署前请按 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) 收敛。
 - 翻译结果缓存方法 `getTranslationCache` / `setTranslationCache` 当前为空实现；`detectLanguage` 与 `getSupportedLanguages` 使用 Spring Cache 注解缓存。
 - **AI Agent 相关限制**：未配置 `DASHSCOPE_API_KEY` 时仅能走规则降级路径（支持翻译+质量评估、润色、语言检测、术语检索、点数查询；`add_terminology` 等复杂参数抽取依赖大模型路径）；规则路径翻译在无任何引擎密钥时使用 `MOCK` 演示引擎；质量评估兜底为本地启发式评分；`/actuator/**` 默认未纳入登录鉴权，生产需通过安全组/Nginx 限制访问（详见 `docs/DEPLOYMENT.md` 与 `deliverables/04-软件体系结构分析与评估.md`）。
@@ -411,6 +417,7 @@ translation-ai-agent/
 - **文档翻译导出修复**：原先首页“文档翻译”结果里的“下载/下载原件”打开的是 `http://minio:9000/...` 预签名链接（容器内网地址，浏览器不可达）。现改为统一由后端流式代理下载：新增 `GET /api/document/download-original/{id}`（下载原件），`GET /api/document/download/{id}` 使用 ASCII 回退名 + UTF-8 `filename*`（支持中文文件名）；首页与 `/document` 页面的下载改用带 `Authorization` 的 `fetch` + Blob 保存（均支持下载译文与原件）；`/document` 页轮询刷新在任务数据未变化或下拉菜单展开时不再重绘 DOM，避免“下载/删除”菜单被轮询关闭。
 - **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与 **Apple 风格新界面实测截图**（`ui-home.png` 首页浅色、`ui-home-dark.png` 首页深色、`ui-agent-initial.png`、`ui-agent-llm-result.png`、`ui-agent-result.png`、`ui-agent-detect.png`、`ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
 - **翻译历史真实化**：`/history` 页已接入 `GET /api/translation/history`（JPA Specification 按登录用户 + 关键词 + 语言对 + 引擎 + 最近天数筛选），支持查看详情、重新翻译（默认沿用 QWEN / ALIBABA_CLOUD）、删除、清空本人历史；记录归属由服务端强制校验（非本人返回 400），未登录 401。
+- **全站前端巡检与修复（2026-12-25 补充）**：修复 `document`/`moments` 的 `window.showToast` 误判（此前所有文档提示退化为 `alert`）与 `history`/`batch-translate`/首页下载失败提示的同类问题；`/translate` 重复 `loadingOverlay` id；`/document` 图标按钮补充 `aria-label`；未登录访问 `/document`、`/history`、`/terminology`、`/statistics`、`/profile`、`/chat` 不再发出 401 请求；修复 `base.html` 全局表单提交处理器导致 JS 接管表单（历史搜索、个人资料）按钮被永久禁用的问题；首页空输入校验/提示统一为 Apple Toast 并修复「自动检测」参与语言交换后源目标语言相同的问题；术语库实现编辑、CSV/JSON 导入导出并移除静态假数据；个人资料/统计接入真实 `/api/user/profile`、`/api/user/password`、`/api/statistics/overview`；系统设置改为本地偏好并应用到翻译/批量/文档/首页；`/membership/plans` 允许未登录读取用于会员页定价；新增帮助/关于/联系/API 文档/鉴权说明/反馈 6 个页面，404/500 路由清零。
 
 ---
 

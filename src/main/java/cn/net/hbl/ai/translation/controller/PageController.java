@@ -193,20 +193,11 @@ public class PageController {
     }
 
     /**
-     * 质量评估页面
+     * 质量评估页面（统一进入首页的真实质量评估标签页，避免展示静态占位页）
      */
     @GetMapping("/quality")
-    public String quality(Model model) {
-        model.addAttribute("activePage", "quality");
-        model.addAttribute("pageTitle", "质量评估");
-        
-        List<Map<String, String>> breadcrumbs = Arrays.asList(
-            Map.of("name", "首页", "url", "/"),
-            Map.of("name", "质量评估", "url", "/quality")
-        );
-        model.addAttribute("breadcrumbs", breadcrumbs);
-        
-        return "quality";
+    public String quality() {
+        return "redirect:/#quality-assessment";
     }
 
     /**

@@ -629,7 +629,7 @@ def build():
     kpis = [
         ("35", "单元测试通过\n（8 个测试类）", BLUE, SKY),
         ("32", "新增 Agent 测试\n（6/8/3/7/8）", PURPLE, PURPLE_L),
-        ("261", "主源码文件编译通过\n（JDK 17 覆盖验证）", BLUE, SKY),
+        ("263", "主源码文件编译通过\n（JDK 17 覆盖验证）", BLUE, SKY),
         ("25 + 4", "基础表 + 视图\nMySQL 8 初始化通过", GREEN, GREEN_L),
         ("4/4", "ECS 容器 healthy\n真实 LLM 7 步 / 文档翻译", AMBER, AMBER_L),
     ]
@@ -639,7 +639,7 @@ def build():
         "**单元测试**：`mvn -B -Djava.version=17 test` → `Tests run: 35, Failures: 0, Errors: 0`；`DashscopeChatClientTest(6)`、`RuleBasedPlannerTest(8)`、`AgentToolRegistryTest(3)`、`AgentOrchestratorTest(7)`、`AgentServiceImplTest(8)` + 既有 3 个文档翻译器测试",
         "**本地接口/页面冒烟**：无 Key 5 类意图 COMPLETED；未登录 401、越权 400；SSE 7 条事件；Playwright `/agent` 无 JS 报错（`ui-agent-result.png` 等）",
         "**真实大模型（双模型）**：在线翻译等 `DASHSCOPE_MODEL=deepseek-v4.1-flash-1017`（`/translate` 实测真实译文）；Agent `DASHSCOPE_AGENT_MODEL=deepseek-v4.1-flash-1214`（`fallback=false`，翻译+评估 7 步 ≈8~10s；点数查询 4 步；语言检测 `fr`；术语新增/检索；翻译+润色 7 步；`ui-agent-llm-result.png`）",
-        "**界面与历史修复**：Apple 风格设计系统支持浅色/深色主题切换（`localStorage.appleTheme`）；`/translate`、批量、`/document` 引擎与字段修复（`/translate/batch` 真实接口且页面 200）；`ALIBABA_CLOUD` 失败 `usedPoints=0`；伪造 `userId` 仍扣登录用户；`/history` 接入真实历史接口（筛选/详情/重译/删除，401/400 登录与归属隔离）",
+        "**全站前端巡检（2026-12-25）**：Apple 浅/深主题；修复 `document`/`moments`/`history`/`batch`/首页 Toast 误判、`/translate` 重复 id、全局表单处理器与移动端 12px 溢出、未登录 401；`/history` 真实历史；个人资料/统计/设置/术语库（编辑 + CSV/JSON 导入导出）接入真实接口；新增帮助/关于/API 文档等 6 页，全站主路由无 500/404/JS 报错",
         "**华为云 ECS 实测**：`docker compose build app` 成功、4 容器 healthy、Actuator UP/metrics/prometheus 200；公网 `/agent` 真实大模型 7 步（`ui-agent-cloud.png`）；TXT 文档上传→翻译→下载 200（RustFS 读写正常）",
         "**配置与运行**：`docker compose config --services` → `minio mysql redis app`；prod profile 本地运行无 SQL 调试日志",
         "**遗留项（如实列出）**：VMware 内复跑与终端截图；控制台 HW-01/02/05 截图；复杂文档格式与支付/短信端到端；并发压测",

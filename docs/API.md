@@ -748,3 +748,67 @@ data:{"messageId":"123","translatedText":"你好"}
 - `app.agent.timeout-seconds`（默认 60）：单次 LLM 请求超时；超时或 4xx/5xx 触发降级（无观察结果时）或基于已有结果汇总；
 - `app.agent.history-window`（默认 10）、`app.agent.max-tool-result-chars`（默认 4000）；
 - 单工具异常/非法参数 JSON 不会使接口失败：对应步骤 `status=FAILED`，错误 JSON 回填模型继续推理；未登录 401 由拦截器返回 `{"code":401,"message":"..."}`。
+
+---
+
+## 13. 用户资料与密码 `/api/user`（需登录）
+
+> 通过 `AuthTokenInterceptor` 校验登录态（`Authorization: Bearer <token>` 或 Cookie `auth_token`），`UserContext` 提供当前用户 ID。以下接口返回统一 `ApiResponse`。
+
+### 13.1 获取当前用户资料
+
+`GET /api/user/profile`
+
+响应 `data`：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` / `username` / `email` / `phone` / `nickname` | string / number | 当前账号在数据库中的真实资料 |
+| `avatarUrl` | string | 头像 URL（可为空） |
+| `role` / `status` | string | 角色（`USER` / `ADMIN`）与状态（`ACTIVE` 等） |
+| `createdAt` / `lastLoginTime` | string | 注册时间 / 最后登录时间（LocalDateTime） |
+| `membershipActive` | boolean | 当前是否有未到期的会员 |
+| `membership` | object \| null | 最近一条会员记录：`type`（`MONTHLY`/`QUARTERLY`/`YEARLY`）、`status`、`startAt`、`endAt`、`periodQuota`、`periodUsed`、`active` |
+
+### 13.2 更新当前用户资料
+
+`PUT /api/user/profile`
+
+请求体：`{ "nickname": "云端演示用户", "email": "user@example.com" }`
+
+- `nickname` 非空且 ≤ 100 字符；`email` 需符合邮箱格式（≤ 100 字符）且未被其他账号占用；`username`、`phone` 不可通过该接口修改。
+- 校验失败返回 HTTP 400（`success=false`，`message` 说明原因）；成功返回 `data` 为更新后的资料（结构同 13.1）。
+
+### 13.3 修改密码
+
+`PUT /api/user/password`
+
+请求体：`{ "oldPassword": "旧密码", "newPassword": "新密码" }`
+
+- 校验当前密码（`PasswordUtils.verifyPassword`），新密码长度 6~64 位；当前密码错误、长度不合法或为空返回 HTTP 400 与 `message`。
+- 成功后新密码使用随机盐 SHA-256 迭代哈希存储；成功响应 `message="密码修改成功"`、`data="ok"`。
+
+---
+
+## 14. 个人统计 `/api/statistics`（需登录）
+
+### 14.1 当前用户统计概览
+
+`GET /api/statistics/overview`
+
+按当前登录用户统计真实数据（数据库聚合），响应 `data`：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `userId` | number | 当前用户 ID |
+| `translations` | number | 文本翻译记录总数（`translation_records`） |
+| `documents` | number | 文档翻译任务总数（`document_translations`） |
+| `characters` | number | 翻译字符总数（文本记录 + 已完成文档任务的字符数之和） |
+| `terms` | number | 当前用户术语条目数 |
+| `pointsBalance` | number | 当前点数余额 |
+| `avgQuality` | number \| null | 文本翻译记录的平均质量分 |
+| `languagePairs` | array | 最多 6 项热门语言对：`{sourceLanguage, targetLanguage, pair(中文名), count, percent}`，按次数降序，合并文本与文档记录 |
+| `engines` | array | 文本翻译引擎分布：`{engine, label, count, percent}`（`QWEN` / `ALIBABA_CLOUD`，历史数据中的其他引擎原样显示） |
+| `generatedAt` | string | 统计生成时间 |
+
+> 说明：`/api/membership/plans`（会员套餐定价）为公开接口，无需登录；`/quality` 页面路由会重定向到首页的真实质量评估标签页 `/#quality-assessment`；`/api/user/**` 与 `/api/statistics/**` 均未被拦截器放行，未登录访问返回 401。

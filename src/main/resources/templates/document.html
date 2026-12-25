@@ -178,7 +178,7 @@
                                                 <button type="button" class="btn btn-primary" id="uploadBtn">
                                                     <i class="fas fa-upload me-2"></i>开始翻译
                                                 </button>
-                                                <button type="button" class="btn btn-outline-secondary ms-2" id="cancelBtn">
+                                                <button type="button" class="btn btn-outline-secondary ms-2" id="cancelBtn" title="取消选择文件" aria-label="取消选择文件">
                                                     <i class="fas fa-times"></i>
                                                 </button>
                                             </div>
@@ -558,6 +558,9 @@
             // 一次性初始化守卫，避免重复执行
             if (window.__docInitialized) return;
             window.__docInitialized = true;
+            if (typeof Utils !== 'undefined' && Utils && typeof Utils.applyPrefs === 'function') {
+                Utils.applyPrefs({ sourceLanguage: '#sourceLanguage', targetLanguage: '#targetLanguage', engine: '#translationEngine' });
+            }
             debug('initDocumentPage start', {
                 dom: {
                     uploadZone: !!uploadZone,
@@ -824,6 +827,24 @@
 
         // 加载任务列表
         async function loadTasks(pageNumber = 0) {
+            // 未登录时直接显示登录提示，不再发出必然 401 的请求
+            if (typeof getAuthToken === 'function' && !getAuthToken()) {
+                tasks = [];
+                window.__docTasks = tasks;
+                totalElementsCount = 0;
+                totalPagesCount = 1;
+                lastTaskListSig = null;
+                if (taskList) {
+                    taskList.innerHTML = `
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-lock fa-2x mb-3"></i>
+                            <p>请先登录后查看文档翻译记录</p>
+                        </div>`;
+                }
+                renderPagination();
+                updateStats();
+                return;
+            }
             try {
                 debug('loadTasks start', { pageNumber, pageSize });
                 const page = await API.listTasks(pageNumber, pageSize);
@@ -950,7 +971,7 @@
                         <div class="col-md-1 text-end">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary btn-sm" type="button" 
-                                        data-bs-toggle="dropdown">
+                                        data-bs-toggle="dropdown" aria-label="更多操作" title="更多操作">
                                     <i class="fas fa-ellipsis-v"></i>
                                 </button>
                                 <ul class="dropdown-menu">
@@ -1201,12 +1222,16 @@
         }
 
         function showToast(title, message, type = 'info') {
-            // 使用基础模板中的 showToast 函数
-            if (typeof window.showToast === 'function') {
-                window.showToast(title, message, type);
-            } else {
-                alert(`${title}: ${message}`);
-            }
+            // 使用基础模板中的 Utils.showToast（Utils 为 const 全局对象，不能用 window 判断）
+            const t = (type === 'error') ? 'danger' : (type || 'info');
+            const text = title + (message ? '：' + message : '');
+            try {
+                if (typeof Utils !== 'undefined' && Utils && typeof Utils.showToast === 'function') {
+                    Utils.showToast(text, t);
+                    return;
+                }
+            } catch (e) { /* ignore */ }
+            if (t === 'danger' || t === 'warning') alert(text);
         }
         
         // 开始处理已上传任务

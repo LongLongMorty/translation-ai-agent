@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>API 调用说明 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles"></th:block>
+</head>
+<body>
+<th:block th:fragment="content">
+    <div class="doc-page">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">开发者 · 访问凭据</p>
+                <h1>API Key 与鉴权</h1>
+                <p>当前版本采用登录会话令牌鉴权，未开放独立的 API Key 管理功能。</p>
+            </div>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>当前机制：登录会话令牌</h2>
+            <p>登录成功后，后端签发会话令牌并同时写入 Redis 与浏览器 Cookie（<code>auth_token</code>），Web 页面和第三方调用都使用该令牌访问 <code>/api/**</code>。因此本页面不提供「生成 API Key」或「重置密钥」，避免展示无法真正生效的按钮。</p>
+            <h3>调用步骤</h3>
+            <ol class="doc-steps">
+                <li>调用 <code>POST /api/auth/login/phone</code>，请求体 <code>{"phone":"13900000001","password":"******"}</code>。</li>
+                <li>从响应中取 <code>data.token</code>（令牌有效期由登录响应 <code>expiresIn</code> 给出）。</li>
+                <li>后续请求加上请求头 <code>Authorization: Bearer &lt;token&gt;</code>。</li>
+                <li>不再使用时调用 <code>POST /api/auth/logout</code>，服务端会立即删除该令牌对应的会话。</li>
+            </ol>
+            <h3>调用示例</h3>
+<pre class="doc-code" style="display:block; padding:.85rem 1rem; white-space:pre-wrap; word-break:break-word;">curl -X POST http://113.44.241.34:7002/api/auth/login/phone \
+  -H "Content-Type: application/json" \
+  -d '{"phone":"13900000001","password":"******"}'
+
+# 取 data.token 后
+curl http://113.44.241.34:7002/api/user/profile \
+  -H "Authorization: Bearer &lt;token&gt;"</pre>
+            <p class="doc-muted mt-2 mb-0">示例中的公网地址为课程演示 ECS，仅用于课程验收；请勿在公开场合粘贴真实密码或令牌。</p>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>安全建议</h2>
+            <ul class="doc-steps">
+                <li>令牌即身份凭据，不要提交到 Git 仓库、截图或前端公开代码中。</li>
+                <li>在共用电脑演示后请点击右上角「退出登录」，使服务端会话失效。</li>
+                <li>模型服务密钥（<code>DASHSCOPE_API_KEY</code>）只配置在服务端 <code>.env</code> 中，不通过任何前端接口下发。</li>
+            </ul>
+            <div class="doc-actions">
+                <a class="btn btn-primary btn-sm" href="/api-docs"><i class="fas fa-code me-1"></i>查看 API 文档</a>
+                <a class="btn btn-outline-primary btn-sm" href="/help"><i class="fas fa-circle-question me-1"></i>使用帮助</a>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="page-scripts"></th:block>
+</body>
+</html>

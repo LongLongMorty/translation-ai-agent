@@ -448,10 +448,10 @@
                             <div class="mt-3">
                                 <div class="input-group">
                                     <input type="text" class="form-control" id="homeChatInput" placeholder="输入消息...">
-                                    <button class="btn btn-primary" id="homeChatSendBtn">
+                                    <button class="btn btn-primary" id="homeChatSendBtn" title="发送消息" aria-label="发送消息">
                                         <i class="fas fa-paper-plane"></i>
                                     </button>
-                                    <button class="btn btn-outline-secondary" id="homeChatSpeakBtn">
+                                    <button class="btn btn-outline-secondary" id="homeChatSpeakBtn" title="语音输入" aria-label="语音输入">
                                         <i class="fas fa-microphone"></i>
                                     </button>
                 </div>
@@ -527,7 +527,7 @@
                                 <div class="col-md-6">
                                     <div class="input-group">
                                         <input type="text" class="form-control" id="homeTermKeyword" placeholder="搜索术语、分类或领域...">
-                                        <button class="btn btn-outline-secondary" id="homeTermSearchBtn">
+                                        <button class="btn btn-outline-secondary" id="homeTermSearchBtn" title="搜索术语" aria-label="搜索术语">
                                             <i class="fas fa-search"></i>
                                         </button>
                                     </div>
@@ -1240,7 +1240,7 @@
                     const modalEl = document.getElementById('homeTermModal');
                     bootstrap.Modal.getInstance(modalEl)?.hide();
                 } catch (e) {
-                    alert('保存失败：' + (e.message || '服务器错误'));
+                    showNotification('保存失败：' + (e.message || '服务器错误'), 'error');
                 }
             }
 
@@ -1274,7 +1274,7 @@
                             openHomeTermModal('edit', preset);
                         } else if (action === 'delete') {
                             if (!confirm('确认删除该术语？')) return;
-                            HomeTerminologyAPI.remove(id).then(loadHomeTerms).catch(err => alert('删除失败：' + (err.message || '服务器错误')));
+                            HomeTerminologyAPI.remove(id).then(loadHomeTerms).catch(err => showNotification('删除失败：' + (err.message || '服务器错误'), 'error'));
                         }
                     });
                 }
@@ -1383,12 +1383,12 @@
                             const allowed = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt'];
                             const ext = (file.name.split('.').pop() || '').toLowerCase();
                             if (!allowed.includes(ext)) {
-                                alert('不支持的文件格式');
+                                showNotification('不支持的文件格式', 'warning');
                                 e.target.value = '';
                                 return;
                             }
                             if (file.size > 50 * 1024 * 1024) {
-                                alert('文件不能超过50MB');
+                                showNotification('文件不能超过50MB', 'warning');
                                 e.target.value = '';
                                 return;
                             }
@@ -1866,12 +1866,12 @@
                 const targetLanguage = targetLanguageSelect.value;
                 
                 if (!sourceText) {
-                    alert('请输入要翻译的文本');
+                    showNotification('请输入要翻译的文本', 'warning');
                     return;
                 }
                 
                 if (sourceLanguage === targetLanguage && sourceLanguage !== 'auto') {
-                    alert('源语言和目标语言不能相同');
+                    showNotification('源语言和目标语言不能相同', 'warning');
                     return;
                 }
                 
@@ -2052,7 +2052,7 @@
                 const targetLanguage = targetLanguageSelect.value;
 
                 if (!mtText) {
-                    alert('请先生成或填写待润色的译文');
+                    showNotification('请先生成或填写待润色的译文', 'warning');
                     return;
                 }
 
@@ -2143,11 +2143,11 @@
                     const targetLanguage = document.getElementById('qaTargetLang').value;
 
                     if (!sourceText || !targetText) {
-                        alert('请填写源文本与译文文本');
+                        showNotification('请填写源文本与译文文本', 'warning');
                         return;
                     }
                     if (sourceLanguage === targetLanguage && sourceLanguage !== 'auto') {
-                        alert('源语言与目标语言不能相同');
+                        showNotification('源语言与目标语言不能相同', 'warning');
                         return;
                     }
 
@@ -2632,26 +2632,16 @@
             
             // 显示通知
             function showNotification(message, type = 'info') {
-                // 创建通知元素
-                const notification = document.createElement('div');
-                notification.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
-                notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-                
-                notification.innerHTML = `
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} me-2"></i>
-                    ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                `;
-                
-                document.body.appendChild(notification);
-                
-                // 3秒后自动移除
-                setTimeout(() => {
-                    if (notification.parentNode) {
-                        notification.remove();
+                // 统一复用 base.html 的 Apple 风格 Toast（像错误类 showNotification(..., 'error') 映射为 danger）
+                const toastType = (type === 'error') ? 'danger' : (type || 'info');
+                try {
+                    if (typeof Utils !== 'undefined' && Utils && typeof Utils.showToast === 'function') {
+                        Utils.showToast(message, toastType);
+                        return;
                     }
-                }, 3000);
-             }
+                } catch (e) { /* fall through */ }
+                if (toastType === 'danger' || toastType === 'warning') alert(message);
+            }
              
              // 语言检测功能
              function detectLanguage() {
@@ -2715,10 +2705,16 @@
                  const resultElement = document.getElementById('translationResult');
                  
                  if (sourceLanguageSelect && targetLanguageSelect) {
-                     // 交换语言选择
-                     const tempLang = sourceLanguageSelect.value;
-                     sourceLanguageSelect.value = targetLanguageSelect.value;
-                     targetLanguageSelect.value = tempLang === 'auto' ? 'zh' : tempLang;
+                     // 交换语言选择：自动检测不能作为目标语言，回退到与源语言不同的常用语言
+                     const prevSource = sourceLanguageSelect.value;
+                     const prevTarget = targetLanguageSelect.value;
+                     if (prevSource === 'auto') {
+                         sourceLanguageSelect.value = prevTarget;
+                         targetLanguageSelect.value = (prevTarget === 'en') ? 'zh' : 'en';
+                     } else {
+                         sourceLanguageSelect.value = prevTarget;
+                         targetLanguageSelect.value = prevSource;
+                     }
                      
                      // 交换文本内容
                      if (sourceTextArea && resultElement && resultElement.textContent.trim()) {
@@ -3114,7 +3110,7 @@
             async function sendHomeChatMessage() {
                 const input = document.getElementById('homeChatInput');
                 const text = (input?.value || '').trim();
-                if (!text) return;
+                if (!text) { showNotification('请输入要翻译的消息内容', 'warning'); return; }
                 const user = requireAuth('请先登录后再进行翻译');
                 if (!user) return;
                 // 每次新对话开始时清理语音队列，避免残留播报
@@ -3123,7 +3119,7 @@
                 if (!homeSessionId) {
                     const sid = await createHomeSession();
                     if (!sid) {
-                        alert('会话初始化失败，请稍后重试');
+                        showNotification('会话初始化失败，请稍后重试', 'error');
                         return;
                     }
                 }
@@ -3342,6 +3338,40 @@
                 initHomeChat();
             }
         })();
+        </script>
+        <script>
+            (function () {
+                function applyHomePrefs() {
+                    if (typeof Utils === 'undefined' || !Utils || typeof Utils.applyPrefs !== 'function') return;
+                    const p = Utils.getPrefs();
+                    // 文本翻译标签页：两个语言下拉没有 id，只有 language-selector 类
+                    const textSels = document.querySelectorAll('#text-translation .language-selector');
+                    if (textSels.length >= 2) {
+                        Utils.setSelectValue(textSels[0], p.sourceLanguage, Utils.langLabel(p.sourceLanguage));
+                        Utils.setSelectValue(textSels[1], p.targetLanguage, Utils.langLabel(p.targetLanguage));
+                    }
+                    // 文档翻译标签页与聊天翻译标签页
+                    Utils.applyPrefs({ sourceLanguage: '#homeSourceLang', targetLanguage: '#homeTargetLang', engine: '#homeTranslationEngine' });
+                    Utils.setSelectValue('#homeChatSourceLanguage', p.sourceLanguage === 'auto' ? 'en' : p.sourceLanguage, Utils.langLabel(p.sourceLanguage === 'auto' ? 'en' : p.sourceLanguage));
+                    Utils.setSelectValue('#homeChatTargetLanguage', p.targetLanguage, Utils.langLabel(p.targetLanguage));
+                }
+                function openTabFromHash() {
+                    var id = (location.hash || '').replace('#', '');
+                    if (!id) return;
+                    var btn = document.querySelector('[data-bs-toggle="tab"][data-bs-target="#' + id + '"]');
+                    if (btn && window.bootstrap && bootstrap.Tab) {
+                        bootstrap.Tab.getOrCreateInstance(btn).show();
+                        var pane = document.getElementById(id);
+                        if (pane) setTimeout(function () { pane.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+                    }
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function () { applyHomePrefs(); openTabFromHash(); });
+                } else {
+                    applyHomePrefs(); openTabFromHash();
+                }
+                window.addEventListener('hashchange', openTabFromHash);
+            })();
         </script>
     </th:block>
 </body>

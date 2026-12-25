@@ -3,348 +3,519 @@
       th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
 <head>
     <title>个人资料 - 智能翻译助手</title>
-    
-    <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .profile-card {
-                overflow: hidden;
-                margin-bottom: 1.5rem;
+            .profile-container { max-width: 1040px; margin: 0 auto; }
+            .profile-card { overflow: hidden; margin-bottom: 1.5rem; }
+            .profile-header { padding: 1.15rem 1.55rem; border-bottom: 1px solid var(--line-soft); }
+            .profile-section { padding: 1.3rem 1.55rem; border-bottom: 1px solid var(--line-soft); }
+            .profile-section:last-child { border-bottom: none; }
+            .avatar-section { text-align: center; padding: 1.9rem 1rem 1.4rem; border-bottom: 1px solid var(--line-soft); }
+            .avatar-section .avatar {
+                width: 88px; height: 88px; border-radius: 50%; object-fit: cover;
+                border: 3px solid var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); margin-bottom: 0.85rem;
             }
-
-            .avatar-section {
-                text-align: center;
-                padding: 2.25rem 1.5rem;
-                background: var(--bg-elevated);
-                border-bottom: 1px solid var(--line-soft);
-            }
-
-            .avatar {
-                width: 104px;
-                height: 104px;
-                border-radius: 50%;
-                object-fit: cover;
-                border: 3px solid var(--surface);
-                box-shadow: var(--shadow-md);
-                margin: 0 auto 1rem;
-                display: block;
-            }
-
-            .profile-section {
-                padding: 1.45rem 1.55rem;
-                border-bottom: 1px solid var(--line-soft);
-            }
-
-            .profile-section:last-child {
-                border-bottom: none;
-            }
-
-            .profile-label {
-                font-size: 0.78rem;
-                font-weight: 600;
-                margin-bottom: 0.35rem;
-                color: var(--muted);
-                letter-spacing: 0.02em;
-            }
-
+            .profile-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem; }
             .profile-value {
-                margin-bottom: 1rem;
-                padding: 0.65rem 0.9rem;
-                background: var(--surface-2);
-                border: 1px solid var(--line-soft);
-                border-radius: var(--radius-sm);
-                color: var(--ink);
-                font-size: 0.94rem;
+                background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 12px;
+                padding: 0.62rem 0.85rem; color: var(--ink); font-size: 0.92rem; margin-bottom: 1rem;
+                word-break: break-word; min-height: 42px;
             }
-
-            .edit-form {
-                display: none;
+            .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+            .stat-tile {
+                background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--radius-md);
+                padding: 1rem 0.9rem; text-align: center;
             }
-
-            .stats-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-                gap: 0.9rem;
-                margin-top: 1rem;
-            }
-
-            .stat-card {
-                background: var(--surface-2);
-                border: 1px solid var(--line-soft);
-                border-radius: var(--radius-md);
-                padding: 1.05rem 0.85rem;
-                text-align: center;
-            }
-
-            .stat-number {
-                font-size: 1.5rem;
-                font-weight: 700;
-                letter-spacing: -0.025em;
-                color: var(--blue);
-                line-height: 1.2;
-            }
-
-            .stat-label {
-                font-size: 0.8rem;
-                color: var(--muted);
-                margin-top: 0.25rem;
+            .stat-tile .stat-number { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); line-height: 1.25; }
+            .stat-tile .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+            .profile-loading { padding: 2.2rem 1rem; text-align: center; color: var(--muted); }
+            @media (max-width: 575.98px) {
+                .profile-header, .profile-section { padding-left: 1.05rem; padding-right: 1.05rem; }
+                .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             }
         </style>
     </th:block>
 </head>
-
 <body>
-    <div th:fragment="content">
-        <div class="profile-container">
-            <!-- 页面标题 -->
-            <div class="apple-page-header">
-                <div>
-                    <p class="pd-kicker">账户管理 · Apple ID 风格档案</p>
-                    <h1>个人资料</h1>
-                    <p>查看并管理您的账户信息、使用统计、点数余额与安全设置。</p>
-                </div>
-                <button class="btn btn-primary" id="editProfileBtn">
-                    <i class="fas fa-edit me-1"></i>编辑资料
-                </button>
+<div th:fragment="content">
+    <div class="profile-container">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">账户管理 · APPLE ID 风格档案</p>
+                <h1>个人资料</h1>
+                <p>查看并管理您的真实账户信息、使用统计、点数余额与登录安全。</p>
             </div>
+            <button type="button" class="btn btn-primary d-none" id="editProfileBtn">
+                <i class="fas fa-edit me-1"></i>编辑资料
+            </button>
+        </div>
 
-            <!-- 个人资料卡片 -->
-            <div class="profile-card">
+        <!-- 未登录提示 -->
+        <div class="agent-card p-4 d-none" id="profileLoginPrompt">
+            <div class="text-center py-4">
+                <i class="fas fa-lock fa-2x mb-3 text-primary"></i>
+                <h2 class="h5 mb-2">请先登录后查看个人资料</h2>
+                <p class="text-muted mb-3">登录后可查看账号信息、使用统计与点数余额，并修改昵称、邮箱和密码。</p>
+                <button type="button" class="btn btn-primary" id="profileLoginBtn"><i class="fas fa-right-to-bracket me-1"></i>打开登录窗口</button>
+            </div>
+        </div>
+
+        <!-- 加载中 -->
+        <div class="agent-card profile-loading d-none" id="profileLoading">
+            <span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span>正在加载个人资料…
+        </div>
+
+        <!-- 已登录内容 -->
+        <div class="d-none" id="profileContent">
+            <div class="agent-card profile-card">
                 <div class="profile-header">
-                    <h2 class="h4 mb-0">基本信息</h2>
+                    <h2 class="h5 mb-0">基本信息</h2>
                 </div>
-                
-                <!-- 头像区域 -->
                 <div class="avatar-section">
-                    <img src="/img/avatar.png" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=AI+User&size=120&background=0071e3&color=ffffff'" 
-                         alt="用户头像" class="avatar">
-                    <h3 class="h4 mb-1">AI翻译助手用户</h3>
-                    <span class="badge bg-primary">高级用户</span>
+                    <img src="/img/avatar.png" alt="用户头像" class="avatar"
+                         onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=AI+User&size=120&background=0071e3&color=ffffff';">
+                    <h3 class="h4 mb-1" id="profileNickname">—</h3>
+                    <span class="badge bg-secondary" id="profileMemberBadge">加载中</span>
                 </div>
 
-                <!-- 资料展示区域 -->
-                <div class="profile-section">
+                <div class="profile-section" id="profileViewSection">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="profile-label">用户名</div>
-                            <div class="profile-value" id="usernameDisplay">ai_user</div>
+                            <div class="profile-value" id="usernameDisplay">—</div>
                         </div>
                         <div class="col-md-6">
                             <div class="profile-label">邮箱</div>
-                            <div class="profile-value" id="emailDisplay">ai.user@example.com</div>
+                            <div class="profile-value" id="emailDisplay">—</div>
                         </div>
                         <div class="col-md-6">
-                            <div class="profile-label">姓名</div>
-                            <div class="profile-value" id="nameDisplay">AI翻译助手用户</div>
+                            <div class="profile-label">昵称</div>
+                            <div class="profile-value" id="nameDisplay">—</div>
                         </div>
                         <div class="col-md-6">
                             <div class="profile-label">手机号</div>
-                            <div class="profile-value" id="phoneDisplay">+86 138****8888</div>
+                            <div class="profile-value" id="phoneDisplay">—</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="profile-label">账号角色</div>
+                            <div class="profile-value" id="roleDisplay">—</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="profile-label">账号状态</div>
+                            <div class="profile-value" id="statusDisplay">—</div>
                         </div>
                         <div class="col-md-6">
                             <div class="profile-label">注册时间</div>
-                            <div class="profile-value" id="registerDateDisplay">2024-01-01</div>
+                            <div class="profile-value" id="registerDateDisplay">—</div>
                         </div>
                         <div class="col-md-6">
                             <div class="profile-label">最后登录</div>
-                            <div class="profile-value" id="lastLoginDisplay">2024-01-15 14:30</div>
+                            <div class="profile-value" id="lastLoginDisplay">—</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="profile-label">会员有效期</div>
+                            <div class="profile-value mb-0" id="memberEndDisplay">—</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 编辑表单区域 -->
-                <div class="profile-section edit-form" id="editForm">
-                    <form id="profileForm">
+                <!-- 编辑表单 -->
+                <div class="profile-section d-none" id="editForm">
+                    <form id="profileForm" novalidate>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label">用户名</label>
-                                <input type="text" class="form-control" id="usernameInput" value="ai_user">
+                                <label class="form-label" for="usernameInput">用户名（不可修改）</label>
+                                <input type="text" class="form-control" id="usernameInput" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">邮箱</label>
-                                <input type="email" class="form-control" id="emailInput" value="ai.user@example.com">
+                                <label class="form-label" for="phoneInput">手机号（不可修改）</label>
+                                <input type="tel" class="form-control" id="phoneInput" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">姓名</label>
-                                <input type="text" class="form-control" id="nameInput" value="AI翻译助手用户">
+                                <label class="form-label" for="nicknameInput">昵称 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="nicknameInput" maxlength="100" required placeholder="请输入昵称">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">手机号</label>
-                                <input type="tel" class="form-control" id="phoneInput" value="+86 138****8888">
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">个人简介</label>
-                                <textarea class="form-control" rows="3" placeholder="请输入个人简介">AI翻译助手高级用户，专注于多语言翻译技术研究。</textarea>
+                                <label class="form-label" for="emailInput">邮箱 <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="emailInput" maxlength="100" required placeholder="name@example.com">
                             </div>
                         </div>
                         <div class="mt-3 d-flex justify-content-end gap-2">
                             <button type="button" class="btn btn-secondary" id="cancelEditBtn">取消</button>
-                            <button type="submit" class="btn btn-primary">
+                            <button type="submit" class="btn btn-primary" id="saveProfileBtn">
                                 <i class="fas fa-save me-1"></i>保存
                             </button>
                         </div>
                     </form>
                 </div>
 
-                <!-- 统计信息 -->
                 <div class="profile-section">
-                    <h4 class="mb-3">使用统计</h4>
+                    <h4 class="h6 mb-3">使用统计 <span class="text-muted fw-normal" style="font-size:.78rem;">（当前账号真实累计数据）</span></h4>
                     <div class="stats-grid">
-                        <div class="stat-card">
-                            <div class="stat-number">1,234</div>
+                        <div class="stat-tile">
+                            <div class="stat-number" id="statTranslations">—</div>
                             <div class="stat-label">翻译次数</div>
                         </div>
-                        <div class="stat-card">
-                            <div class="stat-number">567</div>
+                        <div class="stat-tile">
+                            <div class="stat-number" id="statDocuments">—</div>
                             <div class="stat-label">文档翻译</div>
                         </div>
-                        <div class="stat-card">
-                            <div class="stat-number">89</div>
+                        <div class="stat-tile">
+                            <div class="stat-number" id="statCharacters">—</div>
+                            <div class="stat-label">翻译字符数</div>
+                        </div>
+                        <div class="stat-tile">
+                            <div class="stat-number" id="statTerms">—</div>
                             <div class="stat-label">术语条目</div>
                         </div>
-                        <div class="stat-card">
-                            <div class="stat-number">12</div>
-                            <div class="stat-label">聊天会话</div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-number" id="profilePointsBalance">--</div>
+                        <div class="stat-tile">
+                            <div class="stat-number" id="profilePointsBalance">—</div>
                             <div class="stat-label">剩余点数</div>
                         </div>
+                        <div class="stat-tile">
+                            <div class="stat-number" id="statAvgQuality">—</div>
+                            <div class="stat-label">平均质量分</div>
+                        </div>
                     </div>
-                    <small class="text-muted d-block mt-2">
-                    文本翻译每次消耗1点数，文档翻译每次消耗10点数。
-                    </small>
+                    <small class="text-muted d-block mt-3">文本翻译每次成功消耗 1 点，文档翻译每次成功消耗 10 点；失败不扣点。更多明细见 <a href="/statistics">统计分析</a>。</small>
                 </div>
             </div>
 
-            <!-- 安全设置 -->
-            <div class="profile-card">
+            <div class="agent-card profile-card">
                 <div class="profile-header">
-                    <h2 class="h4 mb-0">安全设置</h2>
+                    <h2 class="h5 mb-0">安全设置</h2>
                 </div>
                 <div class="profile-section">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
-                            <h5 class="mb-1">修改密码</h5>
-                            <p class="text-muted mb-0">定期更改密码以保护账户安全</p>
+                            <h5 class="h6 mb-1">修改密码</h5>
+                            <p class="text-muted mb-0" style="font-size:.86rem;">校验当前密码后设置新密码（6~64 位）</p>
                         </div>
-                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#changePasswordModal" id="openPasswordBtn">
                             <i class="fas fa-key me-1"></i>修改密码
                         </button>
                     </div>
-                    
-                    <div class="d-flex justify-content-between align-items-center">
+                </div>
+                <div class="profile-section">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
-                            <h5 class="mb-1">两步验证</h5>
-                            <p class="text-muted mb-0">为账户添加额外的安全保护</p>
+                            <h5 class="h6 mb-1">登录会话</h5>
+                            <p class="text-muted mb-0" style="font-size:.86rem;">当前使用登录会话令牌访问接口；未开放独立 API Key 与两步验证。</p>
                         </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="twoFactorAuth">
-                            <label class="form-check-label" for="twoFactorAuth">启用</label>
-                        </div>
+                        <a class="btn btn-outline-secondary" href="/api-keys"><i class="fas fa-shield-halved me-1"></i>鉴权说明</a>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- 修改密码模态框 -->
-        <div class="modal fade" id="changePasswordModal" tabindex="-1">
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">修改密码</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <form>
+                        <div class="alert alert-danger d-none" id="passwordError" role="alert"></div>
+                        <form id="changePasswordForm">
                             <div class="mb-3">
-                                <label class="form-label">当前密码</label>
-                                <input type="password" class="form-control" placeholder="请输入当前密码">
+                                <label class="form-label" for="currentPassword">当前密码</label>
+                                <input type="password" class="form-control" id="currentPassword" autocomplete="current-password" placeholder="请输入当前密码">
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">新密码</label>
-                                <input type="password" class="form-control" placeholder="请输入新密码">
+                                <label class="form-label" for="newPassword">新密码</label>
+                                <input type="password" class="form-control" id="newPassword" autocomplete="new-password" placeholder="6~64 位新密码" maxlength="64">
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label">确认新密码</label>
-                                <input type="password" class="form-control" placeholder="请再次输入新密码">
+                            <div class="mb-0">
+                                <label class="form-label" for="confirmPassword">确认新密码</label>
+                                <input type="password" class="form-control" id="confirmPassword" autocomplete="new-password" placeholder="请再次输入新密码" maxlength="64">
                             </div>
                         </form>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                        <button type="button" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-primary" id="changePasswordBtn">保存</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- 页面特定脚本 -->
-    <th:block th:fragment="page-scripts">
-        <script>
-            $(document).ready(function() {
-                // 编辑资料功能
-                $('#editProfileBtn').on('click', function() {
-                    $('.profile-value').hide();
-                    $('.edit-form').show();
-                    $(this).hide();
-                });
+<th:block th:fragment="page-scripts">
+    <script>
+        (function () {
+            var currentProfile = null;
+            var TYPE_LABELS = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
+            var ROLE_LABELS = { USER: '普通用户', ADMIN: '管理员' };
+            var STATUS_LABELS = { ACTIVE: '正常', DISABLED: '已禁用', LOCKED: '已锁定' };
 
-                $('#cancelEditBtn').on('click', function() {
-                    $('.edit-form').hide();
-                    $('.profile-value').show();
-                    $('#editProfileBtn').show();
-                });
-
-                $('#profileForm').on('submit', function(e) {
-                    e.preventDefault();
-                    Utils.showToast('资料已更新', 'success');
-                    $('.edit-form').hide();
-                    $('.profile-value').show();
-                    $('#editProfileBtn').show();
-                });
-
-                // 两步验证开关
-                $('#twoFactorAuth').on('change', function() {
-                    if ($(this).is(':checked')) {
-                        Utils.showToast('两步验证已启用', 'success');
-                    } else {
-                        Utils.showToast('两步验证已禁用', 'info');
-                    }
-                });
-
-                // 加载点数余额
+            function el(id) { return document.getElementById(id); }
+            function toast(msg, type) {
                 try {
-                    const authUser = JSON.parse(localStorage.getItem('authUser') || 'null');
-                    const balanceEl = document.getElementById('profilePointsBalance');
-                    if (!balanceEl) return;
-                    if (!authUser || !authUser.id) {
-                        balanceEl.textContent = '--';
+                    if (typeof Utils !== 'undefined' && Utils && Utils.showToast) { Utils.showToast(msg, type || 'info'); return; }
+                } catch (e) { /* ignore */ }
+                if (type === 'danger' || type === 'warning') alert(msg);
+            }
+            function authHeaders(extra) {
+                var h = Object.assign({ 'Accept': 'application/json' }, extra || {});
+                try {
+                    var token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
+                    if (token) h['Authorization'] = 'Bearer ' + token;
+                } catch (e) { /* ignore */ }
+                return h;
+            }
+            function hasToken() {
+                try { return !!(typeof getAuthToken === 'function' && getAuthToken()); } catch (e) { return false; }
+            }
+            function fmtDateTime(v) {
+                if (v === null || v === undefined || v === '') return '—';
+                if (Array.isArray(v)) {
+                    var p = v.map(function (n) { return String(n).padStart(2, '0'); });
+                    return p[0] + '-' + p[1] + '-' + p[2] + ' ' + p[3] + ':' + p[4];
+                }
+                var s = String(v);
+                if (s.indexOf('T') > 0) {
+                    var parts = s.split('T');
+                    var time = parts[1].split('.')[0];
+                    return parts[0] + ' ' + (time.length > 5 ? time.substring(0, 5) : time);
+                }
+                return s;
+            }
+            function fmtNum(v) {
+                if (v === null || v === undefined || isNaN(Number(v))) return '0';
+                return Number(v).toLocaleString('zh-CN');
+            }
+            function errorMessage(json, fallback) {
+                if (!json) return fallback;
+                var msg = json.message || json.error || fallback;
+                if (json.data) {
+                    if (typeof json.data === 'string') msg += '：' + json.data;
+                    else if (typeof json.data === 'object') {
+                        var vals = Object.values(json.data).filter(function (x) { return typeof x === 'string'; });
+                        if (vals.length) msg += '：' + vals.join('；');
+                    }
+                }
+                return msg;
+            }
+            function showLoginPrompt(msg) {
+                el('profileLoading').classList.add('d-none');
+                el('profileContent').classList.add('d-none');
+                el('editProfileBtn').classList.add('d-none');
+                el('profileLoginPrompt').classList.remove('d-none');
+                if (msg) toast(msg, 'warning');
+            }
+            function showContent() {
+                el('profileLoginPrompt').classList.add('d-none');
+                el('profileContent').classList.remove('d-none');
+                el('profileLoading').classList.add('d-none');
+                el('editProfileBtn').classList.remove('d-none');
+            }
+
+            function renderProfile(d) {
+                currentProfile = d || {};
+                var nickname = currentProfile.nickname || currentProfile.username || '未设置昵称';
+                el('profileNickname').textContent = nickname;
+                el('usernameDisplay').textContent = currentProfile.username || '—';
+                el('emailDisplay').textContent = currentProfile.email || '—';
+                el('nameDisplay').textContent = nickname;
+                el('phoneDisplay').textContent = currentProfile.phone || '—';
+                el('roleDisplay').textContent = ROLE_LABELS[currentProfile.role] || currentProfile.role || '—';
+                el('statusDisplay').textContent = STATUS_LABELS[currentProfile.status] || currentProfile.status || '—';
+                el('registerDateDisplay').textContent = fmtDateTime(currentProfile.createdAt);
+                el('lastLoginDisplay').textContent = fmtDateTime(currentProfile.lastLoginTime);
+
+                var badge = el('profileMemberBadge');
+                var m = currentProfile.membership;
+                if (currentProfile.membershipActive && m) {
+                    badge.className = 'badge bg-primary';
+                    badge.textContent = (TYPE_LABELS[m.type] || m.type || '会员') + ' · 有效';
+                    el('memberEndDisplay').textContent = (TYPE_LABELS[m.type] || m.type || '会员') + '，有效期至 ' + fmtDateTime(m.endAt);
+                } else if (m) {
+                    badge.className = 'badge bg-secondary';
+                    badge.textContent = '会员已过期';
+                    el('memberEndDisplay').textContent = (TYPE_LABELS[m.type] || m.type || '会员') + '，已于 ' + fmtDateTime(m.endAt) + ' 到期';
+                } else {
+                    badge.className = 'badge bg-secondary';
+                    badge.textContent = '普通用户';
+                    el('memberEndDisplay').textContent = '未开通会员，可在「开通会员」页查看方案';
+                }
+
+                el('usernameInput').value = currentProfile.username || '';
+                el('phoneInput').value = currentProfile.phone || '';
+                el('nicknameInput').value = currentProfile.nickname || '';
+                el('emailInput').value = currentProfile.email || '';
+            }
+
+            function renderStats(d) {
+                d = d || {};
+                el('statTranslations').textContent = fmtNum(d.translations);
+                el('statDocuments').textContent = fmtNum(d.documents);
+                el('statCharacters').textContent = fmtNum(d.characters);
+                el('statTerms').textContent = fmtNum(d.terms);
+                el('profilePointsBalance').textContent = fmtNum(d.pointsBalance);
+                el('statAvgQuality').textContent = (d.avgQuality === null || d.avgQuality === undefined) ? '—' : Number(d.avgQuality).toFixed(1);
+            }
+
+            async function loadProfile() {
+                if (!hasToken()) { showLoginPrompt(); return; }
+                el('profileLoginPrompt').classList.add('d-none');
+                el('profileLoading').classList.remove('d-none');
+                el('profileContent').classList.add('d-none');
+                try {
+                    var res = await authorizedFetch('/api/user/profile', { headers: { 'Accept': 'application/json' } });
+                    if (res.status === 401) { showLoginPrompt('登录已过期，请重新登录'); return; }
+                    var json = await res.json().catch(function () { return null; });
+                    if (!res.ok || !json || !json.success) {
+                        showLoginPrompt(errorMessage(json, '加载个人资料失败'));
                         return;
                     }
-                    authorizedFetch('/api/points/balance?userId=' + encodeURIComponent(String(authUser.id)))
-                        .then(res => res.json())
-                        .then(data => {
-                            // 兼容统一ApiResponse封装
-                            let payload = data;
-                            try {
-                                while (payload && typeof payload === 'object' && payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)) {
-                                    payload = payload.data;
-                                }
-                            } catch (_) {}
-                            const bal = (payload && (payload.balance !== undefined ? payload.balance : undefined));
-                            balanceEl.textContent = (bal !== undefined && bal !== null) ? String(bal) : '--';
-                        })
-                        .catch(err => {
-                            console.warn('加载点数失败:', err);
-                            balanceEl.textContent = '--';
-                        });
+                    renderProfile(json.data || {});
+                    showContent();
                 } catch (e) {
-                    console.warn('点数展示异常:', e);
+                    showLoginPrompt('加载个人资料失败，请稍后重试');
+                    return;
                 }
-            });
-        </script>
-    </th:block>
+                try {
+                    var sres = await authorizedFetch('/api/statistics/overview', { headers: { 'Accept': 'application/json' } });
+                    if (sres.ok) {
+                        var sjson = await sres.json();
+                        if (sjson && sjson.success) renderStats(sjson.data || {});
+                    }
+                } catch (e) { /* 统计加载失败不影响资料展示 */ }
+            }
+
+            function enterEdit() {
+                if (!currentProfile) return;
+                el('profileViewSection').classList.add('d-none');
+                el('editForm').classList.remove('d-none');
+                el('editProfileBtn').classList.add('d-none');
+                el('nicknameInput').focus();
+            }
+            function leaveEdit() {
+                el('editForm').classList.add('d-none');
+                el('profileViewSection').classList.remove('d-none');
+                el('editProfileBtn').classList.remove('d-none');
+                if (currentProfile) {
+                    el('nicknameInput').value = currentProfile.nickname || '';
+                    el('emailInput').value = currentProfile.email || '';
+                }
+            }
+
+            async function saveProfile(e) {
+                if (e) e.preventDefault();
+                var btn = el('saveProfileBtn');
+                btn.disabled = false;
+                var nickname = (el('nicknameInput').value || '').trim();
+                var email = (el('emailInput').value || '').trim();
+                if (!nickname) { toast('昵称不能为空', 'warning'); el('nicknameInput').focus(); return; }
+                if (nickname.length > 100) { toast('昵称长度不能超过100个字符', 'warning'); return; }
+                if (!email) { toast('邮箱不能为空', 'warning'); el('emailInput').focus(); return; }
+                if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 100) {
+                    toast('邮箱格式不正确', 'warning'); el('emailInput').focus(); return;
+                }
+                btn.disabled = true;
+                try {
+                    var res = await authorizedFetch('/api/user/profile', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ nickname: nickname, email: email })
+                    });
+                    var json = await res.json().catch(function () { return null; });
+                    if (res.status === 401) { showLoginPrompt('登录已过期，请重新登录'); return; }
+                    if (!res.ok || !json || !json.success) {
+                        toast(errorMessage(json, '资料保存失败'), 'danger');
+                        return;
+                    }
+                    renderProfile(json.data || currentProfile);
+                    try {
+                        var u = JSON.parse(localStorage.getItem('authUser') || 'null') || {};
+                        u.nickname = (json.data && json.data.nickname) || nickname;
+                        u.email = (json.data && json.data.email) || email;
+                        localStorage.setItem('authUser', JSON.stringify(u));
+                        if (typeof updateNavUserInfo === 'function') updateNavUserInfo(u);
+                    } catch (err) { /* ignore */ }
+                    leaveEdit();
+                    toast('资料已更新', 'success');
+                } catch (err) {
+                    toast('资料保存失败，请稍后重试', 'danger');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            function showPwdError(msg) {
+                var box = el('passwordError');
+                if (!box) return;
+                if (!msg) { box.classList.add('d-none'); box.textContent = ''; return; }
+                box.textContent = msg;
+                box.classList.remove('d-none');
+            }
+
+            async function changePassword() {
+                showPwdError('');
+                var oldPwd = el('currentPassword').value || '';
+                var newPwd = el('newPassword').value || '';
+                var confirmPwd = el('confirmPassword').value || '';
+                if (!oldPwd) { showPwdError('请输入当前密码'); return; }
+                if (newPwd.length < 6 || newPwd.length > 64) { showPwdError('新密码长度需在6-64位之间'); return; }
+                if (newPwd !== confirmPwd) { showPwdError('两次输入的新密码不一致'); return; }
+                if (newPwd === oldPwd) { showPwdError('新密码不能与当前密码相同'); return; }
+                var btn = el('changePasswordBtn');
+                btn.disabled = true;
+                try {
+                    var res = await authorizedFetch('/api/user/password', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ oldPassword: oldPwd, newPassword: newPwd })
+                    });
+                    var json = await res.json().catch(function () { return null; });
+                    if (res.status === 401) {
+                        showPwdError('登录已过期，请重新登录后再试');
+                        return;
+                    }
+                    if (!res.ok || !json || !json.success) {
+                        showPwdError(errorMessage(json, '密码修改失败'));
+                        return;
+                    }
+                    el('changePasswordForm').reset();
+                    try { bootstrap.Modal.getInstance(el('changePasswordModal')).hide(); } catch (err) { /* ignore */ }
+                    toast('密码修改成功', 'success');
+                } catch (err) {
+                    showPwdError('密码修改失败，请稍后重试');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            function init() {
+                el('editProfileBtn').addEventListener('click', enterEdit);
+                el('cancelEditBtn').addEventListener('click', leaveEdit);
+                el('profileForm').addEventListener('submit', saveProfile);
+                el('changePasswordBtn').addEventListener('click', changePassword);
+                el('changePasswordForm').addEventListener('submit', function (e) { e.preventDefault(); changePassword(); });
+                var loginBtn = el('profileLoginBtn');
+                if (loginBtn) loginBtn.addEventListener('click', function () {
+                    try {
+                        var modal = el('loginModal');
+                        if (modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+                    } catch (e) { /* ignore */ }
+                });
+                var pwdModal = el('changePasswordModal');
+                if (pwdModal) pwdModal.addEventListener('hidden.bs.modal', function () {
+                    el('changePasswordForm').reset();
+                    showPwdError('');
+                });
+                loadProfile();
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</th:block>
 </body>
 </html>

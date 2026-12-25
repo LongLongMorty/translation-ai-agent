@@ -3,251 +3,178 @@
       th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
 <head>
     <title>系统设置 - 智能翻译助手</title>
-    
-    <!-- 页面特定样式 -->
     <th:block th:fragment="page-styles">
         <style>
-            .settings-card {
-                overflow: hidden;
-                margin-bottom: 1.5rem;
-            }
-
-            .settings-section {
-                padding: 1.3rem 1.55rem;
-                border-bottom: 1px solid var(--line-soft);
-            }
-
-            .settings-section:last-child {
-                border-bottom: none;
-            }
-
-            .settings-label {
-                font-weight: 600;
-                font-size: 0.96rem;
-                color: var(--ink);
-                margin-bottom: 0.25rem;
-            }
-
-            .settings-description {
-                font-size: 0.84rem;
-                color: var(--muted);
-                margin-bottom: 0.9rem;
-            }
-
-            .form-check-label {
-                font-weight: 500;
-                color: var(--ink-2);
-            }
-
-            .api-key-input {
-                font-family: var(--mono);
-            }
-
-            .test-connection-btn {
-                margin-top: 0.65rem;
+            .settings-container { max-width: 980px; margin: 0 auto; }
+            .settings-card { overflow: hidden; margin-bottom: 1.5rem; }
+            .settings-header { padding: 1.15rem 1.55rem; border-bottom: 1px solid var(--line-soft); }
+            .settings-section { padding: 1.25rem 1.55rem; border-bottom: 1px solid var(--line-soft); }
+            .settings-section:last-child { border-bottom: none; }
+            .settings-label { font-weight: 600; font-size: 0.95rem; color: var(--ink); margin-bottom: 0.2rem; }
+            .settings-description { font-size: 0.84rem; color: var(--muted); margin-bottom: 0.85rem; }
+            .settings-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 1.15rem 1.55rem; }
+            .settings-env-table { margin-bottom: 0; }
+            @media (max-width: 575.98px) {
+                .settings-header, .settings-section, .settings-actions { padding-left: 1.05rem; padding-right: 1.05rem; }
             }
         </style>
     </th:block>
 </head>
-
 <body>
-    <div th:fragment="content">
-        <div class="settings-container">
-            <!-- 页面标题 -->
-            <div class="apple-page-header">
-                <div>
-                    <p class="pd-kicker">系统偏好 · macOS 分组设置</p>
-                    <h1>系统设置</h1>
-                    <p>配置默认语言对、翻译引擎偏好、质量评估开关与 API 连接参数。</p>
-                </div>
-                <button class="btn btn-primary">
-                    <i class="fas fa-save me-1"></i>保存设置
-                </button>
+<div th:fragment="content">
+    <div class="settings-container">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">系统偏好 · 默认翻译设置</p>
+                <h1>系统设置</h1>
+                <p>设置默认语言对与翻译引擎（保存在当前浏览器），并查看平台运行环境说明。</p>
             </div>
+            <button type="button" class="btn btn-primary" id="saveSettingsBtn">
+                <i class="fas fa-save me-1"></i>保存设置
+            </button>
+        </div>
 
-            <!-- 基本设置 -->
-            <div class="settings-card">
-                <div class="settings-header">
-                    <h2 class="h4 mb-0">基本设置</h2>
-                </div>
-                <div class="settings-section">
-                    <div class="settings-label">默认语言对</div>
-                    <div class="settings-description">设置默认的源语言和目标语言</div>
-                    <div class="row g-3">
-                        <div class="col-md-5">
-                            <label class="form-label">默认源语言</label>
-                            <select class="form-select">
-                                <option>自动检测</option>
-                                <option selected>英语</option>
-                                <option>中文</option>
-                                <option>日语</option>
-                                <option>韩语</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2 text-center align-self-end pb-2">
-                            <i class="fas fa-exchange-alt"></i>
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label">默认目标语言</label>
-                            <select class="form-select">
-                                <option>英语</option>
-                                <option selected>中文</option>
-                                <option>日语</option>
-                                <option>韩语</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
+        <div class="alert alert-secondary" role="status">
+            <i class="fas fa-circle-info me-2"></i>默认语言对与引擎保存在浏览器本地（<code>localStorage</code>），会自动应用到「在线翻译」「批量翻译」「文档翻译」与首页演示区的初始选项；不会上传到服务器。
+        </div>
 
-                <div class="settings-section">
-                    <div class="settings-label">默认翻译引擎</div>
-                    <div class="settings-description">设置默认使用的翻译引擎</div>
-                    <select class="form-select">
-                        <option>Google翻译</option>
-                        <option>百度翻译</option>
-                        <option selected>DeepL翻译</option>
-                        <option>腾讯翻译</option>
-                    </select>
-                </div>
-
-                <div class="settings-section">
-                    <div class="settings-label">界面语言</div>
-                    <div class="settings-description">设置系统界面显示语言</div>
-                    <select class="form-select">
-                        <option selected>中文</option>
-                        <option>English</option>
-                    </select>
-                </div>
+        <div class="agent-card settings-card">
+            <div class="settings-header">
+                <h2 class="h5 mb-0">翻译默认值</h2>
             </div>
-
-            <!-- 翻译设置 -->
-            <div class="settings-card">
-                <div class="settings-header">
-                    <h2 class="h4 mb-0">翻译设置</h2>
-                </div>
-                <div class="settings-section">
-                    <div class="settings-label">质量评估</div>
-                    <div class="settings-description">启用翻译质量自动评估功能</div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="qualityAssessment" checked>
-                        <label class="form-check-label" for="qualityAssessment">启用质量评估</label>
-                    </div>
-                </div>
-
-                <div class="settings-section">
-                    <div class="settings-label">术语库匹配</div>
-                    <div class="settings-description">优先使用术语库中的专业术语</div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="terminologyMatch" checked>
-                        <label class="form-check-label" for="terminologyMatch">启用术语库匹配</label>
-                    </div>
-                </div>
-
-                <div class="settings-section">
-                    <div class="settings-label">翻译缓存</div>
-                    <div class="settings-description">缓存翻译结果以提高性能</div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="translationCache" checked>
-                        <label class="form-check-label" for="translationCache">启用翻译缓存</label>
-                    </div>
-                </div>
+            <div class="settings-section">
+                <div class="settings-label">默认源语言</div>
+                <div class="settings-description">打开翻译页面时默认选中的源语言</div>
+                <select class="form-select" id="prefSourceLanguage" aria-label="默认源语言">
+                    <option value="auto">自动检测</option>
+                    <option value="zh">中文</option>
+                    <option value="en">英语</option>
+                    <option value="ja">日语</option>
+                    <option value="ko">韩语</option>
+                    <option value="fr">法语</option>
+                    <option value="de">德语</option>
+                    <option value="es">西班牙语</option>
+                    <option value="ru">俄语</option>
+                    <option value="ar">阿拉伯语</option>
+                </select>
             </div>
-
-            <!-- API密钥设置 -->
-            <div class="settings-card">
-                <div class="settings-header">
-                    <h2 class="h4 mb-0">API密钥设置</h2>
-                </div>
-                <div class="settings-section">
-                    <div class="settings-label">Google翻译API密钥</div>
-                    <div class="settings-description">用于Google翻译服务的API密钥</div>
-                    <input type="password" class="form-control api-key-input" placeholder="输入Google翻译API密钥">
-                    <button class="btn btn-outline-secondary btn-sm test-connection-btn">
-                        <i class="fas fa-plug me-1"></i>测试连接
-                    </button>
-                </div>
-
-                <div class="settings-section">
-                    <div class="settings-label">百度翻译API密钥</div>
-                    <div class="settings-description">用于百度翻译服务的API密钥</div>
-                    <input type="password" class="form-control api-key-input" placeholder="输入百度翻译API密钥">
-                    <button class="btn btn-outline-secondary btn-sm test-connection-btn">
-                        <i class="fas fa-plug me-1"></i>测试连接
-                    </button>
-                </div>
-
-                <div class="settings-section">
-                    <div class="settings-label">DeepL翻译API密钥</div>
-                    <div class="settings-description">用于DeepL翻译服务的API密钥</div>
-                    <input type="password" class="form-control api-key-input" placeholder="输入DeepL翻译API密钥">
-                    <button class="btn btn-outline-secondary btn-sm test-connection-btn">
-                        <i class="fas fa-plug me-1"></i>测试连接
-                    </button>
-                </div>
+            <div class="settings-section">
+                <div class="settings-label">默认目标语言</div>
+                <div class="settings-description">打开翻译页面时默认选中的目标语言，不能与已选定的源语言相同</div>
+                <select class="form-select" id="prefTargetLanguage" aria-label="默认目标语言">
+                    <option value="zh">中文</option>
+                    <option value="en">英语</option>
+                    <option value="ja">日语</option>
+                    <option value="ko">韩语</option>
+                    <option value="fr">法语</option>
+                    <option value="de">德语</option>
+                    <option value="es">西班牙语</option>
+                    <option value="ru">俄语</option>
+                    <option value="ar">阿拉伯语</option>
+                </select>
             </div>
+            <div class="settings-section">
+                <div class="settings-label">默认翻译引擎</div>
+                <div class="settings-description">文本翻译、批量翻译与文档翻译支持的两种真实引擎</div>
+                <select class="form-select" id="prefEngine" aria-label="默认翻译引擎">
+                    <option value="QWEN">大模型翻译（QWEN）</option>
+                    <option value="ALIBABA_CLOUD">阿里云机器翻译（ALIBABA_CLOUD）</option>
+                </select>
+            </div>
+            <div class="settings-actions">
+                <button type="button" class="btn btn-primary" id="saveSettingsBtn2"><i class="fas fa-save me-1"></i>保存设置</button>
+                <button type="button" class="btn btn-outline-secondary" id="resetSettingsBtn"><i class="fas fa-rotate-left me-1"></i>恢复默认</button>
+            </div>
+        </div>
 
-            <!-- 高级设置 -->
-            <div class="settings-card">
-                <div class="settings-header">
-                    <h2 class="h4 mb-0">高级设置</h2>
-                </div>
-                <div class="settings-section">
-                    <div class="settings-label">并发翻译数</div>
-                    <div class="settings-description">同时进行的翻译任务数量</div>
-                    <select class="form-select">
-                        <option>1</option>
-                        <option>2</option>
-                        <option selected>3</option>
-                        <option>5</option>
-                        <option>10</option>
-                    </select>
-                </div>
+        <div class="agent-card settings-card">
+            <div class="settings-header">
+                <h2 class="h5 mb-0">运行环境与能力（只读）</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="doc-table settings-env-table">
+                    <thead><tr><th>项目</th><th>说明</th></tr></thead>
+                    <tbody>
+                        <tr><td>在线翻译模型</td><td>环境变量 <code>DASHSCOPE_MODEL</code>（当前部署为 <code>deepseek-v4.1-flash-1017</code>），用于翻译、润色、质检等基础能力</td></tr>
+                        <tr><td>AI 智能体编排模型</td><td>环境变量 <code>DASHSCOPE_AGENT_MODEL</code>（当前部署为 <code>deepseek-v4.1-flash-1214</code>）；未配置密钥时自动规则降级</td></tr>
+                        <tr><td>翻译引擎</td><td><code>QWEN</code> 大模型翻译、<code>ALIBABA_CLOUD</code> 阿里云机器翻译</td></tr>
+                        <tr><td>AI 智能体</td><td>7 个平台工具，最多 6 步规划；执行步骤、工具入参/出参与耗时全部落库可回放</td></tr>
+                        <tr><td>文档翻译</td><td>支持 PDF、Word、Excel、PPT、TXT 等 8 种格式；译文与原件由后端流式代理下载</td></tr>
+                        <tr><td>对象存储</td><td>S3 兼容对象存储（RustFS，应用侧使用 MinIO Java SDK）</td></tr>
+                        <tr><td>接口鉴权</td><td>登录会话令牌（<code>Authorization: Bearer &lt;token&gt;</code>）；当前版本未开放独立 API Key，详见 <a href="/api-keys">API 鉴权说明</a></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-                <div class="settings-section">
-                    <div class="settings-label">超时设置</div>
-                    <div class="settings-description">翻译请求超时时间（秒）</div>
-                    <input type="number" class="form-control" value="30" min="5" max="300">
-                </div>
-
-                <div class="settings-section">
-                    <div class="settings-label">日志级别</div>
-                    <div class="settings-description">系统日志记录详细程度</div>
-                    <select class="form-select">
-                        <option>ERROR</option>
-                        <option>WARN</option>
-                        <option selected>INFO</option>
-                        <option>DEBUG</option>
-                    </select>
+        <div class="agent-card settings-card">
+            <div class="settings-header">
+                <h2 class="h5 mb-0">账号与安全</h2>
+            </div>
+            <div class="settings-section">
+                <p class="text-muted mb-3" style="font-size:.9rem;">修改个人昵称、邮箱或密码请前往个人资料页；模型 API Key 仅配置在服务器 <code>.env</code> 中，不会在页面展示或下发。</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary btn-sm" href="/profile"><i class="fas fa-user me-1"></i>前往个人资料</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="/api-keys"><i class="fas fa-key me-1"></i>API 鉴权说明</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="/help"><i class="fas fa-circle-question me-1"></i>使用帮助</a>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- 页面特定脚本 -->
-    <th:block th:fragment="page-scripts">
-        <script>
-            $(document).ready(function() {
-                // 保存设置
-                $('.btn-primary').on('click', function() {
-                    Utils.showToast('设置已保存', 'success');
+<th:block th:fragment="page-scripts">
+    <script>
+        (function () {
+            function toast(msg, type) {
+                try {
+                    if (typeof Utils !== 'undefined' && Utils && Utils.showToast) { Utils.showToast(msg, type || 'info'); return; }
+                } catch (e) { /* ignore */ }
+                alert(msg);
+            }
+            function fill() {
+                var p = (typeof Utils !== 'undefined' && Utils.getPrefs) ? Utils.getPrefs() : { sourceLanguage: 'auto', targetLanguage: 'zh', engine: 'QWEN' };
+                var s = document.getElementById('prefSourceLanguage');
+                var t = document.getElementById('prefTargetLanguage');
+                var e = document.getElementById('prefEngine');
+                if (s) s.value = p.sourceLanguage;
+                if (t) t.value = p.targetLanguage;
+                if (e) e.value = p.engine;
+            }
+            function save() {
+                var s = document.getElementById('prefSourceLanguage');
+                var t = document.getElementById('prefTargetLanguage');
+                var e = document.getElementById('prefEngine');
+                if (!s || !t || !e) return;
+                if (s.value !== 'auto' && s.value === t.value) {
+                    toast('源语言与目标语言不能相同，请重新选择', 'warning');
+                    return;
+                }
+                var saved = Utils.savePrefs({ sourceLanguage: s.value, targetLanguage: t.value, engine: e.value });
+                var label = function (code) { return (typeof Utils.langLabel === 'function' && Utils.langLabel(code)) || code; };
+                toast('设置已保存：' + label(saved.sourceLanguage) + ' → ' + label(saved.targetLanguage) + ' · ' + saved.engine, 'success');
+            }
+            function reset() {
+                Utils.savePrefs({});
+                fill();
+                toast('已恢复默认设置（自动检测 → 中文 · QWEN）', 'info');
+            }
+            function init() {
+                fill();
+                ['saveSettingsBtn', 'saveSettingsBtn2'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.addEventListener('click', save);
                 });
-
-                // 测试连接
-                $('.test-connection-btn').on('click', function() {
-                    const btn = $(this);
-                    const originalText = btn.html();
-                    btn.html('<span class="spinner-border spinner-border-sm me-1"></span>测试中...');
-                    btn.prop('disabled', true);
-
-                    // 模拟测试连接
-                    setTimeout(function() {
-                        Utils.showToast('连接测试成功', 'success');
-                        btn.html(originalText);
-                        btn.prop('disabled', false);
-                    }, 2000);
-                });
-            });
-        </script>
-    </th:block>
+                var r = document.getElementById('resetSettingsBtn');
+                if (r) r.addEventListener('click', reset);
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</th:block>
 </body>
 </html>

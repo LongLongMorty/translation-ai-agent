@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>关于我们 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles"></th:block>
+</head>
+<body>
+<th:block th:fragment="content">
+    <div class="doc-page">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">关于项目 · 软件体系结构课程大作业</p>
+                <h1>关于我们</h1>
+                <p>一个面向 AI Agent / 大模型应用方向的智能翻译平台，也是《软件体系结构》课程小组大作业。</p>
+            </div>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>项目定位</h2>
+            <p>「智能翻译助手（translation-ai-agent）」在既有翻译管理能力之上，接入真实大模型与自研 AI Agent 编排：把翻译、语言检测、术语检索与新增、译后润色、质量评估、点数查询封装为 7 个平台工具，由大模型自主规划、分步调用，并完整记录每一步的执行轨迹，支持历史回放与多轮会话上下文。</p>
+            <p>系统已部署到华为云 ECS，采用 Docker Compose 运行应用、MySQL、Redis 与 S3 兼容对象存储四个容器，公网可直接访问演示。</p>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>核心能力</h2>
+            <ul class="doc-steps">
+                <li><strong>AI 智能体：</strong>OpenAI 兼容 Function Calling 编排，支持多轮记忆与历史窗口；无密钥时自动规则降级。</li>
+                <li><strong>文本与批量翻译：</strong>QWEN 大模型与 ALIBABA_CLOUD 阿里云机器翻译双引擎，支持术语约束、语言检测、润色与质量评估。</li>
+                <li><strong>文档翻译：</strong>PDF / Word / Excel / PPT / TXT 等 8 种格式，异步任务进度轮询，译文与原件下载。</li>
+                <li><strong>账号与计费：</strong>手机号 + 密码 / 验证码登录、点数余额、会员方案、订单与模拟支付；仅在成功后扣点。</li>
+                <li><strong>数据与体验：</strong>真实翻译历史、个人资料、真实统计概览、术语库，全站 Apple 风格设计系统并支持浅色 / 深色主题。</li>
+            </ul>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>技术栈</h2>
+            <div class="doc-table-wrap">
+                <table class="doc-table">
+                    <thead><tr><th>层次</th><th>技术选型</th></tr></thead>
+                    <tbody>
+                        <tr><td>后端</td><td>Spring Boot 3.5.6、Spring MVC、Spring Data JPA、Spring Data Redis、Thymeleaf</td></tr>
+                        <tr><td>前端</td><td>Bootstrap 5、jQuery、Font Awesome、自研 Apple 风格设计系统（<code>proof-desk.css</code>）</td></tr>
+                        <tr><td>数据与存储</td><td>MySQL 8、Redis、S3 兼容对象存储（RustFS，使用 MinIO Java SDK 访问）</td></tr>
+                        <tr><td>大模型</td><td>OpenAI 兼容 Chat Completions 接口（阿里云百炼 MaaS）：在线翻译使用 <code>DASHSCOPE_MODEL</code>（当前 <code>deepseek-v4.1-flash-1017</code>），Agent 编排使用 <code>DASHSCOPE_AGENT_MODEL</code>（当前 <code>deepseek-v4.1-flash-1214</code>）</td></tr>
+                        <tr><td>部署</td><td>华为云 ECS（Huawei Cloud EulerOS 3.0）+ Docker Compose（app / mysql / redis / minio 四个容器）</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>仓库与文档</h2>
+            <p>源码、接口文档、架构说明与课程交付物均公开在 GitHub：</p>
+            <div class="doc-actions">
+                <a class="btn btn-primary btn-sm" href="https://github.com/LongLongMorty/translation-ai-agent" target="_blank" rel="noopener noreferrer"><i class="fab fa-github me-1"></i>translation-ai-agent</a>
+                <a class="btn btn-outline-primary btn-sm" href="/help"><i class="fas fa-circle-question me-1"></i>使用帮助</a>
+                <a class="btn btn-outline-secondary btn-sm" href="/contact"><i class="fas fa-envelope me-1"></i>联系我们</a>
+            </div>
+            <p class="doc-muted mt-3 mb-0">说明：本项目用于课程学习与演示，不提供商业级 SLA；演示账号与模型密钥仅用于课程验收，请勿用于生产环境。</p>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="page-scripts"></th:block>
+</body>
+</html>

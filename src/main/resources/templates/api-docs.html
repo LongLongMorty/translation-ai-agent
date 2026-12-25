@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>API 文档 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles"></th:block>
+</head>
+<body>
+<th:block th:fragment="content">
+    <div class="doc-page">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">开发者 · REST API 摘要</p>
+                <h1>API 文档</h1>
+                <p>平台全部接口均以 <code>/api</code> 为前缀，返回 JSON；除登录注册、会员方案、订单与模拟支付等公开接口外，其余接口需要登录态。</p>
+            </div>
+            <a class="btn btn-primary btn-sm" href="https://github.com/LongLongMorty/translation-ai-agent/blob/main/docs/API.md" target="_blank" rel="noopener noreferrer"><i class="fab fa-github me-1"></i>完整 API.md</a>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>鉴权方式</h2>
+            <p>登录接口 <code>POST /api/auth/login/phone</code> 请求体 <code>{"phone":"13900000001","password":"******"}</code>，成功后从响应 <code>data.token</code> 获取令牌。后续请求携带请求头：</p>
+            <p><code>Authorization: Bearer &lt;token&gt;</code>（也支持 <code>auth_token</code> Cookie）。未携带或令牌过期返回 HTTP 401。令牌保存在 Redis 中，登出接口 <code>POST /api/auth/logout</code> 会立即失效。</p>
+            <p class="doc-muted mb-0">当前版本未开放独立 API Key，详见 <a href="/api-keys">API Key 说明</a>。</p>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>通用响应格式</h2>
+            <p>多数接口返回统一包装：<code>{"success": true, "message": "...", "data": ..., "error": null}</code>；错误时 <code>success=false</code>，并配合 HTTP 400 / 401 / 402 / 409 等状态码。<code>/api/translation/history</code> 直接返回 Spring Data <code>Page</code> 对象（<code>content</code>、<code>totalElements</code>、<code>totalPages</code>、<code>number</code>、<code>size</code>）。</p>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>接口清单</h2>
+            <div class="doc-table-wrap">
+                <table class="doc-table">
+                    <thead><tr><th>模块</th><th>方法与路径</th><th>说明</th></tr></thead>
+                    <tbody>
+                        <tr><td>认证</td><td><span class="badge bg-primary">POST</span> <code>/api/auth/login/phone</code></td><td>手机号 + 密码登录，返回 token 与用户信息</td></tr>
+                        <tr><td>认证</td><td><span class="badge bg-primary">POST</span> <code>/api/auth/register/phone</code></td><td>手机号 + 密码注册（6~64 位）</td></tr>
+                        <tr><td>认证</td><td><span class="badge bg-secondary">POST</span> <code>/api/auth/logout</code></td><td>退出登录并删除服务端会话</td></tr>
+                        <tr><td>文本翻译</td><td><span class="badge bg-primary">POST</span> <code>/api/translation/translate</code></td><td>单条翻译；<code>translationEngine</code> 支持 <code>QWEN</code> / <code>ALIBABA_CLOUD</code>，成功后扣 1 点，失败不扣点</td></tr>
+                        <tr><td>文本翻译</td><td><span class="badge bg-primary">POST</span> <code>/api/translation/batch-translate</code></td><td>批量翻译（请求体为翻译请求数组）</td></tr>
+                        <tr><td>文本翻译</td><td><span class="badge bg-primary">POST</span> <code>/api/translation/detect-language</code></td><td>语言检测，请求体为原始 JSON 字符串</td></tr>
+                        <tr><td>文本翻译</td><td><span class="badge bg-primary">POST</span> <code>/api/translation/polish</code></td><td>译后润色（可带术语 / 风格约束）</td></tr>
+                        <tr><td>翻译历史</td><td><span class="badge bg-success">GET</span> <code>/api/translation/history</code></td><td>当前用户分页历史；支持 <code>keyword</code> / <code>sourceLanguage</code> / <code>targetLanguage</code> / <code>engine</code> / <code>days</code> / <code>page</code> / <code>size</code></td></tr>
+                        <tr><td>翻译历史</td><td><span class="badge bg-success">GET</span> <span class="badge bg-danger">DELETE</span> <code>/api/translation/history/{id}</code></td><td>查看 / 删除单条本人历史；非本人返回 400</td></tr>
+                        <tr><td>翻译历史</td><td><span class="badge bg-secondary">POST</span> <code>/api/translation/history/{id}/retranslate</code></td><td>重新翻译（<code>?engine=</code>，默认沿用原引擎）</td></tr>
+                        <tr><td>翻译历史</td><td><span class="badge bg-danger">DELETE</span> <code>/api/translation/history</code></td><td>清空当前用户全部翻译历史</td></tr>
+                        <tr><td>文档翻译</td><td><span class="badge bg-primary">POST</span> <code>/api/document/upload</code></td><td>上传文档（multipart），支持 PDF / DOCX / XLSX / PPTX / TXT 等</td></tr>
+                        <tr><td>文档翻译</td><td><span class="badge bg-success">GET</span> <code>/api/document/list</code></td><td>当前用户文档任务分页列表</td></tr>
+                        <tr><td>文档翻译</td><td><span class="badge bg-primary">POST</span> <code>/api/document/start/{id}</code></td><td>开始翻译（扣 10 点）</td></tr>
+                        <tr><td>文档翻译</td><td><span class="badge bg-success">GET</span> <code>/api/document/progress/{id}</code></td><td>查询任务进度与状态</td></tr>
+                        <tr><td>文档翻译</td><td><span class="badge bg-success">GET</span> <code>/api/document/download/{id}</code> · <code>/download-original/{id}</code></td><td>流式下载译文 / 原件（带鉴权与 Content-Disposition）</td></tr>
+                        <tr><td>AI 智能体</td><td><span class="badge bg-primary">POST</span> <code>/api/agent/tasks</code></td><td>提交任务 <code>{"message":"...","sessionId":"..."}</code>，返回最终答复与步骤时间线</td></tr>
+                        <tr><td>AI 智能体</td><td><span class="badge bg-success">GET</span> <code>/api/agent/tasks</code> · <code>/tasks/{id}</code> · <code>/tools</code></td><td>历史任务分页、任务详情（步骤 / 工具调用）与可用工具清单（7 个）</td></tr>
+                        <tr><td>术语库</td><td><span class="badge bg-success">GET</span> <span class="badge bg-primary">POST</span> <code>/api/terminology</code></td><td>按当前用户查询 / 新增术语</td></tr>
+                        <tr><td>术语库</td><td><span class="badge bg-warning text-dark">PUT</span> <span class="badge bg-danger">DELETE</span> <code>/api/terminology/{id}</code></td><td>更新 / 删除本人术语</td></tr>
+                        <tr><td>质量评估</td><td><span class="badge bg-primary">POST</span> <code>/api/quality/assess</code></td><td>四维质量评估（准确性 / 流畅性 / 一致性 / 完整性）</td></tr>
+                        <tr><td>点数</td><td><span class="badge bg-success">GET</span> <code>/api/points/balance</code></td><td>当前用户点数余额</td></tr>
+                        <tr><td>用户</td><td><span class="badge bg-success">GET</span> <span class="badge bg-warning text-dark">PUT</span> <code>/api/user/profile</code></td><td>获取 / 更新当前用户资料（昵称、邮箱）</td></tr>
+                        <tr><td>用户</td><td><span class="badge bg-warning text-dark">PUT</span> <code>/api/user/password</code></td><td>修改密码（校验当前密码，新密码 6~64 位）</td></tr>
+                        <tr><td>统计</td><td><span class="badge bg-success">GET</span> <code>/api/statistics/overview</code></td><td>当前用户真实统计：翻译次数、文档数、字符数、术语数、语言对与引擎分布</td></tr>
+                        <tr><td>会员</td><td><span class="badge bg-success">GET</span> <code>/api/membership/plans</code></td><td>会员方案（MONTHLY / QUARTERLY / YEARLY）</td></tr>
+                        <tr><td>订单支付</td><td><span class="badge bg-primary">POST</span> <code>/api/membership/order</code></td><td>创建会员订单；<code>GET /api/membership/orders?userId=</code>、<code>GET /api/membership/order/{orderNo}</code> 查询订单</td></tr>
+                        <tr><td>支付</td><td><span class="badge bg-primary">POST</span> <code>/api/payment/prepay</code> · <code>/pay</code> · <code>/confirm</code></td><td>模拟支付预下单、支付与确认回调</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="doc-muted mt-3 mb-0">请求 / 响应字段、错误码与示例详见仓库 <a href="https://github.com/LongLongMorty/translation-ai-agent/blob/main/docs/API.md" target="_blank" rel="noopener noreferrer">docs/API.md</a>。接口以实际代码为准。</p>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="page-scripts"></th:block>
+</body>
+</html>

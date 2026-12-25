@@ -44,6 +44,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         // 认证相关接口放行（登录、发送验证码、注册等）
                         "/api/auth/**",
+                        // 会员方案为公开定价信息，未登录也可读取
+                        "/api/membership/plans",
                         // 支付流程相关接口放行：用于手机端扫码确认与PC端轮询无需登录
                         "/api/payment/**",
                         "/api/membership/order",

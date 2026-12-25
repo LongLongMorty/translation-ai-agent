@@ -276,6 +276,12 @@
 
                 async function loadHistory() {
                     const tbody = $('historyTbody');
+                    if (typeof getAuthToken === 'function' && !getAuthToken()) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="history-empty"><i class="fas fa-lock me-1"></i>请先登录后查看翻译记录</td></tr>';
+                        $('historyPagination').innerHTML = '';
+                        $('historyPageInfo').textContent = '';
+                        return;
+                    }
                     tbody.innerHTML = '<tr><td colspan="7" class="history-empty"><i class="fas fa-circle-notch fa-spin"></i>正在加载翻译历史…</td></tr>';
                     try {
                         const res = await authorizedFetch(API_BASE + '?' + buildQuery(), { authPromptOn401: true });

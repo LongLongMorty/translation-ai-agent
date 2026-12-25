@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>联系我们 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles"></th:block>
+</head>
+<body>
+<th:block th:fragment="content">
+    <div class="doc-page">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">联系渠道 · 开源协作</p>
+                <h1>联系我们</h1>
+                <p>课程项目以 GitHub 为主要沟通渠道，问题、建议与缺陷都可以通过 Issue 反馈。</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="agent-card doc-card h-100">
+                    <h2><i class="fab fa-github me-2"></i>GitHub</h2>
+                    <p class="mb-2">项目维护者：<a href="https://github.com/LongLongMorty" target="_blank" rel="noopener noreferrer">@LongLongMorty</a></p>
+                    <p class="mb-2">源码仓库：<a href="https://github.com/LongLongMorty/translation-ai-agent" target="_blank" rel="noopener noreferrer">LongLongMorty/translation-ai-agent</a></p>
+                    <p class="mb-3">提交 Issue：<a href="https://github.com/LongLongMorty/translation-ai-agent/issues" target="_blank" rel="noopener noreferrer">Issues 列表</a>（缺陷 / 功能建议 / 文档纠错）</p>
+                    <div class="doc-actions">
+                        <a class="btn btn-primary btn-sm" href="https://github.com/LongLongMorty/translation-ai-agent/issues/new" target="_blank" rel="noopener noreferrer"><i class="fas fa-plus me-1"></i>新建 Issue</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="agent-card doc-card h-100">
+                    <h2><i class="fas fa-comment-dots me-2"></i>反馈建议</h2>
+                    <p>反馈时请尽量附上：页面路径 / 接口、复现步骤、期望结果与实际结果、浏览器或环境信息（如为界面问题可附截图），便于快速定位。</p>
+                    <p class="mb-3">也可以先查看 <a href="/feedback">意见反馈</a> 中的反馈模板与说明。</p>
+                    <div class="doc-actions">
+                        <a class="btn btn-outline-primary btn-sm" href="/feedback"><i class="fas fa-list-check me-1"></i>查看反馈模板</a>
+                        <a class="btn btn-outline-secondary btn-sm" href="/api-docs"><i class="fas fa-code me-1"></i>API 文档</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="agent-card doc-card mt-4">
+            <h2>课程说明</h2>
+            <p>本项目为《软件体系结构》课程小组大作业的演示作品，未提供商业客服或企业级技术支持。课程验收相关事项请联系小组课程渠道；项目使用与部署问题建议优先通过 GitHub Issues 沟通，以便留档与跟踪。</p>
+            <p class="doc-muted mb-0">如果你在仓库中发现安全相关问题（例如误提交的密钥），请直接通过 GitHub 私下联系维护者，不要在公开 Issue 中粘贴敏感信息。</p>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="page-scripts"></th:block>
+</body>
+</html>

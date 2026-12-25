@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>使用帮助 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles"></th:block>
+</head>
+<body>
+<th:block th:fragment="content">
+    <div class="doc-page">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">帮助中心 · 快速上手</p>
+                <h1>使用帮助</h1>
+                <p>从登录、文本翻译到文档翻译与 AI 智能体，几分钟了解平台的全部常用功能。</p>
+            </div>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>三步开始使用</h2>
+            <ol class="doc-steps">
+                <li><strong>登录：</strong>点击右上角「登录」，使用手机号 + 密码（6~64 位）登录，也可切换为手机验证码登录。课程演示账号：<code>13900000001</code> / <code>test123456</code>。</li>
+                <li><strong>在线翻译：</strong>在首页演示区或「在线翻译」页选择语言对与引擎，输入文本后点击「翻译」；支持语言检测、译后润色与翻译历史。</li>
+                <li><strong>AI 智能体：</strong>进入「AI 智能体」，点击快捷示例或直接输入任务（如“把‘人工智能正在改变世界’翻译成英文并评估质量”），Agent 会自主规划并调用平台工具，执行步骤全程落库可回放。</li>
+            </ol>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>功能入口</h2>
+            <div class="doc-table-wrap">
+                <table class="doc-table">
+                    <thead><tr><th>功能</th><th>入口</th><th>说明</th></tr></thead>
+                    <tbody>
+                        <tr><td>文本翻译</td><td><a href="/translate">/translate</a></td><td>支持 QWEN 大模型翻译与 ALIBABA_CLOUD 阿里云机器翻译，可开启术语约束与质量评估</td></tr>
+                        <tr><td>批量翻译</td><td><a href="/translate/batch">/translate/batch</a></td><td>一次添加多条文本或上传 <code>.txt</code> / <code>.csv</code> / <code>.xlsx</code> 文件，统一语言对与引擎后批量输出</td></tr>
+                        <tr><td>文档翻译</td><td><a href="/document">/document</a></td><td>支持 PDF、Word、Excel、PPT、TXT 等 8 种格式，上传后开始翻译并下载译文或原件</td></tr>
+                        <tr><td>AI 智能体</td><td><a href="/agent">/agent</a></td><td>7 个平台工具，最多 6 步规划；大模型不可用时自动规则降级</td></tr>
+                        <tr><td>翻译历史</td><td><a href="/history">/history</a></td><td>按关键词、语言对、引擎、时间筛选；支持详情、重新翻译、删除与清空</td></tr>
+                        <tr><td>术语库</td><td><a href="/terminology">/terminology</a></td><td>按账号隔离的术语管理，翻译与润色时自动注入术语约束</td></tr>
+                        <tr><td>质量评估</td><td><a href="/#quality-assessment">首页 · 质量评估</a></td><td>准确性、流畅性、一致性、完整性四维评分与改进建议</td></tr>
+                        <tr><td>个人资料 / 统计</td><td><a href="/profile">/profile</a> · <a href="/statistics">/statistics</a></td><td>查看并编辑昵称、邮箱，修改密码，查看当前账号的真实使用统计</td></tr>
+                        <tr><td>会员与订单</td><td><a href="/membership">/membership</a> · <a href="/orders">/orders</a></td><td>包月 / 包季 / 包年方案，订单与模拟支付流程</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>点数与会员</h2>
+            <ul class="doc-steps">
+                <li>文本翻译每次消耗 <strong>1 点</strong>，文档翻译每次消耗 <strong>10 点</strong>；<strong>仅在翻译成功后扣点</strong>，翻译失败不扣点。</li>
+                <li>新注册账号默认 0 点；开通会员可按方案获得每月翻译额度（用户实际扣点不足时优先使用点数余额，再使用会员额度）。</li>
+                <li>登录、查看历史、术语管理、统计与个人资料不消耗点数。</li>
+            </ul>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>AI 智能体说明</h2>
+            <ul class="doc-steps">
+                <li><strong>可用工具（7 个）：</strong><code>translate_text</code>、<code>detect_language</code>、<code>search_terminology</code>、<code>add_terminology</code>、<code>polish_text</code>、<code>assess_quality</code>、<code>get_points</code>。</li>
+                <li><strong>模型配置：</strong>在线翻译等基础能力使用环境变量 <code>DASHSCOPE_MODEL</code>，Agent 编排使用 <code>DASHSCOPE_AGENT_MODEL</code>，接入任意 OpenAI 兼容 Chat Completions 端点。</li>
+                <li><strong>规则降级：</strong>未配置大模型密钥或调用失败时自动切换规则编排，任务仍可完成，并在结果中标注「规则降级」。</li>
+                <li><strong>回放与继续：</strong>右侧历史任务可点击查看每一步的规划、工具入参/出参与耗时；「新会话」开启新的会话上下文。</li>
+            </ul>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>常见问题</h2>
+            <h3>没有登录可以直接翻译吗？</h3>
+            <p>首页演示区可以浏览与复制示例，但真正执行翻译、文档任务、历史、术语与 AI 智能体需要登录；未登录点击相应按钮会提示登录并弹出登录窗口。</p>
+            <h3>翻译失败了会扣点吗？</h3>
+            <p>不会。系统先校验点数/会员额度，只有在翻译成功并产生译文后才扣点并写入历史；失败响应中 <code>usedPoints=0</code>。</p>
+            <h3>文档翻译后如何下载？</h3>
+            <p>在文档任务列表中点击「下载译文」或「下载原件」，文件由后端流式代理下载，浏览器无需直接访问对象存储。</p>
+            <h3>更多接口与部署资料在哪里？</h3>
+            <p>查看 <a href="/api-docs">API 文档</a>、<a href="/api-keys">调用鉴权说明</a>，或前往 <a href="https://github.com/LongLongMorty/translation-ai-agent" target="_blank" rel="noopener noreferrer">GitHub 仓库</a> 阅读 README 与 docs 目录。</p>
+            <div class="doc-actions">
+                <a class="btn btn-primary btn-sm" href="/agent"><i class="fas fa-robot me-1"></i>打开 AI 智能体</a>
+                <a class="btn btn-outline-primary btn-sm" href="/api-docs"><i class="fas fa-code me-1"></i>API 文档</a>
+                <a class="btn btn-outline-secondary btn-sm" href="/feedback"><i class="fas fa-comment-dots me-1"></i>意见反馈</a>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="page-scripts"></th:block>
+</body>
+</html>

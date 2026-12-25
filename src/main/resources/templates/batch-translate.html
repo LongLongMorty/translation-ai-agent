@@ -384,6 +384,9 @@
 
         // 初始化
         document.addEventListener('DOMContentLoaded', function() {
+            if (typeof Utils !== 'undefined' && Utils && typeof Utils.applyPrefs === 'function') {
+                Utils.applyPrefs({ sourceLanguage: '#sourceLanguage', targetLanguage: '#targetLanguage', engine: '#translationEngine' });
+            }
             initializeEventListeners();
             updateUI();
         });
@@ -612,7 +615,7 @@
 
             textListContainer.innerHTML = textList.map(item => `
                 <div class="text-item">
-                    <button type="button" class="remove-btn" onclick="removeText('${item.id}')">
+                    <button type="button" class="remove-btn" onclick="removeText('${item.id}')" title="移除该条文本" aria-label="移除该条文本">
                         <i class="fas fa-times"></i>
                     </button>
                     <div class="text-content">${escapeHtml(item.text)}</div>

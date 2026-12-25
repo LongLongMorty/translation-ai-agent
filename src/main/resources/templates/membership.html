@@ -134,7 +134,13 @@
             let result = apiData;
             try { while (result && result.data) { result = result.data; } } catch (_) {}
             const plans = Array.isArray(result) ? result : [];
-            const get = (type, field, def) => (plans.find(p => p.type === type)?.[field] ?? def);
+            // /api/membership/plans 的 type 为枚举序号（MONTHLY=0, QUARTERLY=1, YEARLY=2），兼容字符串与名称
+            const TYPE_ORD = { MONTHLY: 0, QUARTERLY: 1, YEARLY: 2 };
+            const TYPE_NAME = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
+            const get = (type, field, def) => {
+                const hit = plans.find(p => String(p.type) === String(type) || String(p.type) === String(TYPE_ORD[type]) || p.name === TYPE_NAME[type]);
+                return (hit && hit[field] !== undefined && hit[field] !== null) ? hit[field] : def;
+            };
             document.getElementById('monthlyQuota').textContent = get('MONTHLY', 'monthlyQuota', 5000);
             document.getElementById('monthlyPrice').textContent = get('MONTHLY', 'price', 49);
             document.getElementById('quarterlyQuota').textContent = get('QUARTERLY', 'monthlyQuota', 5000);

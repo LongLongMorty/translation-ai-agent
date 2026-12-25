@@ -249,4 +249,13 @@ public interface TranslationRecordRepository extends JpaRepository<TranslationRe
      */
     @Query("SELECT tr.translationType, COUNT(tr) FROM TranslationRecord tr WHERE tr.userId = :userId GROUP BY tr.translationType ORDER BY COUNT(tr) DESC")
     List<Object[]> getTranslationTypeCountsByUserId(@Param("userId") Long userId);
+
+    /**
+     * 根据用户ID获取翻译引擎使用次数
+     *
+     * @param userId 用户ID
+     * @return 引擎名称与使用次数的统计结果
+     */
+    @Query("SELECT tr.translationEngine, COUNT(tr) FROM TranslationRecord tr WHERE tr.userId = :userId AND tr.translationEngine IS NOT NULL GROUP BY tr.translationEngine ORDER BY COUNT(tr) DESC")
+    List<Object[]> getEngineCountsByUserId(@Param("userId") Long userId);
 }

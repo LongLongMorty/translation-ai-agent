@@ -206,7 +206,15 @@
             }
 
             async function loadOrder() {
-                if (!orderNo) return;
+                if (!orderNo) {
+                    if (statusEl) {
+                        statusEl.className = 'alert alert-warning';
+                        statusEl.textContent = '缺少订单号，请从「我的订单」或「开通会员」页面发起支付。';
+                        statusEl.classList.remove('d-none');
+                    }
+                    if (payBtn) payBtn.disabled = true;
+                    return;
+                }
                 try {
                     const resp = await fetch(`/api/membership/order/${orderNo}`, { headers: { 'Accept': 'application/json' } });
                     const api = await resp.json();
@@ -252,6 +260,14 @@
             function bindOptions() {
                 document.querySelectorAll('.pay-option').forEach(card => {
                     card.addEventListener('click', () => {
+                        if (!orderNo) {
+                            if (statusEl) {
+                                statusEl.className = 'alert alert-warning';
+                                statusEl.textContent = '缺少订单号，请从「我的订单」或「开通会员」页面发起支付。';
+                                statusEl.classList.remove('d-none');
+                            }
+                            return;
+                        }
                         document.querySelectorAll('.pay-option').forEach(c => c.classList.remove('active'));
                         card.classList.add('active');
                         selected = { provider: card.dataset.provider, method: card.dataset.method };

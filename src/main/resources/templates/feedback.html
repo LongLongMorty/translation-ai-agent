@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::page-styles}, ~{::page-scripts})}">
+<head>
+    <title>意见反馈 - 智能翻译助手</title>
+    <th:block th:fragment="page-styles"></th:block>
+</head>
+<body>
+<th:block th:fragment="content">
+    <div class="doc-page">
+        <div class="apple-page-header">
+            <div>
+                <p class="pd-kicker">反馈渠道 · GitHub Issues</p>
+                <h1>意见反馈</h1>
+                <p>站内反馈提交暂未接入持久化存储，请通过 GitHub Issues 提交问题或建议。</p>
+            </div>
+            <a class="btn btn-primary btn-sm" href="https://github.com/LongLongMorty/translation-ai-agent/issues/new" target="_blank" rel="noopener noreferrer"><i class="fas fa-plus me-1"></i>新建 Issue</a>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>反馈模板</h2>
+            <p>为了便于定位问题，提交 Issue 时建议按下面结构填写（可直接复制）：</p>
+<pre class="doc-code" style="display:block; padding:.85rem 1rem; white-space:pre-wrap; word-break:break-word;">### 问题类型
+缺陷 / 功能建议 / 文档纠错
+
+### 涉及页面或接口
+例如：/agent、/document 或 GET /api/statistics/overview
+
+### 复现步骤
+1.
+2.
+
+### 期望结果
+
+### 实际结果（可附截图或控制台报错）
+
+### 环境
+浏览器 / 是否登录 / 浅色或深色主题 / 访问地址</pre>
+        </div>
+
+        <div class="agent-card doc-card">
+            <h2>提交前可以先看</h2>
+            <ul class="doc-steps">
+                <li>界面操作与功能入口说明：<a href="/help">使用帮助</a>、<a href="/about">关于我们</a></li>
+                <li>接口字段与调用方式：<a href="/api-docs">API 文档</a>、<a href="/api-keys">API 调用说明</a></li>
+                <li>源码与文档仓库：<a href="https://github.com/LongLongMorty/translation-ai-agent" target="_blank" rel="noopener noreferrer">LongLongMorty/translation-ai-agent</a></li>
+            </ul>
+            <div class="doc-actions">
+                <a class="btn btn-primary btn-sm" href="https://github.com/LongLongMorty/translation-ai-agent/issues/new" target="_blank" rel="noopener noreferrer"><i class="fab fa-github me-1"></i>前往 GitHub 提交</a>
+                <a class="btn btn-outline-secondary btn-sm" href="/contact"><i class="fas fa-envelope me-1"></i>联系我们</a>
+            </div>
+            <p class="doc-muted mt-3 mb-0">请勿在公开 Issue 中粘贴密码、登录令牌或大模型 API Key。</p>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="page-scripts"></th:block>
+</body>
+</html>
