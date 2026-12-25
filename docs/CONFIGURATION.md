@@ -32,7 +32,9 @@
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `DASHSCOPE_API_KEY` | 空 | 通义千问（DashScope）API Key；用于 `QWEN` 引擎、语言检测、译后润色、质量评估、客服回复 |
+| `DASHSCOPE_API_KEY` | 空 | 大模型 API Key；用于 Agent 规划/工具调用、`QWEN` 引擎、语言检测、译后润色、质量评估、客服回复 |
+| `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | OpenAI 兼容 Chat Completions 完整地址（需含 `/chat/completions`）；可指向百炼 MaaS 等兼容端点 |
+| `DASHSCOPE_MODEL` | `qwen3-max` | 模型名称/ID（如 `qwen-plus` 或端点提供的 `deepseek-v4.1-flash-1214`） |
 | `ALIYUN_ACCESS_KEY_ID` | `your-access-key-id` | 阿里云 AccessKey ID；用于 `ALIBABA_CLOUD` 机器翻译 |
 | `ALIYUN_ACCESS_KEY_SECRET` | `your-access-key-secret` | 阿里云 AccessKey Secret |
 
@@ -113,9 +115,9 @@
 | 配置项 | 当前值 | 说明 |
 | --- | --- | --- |
 | `ai.dashscope.enabled` | `true` | 声明项 |
-| `ai.dashscope.api-key` | `${DASHSCOPE_API_KEY:}` | DashScope API Key |
-| `ai.dashscope.chat.options.model` | `qwen3-max` | 聊天 / 翻译 / 润色 / 质量评估使用的模型（优先于顶层 `model`） |
-| `ai.dashscope.base-url`（代码默认） | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | DashScope OpenAI 兼容接口地址（可在 yml 中覆盖） |
+| `ai.dashscope.api-key` | `${DASHSCOPE_API_KEY:}` | 大模型 API Key（默认 DashScope） |
+| `ai.dashscope.chat.options.model` | `${DASHSCOPE_MODEL:qwen3-max}` | 聊天 / 翻译 / 润色 / 质量评估使用的模型（优先于顶层 `model`） |
+| `ai.dashscope.base-url` | `${DASHSCOPE_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}` | OpenAI 兼容 Chat Completions 完整地址（需包含 `/chat/completions`；支持切换到其他兼容端点，需模型支持 tools/function calling） |
 | `ai.dashscope.model`（代码默认） | `qwen-plus` | 未配置 `chat.options.model` 时的回退模型 |
 | `ai.dashscope.temperature`（代码默认） | `0.2` | 采样温度 |
 | `ai.aliyun.access-key-id` | `${ALIYUN_ACCESS_KEY_ID:your-access-key-id}` | 阿里云 AK |
@@ -123,7 +125,9 @@
 | `ai.aliyun.region` | `cn-hangzhou` | 区域 |
 | `ai.aliyun.endpoint` | `mt.cn-hangzhou.aliyuncs.com` | 机器翻译端点 |
 
-### 2.5 MinIO
+### 2.5 MinIO / S3 兼容对象存储
+
+> 应用通过 MinIO Java SDK 访问 S3 API；`docker-compose.yml` 中的 `minio` 服务使用 `rustfs/rustfs:latest`（MinIO 官方 Docker Hub 镜像已下架），环境变量仍沿用 `MINIO_*` 命名，应用无感。Compose 中 RustFS 控制台端口 9001，默认账号来自 `MINIO_ACCESS_KEY/MINIO_SECRET_KEY`。
 
 | 配置项 | 当前值 | 说明 |
 | --- | --- | --- |
@@ -265,7 +269,7 @@ java -jar target/translation-ai-agent-1.0.0.jar --spring.profiles.active=local
 | 场景 | 需要的配置 |
 | --- | --- |
 | 仅启动并浏览页面 | MySQL + Redis + MinIO 可用即可（其余使用默认值） |
-| 使用 `QWEN` 引擎 / 润色 / 质量评估 / 客服回复 | 配置 `DASHSCOPE_API_KEY` |
+| 使用 `QWEN` 引擎 / 润色 / 质量评估 / 客服回复 / Agent 大模型路径 | 配置 `DASHSCOPE_API_KEY`（非 DashScope 端点再配 `DASHSCOPE_BASE_URL` 完整 `/chat/completions` 地址与 `DASHSCOPE_MODEL`） |
 | 使用 `ALIBABA_CLOUD` 引擎 | 配置 `ALIYUN_ACCESS_KEY_ID` 与 `ALIYUN_ACCESS_KEY_SECRET` |
 | 使用真实支付宝 / 微信扫码支付 | 配置对应支付参数，并设置 `APP_BASE_URL` 为可访问地址 |
 | 订单 30 分钟自动取消 | 部署 RocketMQ，设置 `ROCKETMQ_NAME_SERVER` 与 `APP_MQ_ENABLED=true` |

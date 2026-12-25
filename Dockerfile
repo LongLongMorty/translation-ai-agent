@@ -6,9 +6,14 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
-# 先拷贝 pom.xml 并预下载依赖，提高后续构建缓存命中率
+# 可选：通过构建参数指定 Maven 镜像（例如华为云 https://repo.huaweicloud.com/repository/maven/）
+ARG MAVEN_MIRROR_URL=
 COPY pom.xml ./
-RUN mvn -B -q -DskipTests dependency:go-offline || true
+RUN mkdir -p /root/.m2 \
+    && if [ -n "$MAVEN_MIRROR_URL" ]; then \
+         printf '%s\n' "<settings><mirrors><mirror><id>custom-mirror</id><mirrorOf>central</mirrorOf><url>${MAVEN_MIRROR_URL}</url></mirror></mirrors></settings>" > /root/.m2/settings.xml; \
+       fi \
+    && mvn -B -q -DskipTests dependency:go-offline || true
 
 COPY src ./src
 RUN mvn -B -DskipTests package

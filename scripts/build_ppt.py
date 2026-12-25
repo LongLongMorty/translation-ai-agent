@@ -303,7 +303,7 @@ def build():
         "可规划、会调用工具、可追踪的翻译 Agent",
         "复用既有翻译/文档/对话/术语/质量评估/支付能力",
         "无 API Key 时规则降级，演示不依赖外网",
-        "Docker Compose 一键容器化 + 华为云 ECS 部署方案",
+        "Docker Compose 一键容器化 + 华为云 ECS 已实测部署（2026-12-25）",
         "完整课程交付文档 + 测试证据 + PPT/录屏脚本",
     ], title_color=PURPLE, fill=PURPLE_L, border="DDD6FE", size=12.5)
     card(s, Inches(8.85), Inches(1.55), Inches(3.93), Inches(4.95), "范围与边界", [
@@ -311,7 +311,7 @@ def build():
         "新增 Agent 子系统与 2 张表，不改既有核心业务逻辑",
         "云端只做 ECS + Docker Compose（SWR 可选）",
         "不接真实短信/支付回调；不深度适配云托管中间件",
-        "不伪造截图/录屏：由小组在 VM/ECS 实操补充",
+        "不伪造截图/录屏：页面实测截图已采集，VM/控制台截图由小组实操补充",
     ], title_color=GREEN, fill=GREEN_L, border="A7F3D0", size=12.5)
     add_rect(s, Inches(0.55), Inches(6.65), Inches(12.23), Inches(0.34), SKY, line=None)
     add_text(s, Inches(0.7), Inches(6.69), Inches(12.0), Inches(0.3),
@@ -326,7 +326,7 @@ def build():
         ["组长 / 架构师", "【待填】", "项目协调；总体架构与 ADR；Agent 编排/工具核心设计与评审；答辩主讲", "架构/CLAUDE 文档、Agent 核心、PPT"],
         ["后端开发", "【待填】", "工具集、统一 LLM 客户端、接口、单测、数据表与 SQL 修复", "service/agent、AgentController、04_agent_tables.sql"],
         ["后端 + 前端", "【待填】", "Agent 页面 agent.html、导航入口、SSE、本地接口/UI 冒烟与截图", "/agent 页面、SSE、本地冒烟与截图"],
-        ["运维 / 部署", "【待填】", "Dockerfile、Compose、prod profile；VMware 环境、镜像构建与华为云 ECS 部署", "Docker/Compose、VM 与云端截图"],
+        ["运维 / 部署", "【待填】", "Dockerfile、Compose、prod profile；镜像构建与华为云 ECS 部署（ECS 实测已完成）", "Docker/Compose、ECS 实测记录、VM/控制台截图"],
         ["测试 + 文档/演示", "【待填】", "测试回归、需求/设计/评估文档、Word/PPTX 生成、15 分钟录屏与答辩材料", "35 个测试通过、10 份文档、PPTX、录屏"],
     ]
     add_table(s, data, Inches(0.55), Inches(1.55), Inches(12.23), col_widths=[1.5, 1.0, 5.6, 4.1],
@@ -389,8 +389,8 @@ def build():
         "业务服务层：AgentService + 既有翻译/文档/对话/术语/质量/润色/认证/点数/会员/支付服务",
         "AI Agent 子系统（新增）：AgentOrchestrator · RuleBasedPlanner · DashscopeChatClient · AgentToolRegistry + 7 工具 · 任务/步骤记忆",
         "数据层：JPA 24 实体 / 25 张表 + 4 视图；新增 `agent_tasks`、`agent_steps`",
-        "基础设施：MySQL 8 · Redis · MinIO · RocketMQ（可选）· DashScope / 阿里云 MT（可选）",
-        "部署：多阶段 Dockerfile + Docker Compose（app + mysql + redis + minio）→ 华为云 ECS",
+        "基础设施：MySQL 8 · Redis · S3 兼容对象存储（RustFS 容器 / MinIO SDK）· RocketMQ（可选）· OpenAI 兼容大模型端点（默认 DashScope）/ 阿里云 MT（可选）",
+        "部署：多阶段 Dockerfile + Docker Compose（app + mysql + redis + minio/RustFS）→ 华为云 ECS（已实测 4 容器 healthy + 公网访问）",
     ], Inches(0.55), Inches(1.55), Inches(5.25), Inches(5.2), size=12.4, space_after=8)
     add_image_fit(s, os.path.join(DIAG, "architecture.png"), Inches(5.95), Inches(1.5), Inches(6.9), Inches(5.35))
     add_text(s, Inches(5.95), Inches(6.88), Inches(6.9), Inches(0.25),
@@ -439,7 +439,7 @@ def build():
     # ---------------- Slide 9 LLM 客户端封装 ----------------
     s = new_slide(prs, 9, "LLM 接入：统一客户端 DashscopeChatClient", "OpenAI 兼容协议 · 零新增依赖 · 超时与异常统一")
     card(s, Inches(0.55), Inches(1.55), Inches(5.9), Inches(4.95), "设计要点（ADR-01）", [
-        "复用现有 `DashscopeProperties`：base-url / model（`qwen3-max`）/ api-key / temperature；可通过环境变量切换 OpenAI 兼容端点",
+        "复用现有 `DashscopeProperties`：base-url / model / api-key / temperature；`DASHSCOPE_API_KEY` + `DASHSCOPE_BASE_URL`（完整 `/chat/completions` 地址）+ `DASHSCOPE_MODEL` 可切换任意 OpenAI 兼容端点",
         "请求：`messages`（system/user/assistant(tool_calls)/tool）+ `tools` + `tool_choice=auto`",
         "响应解析：`content`、`tool_calls[]{id,name,arguments}`、`usage`、`finish_reason`",
         "超时 `app.agent.timeout-seconds=60s`；4xx/5xx/超时统一包装 `AgentLlmException`（401 提示检查 Key）",
@@ -454,7 +454,7 @@ def build():
         "POST ${ai.dashscope.base-url}\n"
         "Authorization: Bearer ${DASHSCOPE_API_KEY}\n"
         "{\n"
-        "  \"model\": \"qwen3-max\",\n"
+        "  \"model\": \"${DASHSCOPE_MODEL:-qwen3-max}\",\n"
         "  \"messages\": [system, user, assistant(tool_calls), tool],\n"
         "  \"tools\": [\n"
         "    {\"type\":\"function\",\"function\":{\n"
@@ -472,24 +472,24 @@ def build():
     add_text(s, Inches(6.88), Inches(2.18), Inches(5.72), Inches(4.1), code, size=10.2, color="E2E8F0",
              font="Consolas", line_spacing=1.2)
     add_notes(s, "封装上我们做了一个统一的 OpenAI 兼容客户端，既能对接通义千问 qwen3-max，也能通过环境变量切换其他兼容端点；"
-                 "所有异常统一成一种类型，编排器据此决定降级。")
+                 "我们已用兼容端点 deepseek-v4.1-flash-1214 实测多步 function calling；所有异常统一成一种类型，编排器据此决定降级。")
 
     # ---------------- Slide 10 降级与可观测 ----------------
-    s = new_slide(prs, 10, "降级策略与可观测性：无 Key 也能稳定演示", "两张表 + 时间线 + Actuator 指标")
+    s = new_slide(prs, 10, "降级策略与可观测性：真实大模型 + 无 Key 降级双路径", "两张表 + 时间线 + Actuator 指标")
     add_bullets(s, [
+        "双路径均已实测：真实兼容端点 `deepseek-v4.1-flash-1214`（`fallback=false`、7 步、模型自主规划 `translate_text→assess_quality`）与无 Key 规则降级",
         "未配置 `DASHSCOPE_API_KEY` → 规则规划器（关键词意图；文本/目标语言抽取；`{{tool.field}}` 占位符）",
         "模型异常且尚无观察 → 规则降级；已有观察 → 模板汇总；循环超限 → 任务 FAILED + ERROR 步骤",
         "非法 JSON 参数 / 未知工具 / 工具异常 → 记录 FAILED 步骤并回填错误，模型可恢复",
-        "`agent_tasks`（状态·工具·模型·Token·降级·耗时）+ `agent_steps`（5 类步骤·入出参截断·耗时）",
         "Actuator 实测：`/actuator/health`=`{\"status\":\"UP\"}`；`/actuator/metrics`、`/actuator/prometheus` 均 200",
-        "页面 `/agent`：快捷示例 + 答复卡片 + 步骤时间线（入出参折叠）+ 历史任务 + 工具清单",
-    ], Inches(0.55), Inches(1.55), Inches(5.65), Inches(5.25), size=11.9, space_after=7)
-    # 右侧截图（竖长图，限制高度）
-    add_image_fit(s, os.path.join(SHOT, "ui-agent-result.png"), Inches(6.45), Inches(1.45), Inches(6.35), Inches(5.35))
+        "页面 `/agent`：答复卡片 + 步骤时间线（入出参折叠）+ 历史任务 + 工具清单；纯文本最终答复",
+    ], Inches(0.55), Inches(1.55), Inches(5.65), Inches(5.25), size=11.4, space_after=6)
+    # 右侧截图（真实大模型实测）
+    add_image_fit(s, os.path.join(SHOT, "ui-agent-llm-result.png"), Inches(6.45), Inches(1.45), Inches(6.35), Inches(5.35))
     add_text(s, Inches(6.45), Inches(6.84), Inches(6.35), Inches(0.25),
-             "本地实测截图：无 Key 规则降级任务（7 步，COMPLETED）", size=9, color=GRAY, align=PP_ALIGN.CENTER)
-    add_notes(s, "为保证课堂演示和离线环境稳定，Agent 内置规则降级路径；本地无 Key 实测 5 类意图全部完成，"
-                 "页面无 JS 报错，Actuator 三个端点均 200。")
+             "实测截图：真实大模型 deepseek-v4.1-flash-1214（7 步、fallback=false）", size=9, color=GRAY, align=PP_ALIGN.CENTER)
+    add_notes(s, "为保证课堂演示和离线环境稳定，Agent 内置规则降级路径；同时我们已用兼容端点实测真实大模型："
+                 "模型自主规划 translate_text → assess_quality，7 步完成、fallback=false，页面无 JS 报错，Actuator 端点均 200。")
 
     # ---------------- Slide 11 数据模型与接口 ----------------
     s = new_slide(prs, 11, "数据模型与接口设计", "25 张基础表 + 4 视图；新增 agent_tasks / agent_steps")
@@ -514,7 +514,7 @@ def build():
         ("2 质量属性效用树", "可用性·可修改性·安全·可测试·可部署·可观测·性能"),
         ("3 场景清单", "10 个高/中优先级场景（S1~S10）"),
         ("4 逐场景分析", "架构决策 × 敏感点/权衡点/风险/非风险"),
-        ("5 证据与改进", "35 测试、接口/UI 冒烟、Actuator、SQL 验证；待补项如实列出"),
+        ("5 证据与改进", "35 测试、真实 LLM 7 步、ECS 4 容器 healthy、接口/UI 冒烟、Actuator、SQL 验证；遗留项如实列出"),
     ]
     for i, (t, d) in enumerate(steps):
         y = Inches(1.55 + i * 0.98)
@@ -532,19 +532,19 @@ def build():
         "S2 可靠性：LLM 异常/超时/超步数 → 降级或 FAILED → **单测覆盖**",
         "S3 安全：未登录 401；用户 B 读用户 A 任务 400 “任务不存在” → **实测通过**",
         "S4 可修改性：新增工具只增 1 个类、0 控制器改动 → **7 工具验证**",
-        "S6 可部署性：Compose 配置合法、prod jar 本地验证 → **Docker 实跑待 VM**",
+        "S6 可部署性：ECS 上 `docker compose up -d --build` 4 容器 healthy、公网 `/agent` 实测 → **实测通过**",
         "S10 可测试性：35 个测试离线通过（8 类测试） → **实测通过**",
     ], Inches(6.82), Inches(2.02), Inches(5.85), Inches(2.48), size=10.4, space_after=3)
     add_rect(s, Inches(6.65), Inches(4.75), Inches(6.13), Inches(1.95), AMBER_L, line="FDE68A",
              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.05)
     add_text(s, Inches(6.85), Inches(4.84), Inches(5.8), Inches(0.3), "评估结论与主要遗留风险", size=13.5, bold=True, color=AMBER)
     add_bullets(s, [
-        "满足：本地可用性/降级、可修改性、可测试性、可观测性、演示级性能",
+        "满足：本地与华为云 ECS 实测满足可用性/降级、可修改性、可测试性、可部署性、可观测性、演示级性能",
         "基本满足：安全（生产需收紧 CORS/Actuator/默认密钥）",
-        "待补验证：Docker 镜像实构建与 Compose 启动；真实 Key 的 LLM function calling；华为云 ECS 实部署；并发压测",
-    ], Inches(6.82), Inches(5.18), Inches(5.85), Inches(1.45), size=10.4, space_after=3)
+        "遗留待补：VMware 内复跑与终端截图；控制台 HW-01/02 截图；复杂文档格式与支付/短信端到端；并发压测",
+    ], Inches(6.82), Inches(5.18), Inches(5.85), Inches(1.45), size=10.2, space_after=3)
     add_notes(s, "评估不是只写结论。我们按 ATAM 的输入—步骤—场景分析完整走了一遍；"
-                 "每个场景都对应到具体架构决策和实际证据，未验证的 Docker/云上部署也明确列在风险与改进中。")
+                 "每个场景都对应到具体架构决策和实际证据，Docker 构建、ECS 部署与真实大模型调用均已完成实测，尚未补齐的 VMware 与控制台截图如实列在遗留项。")
 
     # ---------------- Slide 13 权衡与风险 ----------------
     s = new_slide(prs, 13, "关键架构权衡与风险缓解（ADR 摘要）", "每个选择都有代价：明确记录权衡、风险与 Non-Goals")
@@ -562,7 +562,7 @@ def build():
     add_rect(s, Inches(0.55), Inches(6.08), Inches(12.23), Inches(0.76), RED_L, line="FECACA",
              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.08)
     add_text(s, Inches(0.72), Inches(6.16), Inches(11.9), Inches(0.62),
-             "风险缓解重点：R-01 Docker 实跑待 VM/ECS 验证（`docker compose config` 已通过，prod jar 已本地验证）· R-02 真实 Key 演示待补（规则降级 + Mock 单测兜底）· "
+             "风险缓解重点：R-01 已在华为云 ECS 实测（4 容器 healthy、公网 `/agent` 与文档翻译通过；`quay.io` 镜像兜底）· R-02 已用兼容端点实测 7 步 function calling · "
              "R-05 生产需收紧 CORS/Actuator/默认密钥 · R-07 SSE 任务重启丢失（演示可接受，后续可加恢复扫描）",
              size=10.6, color="7F1D1D", line_spacing=1.3)
     add_notes(s, "架构没有“全都要”。比如自研 LLM 客户端换来零新依赖与回归安全，代价是协议维护；"
@@ -572,22 +572,22 @@ def build():
     s = new_slide(prs, 14, "Docker 容器化封装：一键启动全套依赖", "多阶段镜像 · 4 容器编排 · 健康检查 · 配置外置")
     add_bullets(s, [
         "多阶段 `Dockerfile`：`maven:3.9-eclipse-temurin-21` 构建 → `eclipse-temurin:21-jre` 运行；非 root `appuser`；`HEALTHCHECK → /actuator/health`；默认 `prod` profile",
-        "`docker-compose.yml` 4 服务：`app` + `mysql:8.0` + `redis:7-alpine` + `minio/minio`；健康检查 + `depends_on: service_healthy`",
-        "MySQL 首次启动只读挂载 `database/01~04*.sql` 自动建表初始化（不挂载真实数据 dump）；4 个数据卷持久化",
-        "配置外置 `.env`：数据库密码 / MinIO 密钥 / JWT_SECRET / 可选 DASHSCOPE_API_KEY / 端口 / APP_BASE_URL；`.dockerignore` 排除大文件",
-        "本地已校验：`docker compose config` 输出 4 服务；prod profile jar 本地运行 `/actuator/health`=UP",
-        "待小组补：在 VMware/ECS 执行 `docker compose up -d --build` 并补 DKR-01~06 截图",
-    ], Inches(0.55), Inches(1.55), Inches(5.55), Inches(5.3), size=11.6, space_after=8)
+        "`docker-compose.yml` 4 服务：`app` + `mysql:8.0` + `redis:7-alpine` + `rustfs/rustfs`（S3 兼容对象存储，替代已下架的 MinIO 官方镜像，应用仍走 MinIO SDK 无改动）；健康检查 + `depends_on: service_healthy`",
+        "MySQL 首次启动只读挂载 `database/01~04*.sql` 自动建表初始化（不挂载真实数据 dump）；5 个数据卷持久化（含 `minio-data/minio-logs`）",
+        "配置外置 `.env`：数据库密码 / 对象存储密钥 / JWT_SECRET / DASHSCOPE_API_KEY、BASE_URL、MODEL / 端口 / APP_BASE_URL / MAVEN_MIRROR_URL / JAVA_OPTS；`.dockerignore` 排除大文件",
+        "**华为云 ECS 实测**：`docker compose build app` 约 407s 成功；4 容器全部 `healthy`；日志 `已创建 MinIO 桶: translation-dev`",
+        "遗留：VMware 内复跑并补 DKR-01~06 终端截图；控制台 HW-01/02 截图由小组补充",
+    ], Inches(0.55), Inches(1.55), Inches(5.55), Inches(5.3), size=11.2, space_after=7)
     add_image_fit(s, os.path.join(DIAG, "deployment.png"), Inches(6.2), Inches(1.5), Inches(6.6), Inches(5.25))
     add_text(s, Inches(6.2), Inches(6.84), Inches(6.6), Inches(0.25),
              "容器化与华为云部署拓扑（assets/diagrams/deployment.png）", size=9, color=GRAY, align=PP_ALIGN.CENTER)
     add_notes(s, "容器化做到一条命令起全套：数据库首次自动执行建表与初始化脚本，应用等三个依赖健康后再启动；"
-                 "镜像里不含任何密钥和测试数据，全部通过 .env 注入。")
+                 "对象存储原计划用 MinIO，但官方镜像已下架，我们改用 S3 兼容的 RustFS，应用代码一行没改；镜像里不含任何密钥，全部通过 .env 注入。")
 
     # ---------------- Slide 15 华为云 ----------------
-    s = new_slide(prs, 15, "华为云 ECS 部署方案（Docker Compose）", "作业推荐华为云 · 已确认口径：ECS + Docker Compose（SWR 可选）")
-    flow = ["创建 ECS + EIP\n2C4G / Ubuntu 22.04", "安全组\n放行 22 / 7002（可选 9001）", "安装 Docker\n与 Compose 插件",
-            "上传代码/克隆\n并配置 .env", "compose up -d --build\n健康检查 + 日志", "浏览器访问\n/agent + Actuator"]
+    s = new_slide(prs, 15, "华为云 ECS 部署：已实测上线（Docker Compose）", "实测：Huawei Cloud EulerOS 3.0 · 2 vCPU / 4 GiB · Docker 26.1.3 + Compose v2.27.0")
+    flow = ["创建 ECS + EIP\n实测 EulerOS 3.0 / 2C4G", "安全组\n放行 22 / 7002（可选 9001）", "安装 Docker\n（华为云 docker-ce 源）",
+            "上传代码/打包\n并配置 .env（600）", "compose up -d --build\n4 容器全部 healthy", "公网访问 /agent\n真实大模型 7 步 + Actuator"]
     for i, txt in enumerate(flow):
         x = Inches(0.55 + i * 2.06)
         add_rect(s, x, Inches(1.7), Inches(1.88), Inches(1.25), SKY if i % 2 == 0 else PURPLE_L,
@@ -603,44 +603,46 @@ def build():
         "运维：`docker compose logs/ps/restart`、mysqldump 备份、数据卷备份",
         "演示结束及时释放 ECS/EIP，避免继续计费",
     ], size=10.8)
-    card(s, Inches(4.85), Inches(3.25), Inches(4.0), Inches(3.35), "SWR 镜像仓库（可选）", [
-        "`docker tag → docker push` 推送镜像到 SWR",
-        "ECS `docker pull` 后 Compose 用 `image:` 替代本地 build",
-        "演示“镜像发布与分发”，与源码部署解耦",
-        "口令/登录指令来自 SWR 控制台",
-    ], title_color=AMBER, fill=AMBER_L, border="FDE68A", size=10.8)
+    card(s, Inches(4.85), Inches(3.25), Inches(4.0), Inches(3.35), "实测结果与避坑（2026-12-25）", [
+        "4 容器 healthy：app / mysql / redis / minio(RustFS)",
+        "`/actuator/health`=UP，metrics/prometheus 200",
+        "公网 `/agent`：真实大模型 7 步、7679ms（`ui-agent-cloud.png`）",
+        "文档翻译：上传→异步翻译（约4~5s）→下载中文译文 200",
+        "避坑：`MAVEN_MIRROR_URL` 加速构建；RustFS 走 `quay.io` 拉取后 tag；HSS SSH 封禁用 VNC 解封",
+    ], title_color=AMBER, fill=AMBER_L, border="FDE68A", size=10.2)
     card(s, Inches(9.05), Inches(3.25), Inches(3.73), Inches(3.35), "验证与截图清单", [
-        "HW-01 ECS 实例详情（规格/镜像/EIP）",
-        "HW-02 安全组入方向规则",
-        "HW-03 SSH 安装 Docker 版本输出",
-        "HW-04 公网访问 /agent + health UP",
-        "HW-05（可选）SWR 镜像列表",
-        "状态：步骤已写入 07 文档，截图待小组补",
-    ], title_color=GREEN, fill=GREEN_L, border="A7F3D0", size=10.5)
+        "HW-01 ECS 实例详情（待小组补）",
+        "HW-02 安全组入方向规则（待小组补）",
+        "HW-03 Docker/Compose 版本（实测 26.1.3 / v2.27.0）",
+        "HW-04 公网 /agent 实测：`ui-agent-cloud.png` ✓",
+        "HW-05（可选）SWR 镜像列表（待补）",
+        "详见 07 文档 6.1 实测记录",
+    ], title_color=GREEN, fill=GREEN_L, border="A7F3D0", size=10.3)
     add_notes(s, "云端我们选择了作业推荐且成本可控的华为云 ECS 方案，把镜像、编排和配置原样搬到云上；"
-                 "本地已用同一构建产物验证 prod profile，云上截图由我们在验收前补齐。")
+                 "我们在 ECS 上完成了真实构建部署：4 容器 healthy，公网访问真实大模型 7 步并截图，文档翻译上传→翻译→下载端到端通过；"
+                 "只有控制台实例/安全组页面截图由小组补拍。")
 
     # ---------------- Slide 16 测试与验证 ----------------
-    s = new_slide(prs, 16, "测试与验证证据", "自动化测试 + 本地端到端冒烟，如实标注未覆盖项")
+    s = new_slide(prs, 16, "测试与验证证据", "自动化测试 + 本地/云端端到端实测，如实标注遗留项")
     kpis = [
         ("35", "单元测试通过\n（8 个测试类）", BLUE, SKY),
         ("32", "新增 Agent 测试\n（6/8/3/7/8）", PURPLE, PURPLE_L),
         ("261", "主源码文件编译通过\n（JDK 17 覆盖验证）", BLUE, SKY),
         ("25 + 4", "基础表 + 视图\nMySQL 8 初始化通过", GREEN, GREEN_L),
-        ("7", "本地 Agent 步骤\n示例任务 7 步", AMBER, AMBER_L),
+        ("4/4", "ECS 容器 healthy\n真实 LLM 7 步 / 文档翻译", AMBER, AMBER_L),
     ]
     for i, (num, label, c, f) in enumerate(kpis):
         kpi_card(s, Inches(0.55 + i * 2.48), Inches(1.55), Inches(2.33), Inches(1.25), num, label, color=c, fill=f)
     add_bullets(s, [
         "**单元测试**：`mvn -B -Djava.version=17 test` → `Tests run: 35, Failures: 0, Errors: 0`；`DashscopeChatClientTest(6)`、`RuleBasedPlannerTest(8)`、`AgentToolRegistryTest(3)`、`AgentOrchestratorTest(7)`、`AgentServiceImplTest(8)` + 既有 3 个文档翻译器测试",
-        "**本地接口冒烟**：无 Key（规则降级）5 类意图全部 COMPLETED —— 翻译+评估（译文/质量 80 分/建议）、语言检测、术语检索、点数、翻译+润色；未登录 401；用户 B 读 A 任务 → 400 “任务不存在”",
-        "**SSE 实测**：事件序列 `plan, plan, tool_call, tool_result, tool_call, tool_result, final`；响应 `text/event-stream`",
-        "**页面实测（Playwright + Chromium）**：`/agent` 7 个工具渲染、提交任务后 7 步时间线、历史刷新、语言检测第二次任务；console/page 错误 0；截图见 assets/screenshots/",
-        "**配置与运行**：`docker compose config --services` → `minio mysql redis app`；prod profile 本地运行 `/actuator/health`=UP、metrics/prometheus=200、无 SQL 调试日志",
-        "**未覆盖（如实列出）**：Docker 镜像实构建/Compose 启动（daemon 未启动）；真实 Key 的 LLM 端到端；华为云 ECS 实部署；并发压测",
-    ], Inches(0.55), Inches(3.0), Inches(12.23), Inches(3.6), size=11.4, space_after=6)
+        "**本地接口/页面冒烟**：无 Key 5 类意图 COMPLETED；未登录 401、越权 400；SSE 7 条事件；Playwright `/agent` 无 JS 报错（`ui-agent-result.png` 等）",
+        "**真实大模型**（兼容端点 `deepseek-v4.1-flash-1214`，`fallback=false`）：翻译+评估 7 步 ≈8~10s、tokens≈6.2k~6.8k；点数查询 4 步；语言检测 `fr`；术语新增/检索；翻译+润色 7 步；截图 `ui-agent-llm-result.png`",
+        "**华为云 ECS 实测**：`docker compose build app` 成功、4 容器 healthy、Actuator UP/metrics/prometheus 200；公网 `/agent` 真实大模型 7 步（`ui-agent-cloud.png`）；TXT 文档上传→翻译→下载 200（RustFS 读写正常）",
+        "**配置与运行**：`docker compose config --services` → `minio mysql redis app`；prod profile 本地运行无 SQL 调试日志",
+        "**遗留项（如实列出）**：VMware 内复跑与终端截图；控制台 HW-01/02/05 截图；复杂文档格式与支付/短信端到端；并发压测",
+    ], Inches(0.55), Inches(3.0), Inches(12.23), Inches(3.6), size=10.7, space_after=4)
     add_notes(s, "32 个新增 Agent 单测不依赖网络和数据库，覆盖 LLM 循环、降级、最大步数、非法参数与越权；"
-                 "本地端到端也跑了全部接口和页面，没做的两项我们也在文档中如实列出。")
+                 "本地与华为云 ECS 都完成了真实大模型和文档翻译的端到端实测；还差的是 VMware 复跑、控制台截图和录屏，文档中如实列出。")
 
     # ---------------- Slide 17 演示与备用 ----------------
     s = new_slide(prs, 17, "现场演示流程与备用方案", "同一页面自动适配：有 Key 走 LLM function calling，无 Key 走规则降级")
@@ -655,7 +657,7 @@ def build():
         "无 Key / DashScope 不可达：直接用规则降级路径演示，功能闭环完整",
         "Docker/依赖未就绪：使用已打包 jar 本地运行，或播放 15 分钟录屏",
         "MySQL/Redis 启动失败：播放录屏 + 展示已保存截图（ui-agent-result.png 等）",
-        "云端不可用：展示控制台截图（HW-01~04，验收前补）",
+        "云端不可用：展示公网实测截图 `ui-agent-cloud.png` 与 07 文档 6.1 实测输出（控制台截图待补）",
     ], title_color=AMBER, fill=AMBER_L, border="FDE68A", size=11.2)
     add_image_fit(s, os.path.join(SHOT, "ui-agent-detect.png"), Inches(6.75), Inches(1.55), Inches(6.05), Inches(4.75))
     add_text(s, Inches(6.75), Inches(6.36), Inches(6.05), Inches(0.3),
@@ -668,16 +670,16 @@ def build():
     card(s, Inches(0.55), Inches(1.55), Inches(6.05), Inches(4.65), "完成情况与收获", [
         "AI Agent 子系统：编排循环 + 7 工具 + 令牌/步骤记忆 + 规则降级 + 异常隔离",
         "LLM 封装：统一 OpenAI 兼容客户端，超时/异常规范，6 个单测",
-        "可观测与部署：agent_tasks/agent_steps、Actuator/Prometheus、多阶段 Docker + Compose、华为云 ECS 手册",
-        "证据化交付：35 个测试通过、MySQL 01~04 验证、接口/UI 冒烟、10 份文档 + Word/PPTX",
+        "可观测与部署：agent_tasks/agent_steps、Actuator/Prometheus、多阶段 Docker + Compose、华为云 ECS 实测上线",
+        "证据化交付：35 个测试通过、MySQL 01~04 验证、真实 LLM 7 步（本地+云端）、ECS 文档翻译端到端、10 份文档 + Word/PPTX",
         "收获：理解 Agent 循环/工具协议/Prompt 与上下文工程；掌握场景法/轻量 ATAM 的权衡与证据化评估",
-    ], size=11.9)
+    ], size=11.7)
     card(s, Inches(6.8), Inches(1.55), Inches(5.98), Inches(2.35), "后续工作", [
-        "有 Key 后实测并录制真实 LLM function calling 演示；VM/ECS 完成镜像构建与云端截图",
+        "补齐 VMware 复跑、控制台 HW-01/02 截图与小组信息；录制 15 分钟演示视频",
         "生产加固：CORS 白名单、Actuator 内网化、强制 JWT_SECRET、ddl-auto=validate + 迁移工具",
-        "测试增强：Testcontainers 集成测试、Playwright E2E、并发压测与限流",
+        "测试增强：Testcontainers 集成测试、Playwright E2E、并发压测与限流；复杂文档格式验证",
         "可平滑迁移 Spring AI 1.0 GA ChatClient；扩展更多工具与多 Agent 协作（评估后）",
-    ], title_color=PURPLE, fill=PURPLE_L, border="DDD6FE", size=11.3)
+    ], title_color=PURPLE, fill=PURPLE_L, border="DDD6FE", size=11.1)
     add_text(s, Inches(6.8), Inches(4.25), Inches(5.98), Inches(0.9), "谢谢！欢迎老师与同学提问", size=28, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
     add_text(s, Inches(6.8), Inches(5.2), Inches(5.98), Inches(0.95),
              "项目仓库：github.com/LongLongMorty/translation-ai-agent\n交付物：deliverables/（01~10 文档 · Word · PPTX · 图表 · 截图）",

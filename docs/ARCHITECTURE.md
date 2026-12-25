@@ -19,7 +19,7 @@
 | 业务服务层 | `service/`、`service/impl/` | 翻译、文档翻译、对话翻译、术语库、质量评估、润色、认证、点数、会员、订单支付 |
 | 领域能力层 | `service/translation/`、`service/llm/`、`service/file/`、`service/sse/`、`payment/`、`mq/` | 翻译引擎适配、RAG、文档翻译器、SSE 推送、支付渠道、延迟取消消息 |
 | 数据访问层 | `repository/`、`entity/`、`dto/`、`enums/`、`converter/` | Spring Data JPA 仓库、实体、请求/响应模型、枚举与转换器 |
-| 基础设施 | MySQL、Redis、MinIO、RocketMQ（可选）、DashScope、阿里云 MT、支付宝 / 微信支付 | 持久化、会话、对象存储、消息、AI 与支付外部依赖 |
+| 基础设施 | MySQL、Redis、S3 兼容对象存储（应用用 MinIO Java SDK；Docker Compose 中为 RustFS）、RocketMQ（可选）、OpenAI 兼容大模型端点（默认 DashScope）、阿里云 MT、支付宝 / 微信支付 | 持久化、会话、对象存储、消息、AI 与支付外部依赖 |
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
         F --> N[QwenTranslationService]
         G --> O[DocumentFileTranslator 工厂]
         H --> P[QwenChatService / SSE]
-        J --> Q[DashScope Chat Completions]
+        J --> Q[OpenAI 兼容 Chat Completions<br/>默认 DashScope / 可由环境变量指定兼容端点与模型]
         K --> R[PaymentChannelRegistry]
         K --> S[RocketMQ OrderCancelProducer]
     end
@@ -278,7 +278,7 @@ sequenceDiagram
 1. 校验 `mtText` 非空；
 2. 按用户（`userId`，可为空）、语言对、分类（`category`）、领域（`domain`）从术语库取前 100 条术语；
 3. 构造中文系统 Prompt（专业译后编辑助理，遵守术语库与风格要求，仅输出润色后的目标语文本）与用户 Prompt（原文、机翻文本、术语表、风格提示 `style`）；
-4. 调用 DashScope Chat Completions（`ai.dashscope.chat.options.model`，默认 `qwen3-max`）；
+4. 调用 OpenAI 兼容 Chat Completions（`ai.dashscope.base-url`，默认 DashScope；`ai.dashscope.chat.options.model` 默认 `qwen3-max`，可由 `DASHSCOPE_BASE_URL` / `DASHSCOPE_MODEL` 覆盖为任意兼容端点与模型）；
 5. 统计目标术语在润色结果中的命中次数，按 `70 + min(30, 命中数 × 2)` 估算 `qualityScore`。
 
 ### 7.2 质量评估（`POST /api/quality/assess`）
@@ -408,7 +408,7 @@ sequenceDiagram
 | Agent 控制器 | `controller/AgentController.java` | `/api/agent/tasks`、`/tasks/{id}`、`/tools`、`/stream`（SSE）；位于 `/api/**` 自动鉴权 |
 | Agent 服务 | `service/AgentService.java`、`service/impl/AgentServiceImpl.java` | 登录校验、任务创建、历史/详情归属校验、DTO 映射、SSE 生命周期（复用 `chatSseExecutor`） |
 | 编排器 | `service/agent/AgentOrchestrator.java` | 规划-工具调用-观察-收敛循环；规则降级；最大步数保护；步骤落库；观察结果汇总 |
-| LLM 客户端 | `service/agent/llm/DashscopeChatClient.java` | OpenAI 兼容 Chat Completions（`tools`/`tool_calls`/`usage`），超时 60s，异常统一 `AgentLlmException` |
+| LLM 客户端 | `service/agent/llm/DashscopeChatClient.java` | OpenAI 兼容 Chat Completions（`tools`/`tool_calls`/`usage`），复用 `ai.dashscope.base-url/api-key/model`（可由 `DASHSCOPE_BASE_URL`/`DASHSCOPE_API_KEY`/`DASHSCOPE_MODEL` 指向任意兼容端点），超时 60s，异常统一 `AgentLlmException`；已用百炼 MaaS 端点 `deepseek-v4.1-flash-1214` 实测多步 function calling |
 | 规则规划器 | `service/agent/RuleBasedPlanner.java` | 无 Key/模型异常时的关键词意图路由、文本与目标语言抽取、`{{tool.field}}` 占位符计划 |
 | 工具协议与注册表 | `service/agent/tool/AgentTool.java`、`AgentToolRegistry.java`、`ToolInput.java` | JSON Schema 参数声明；Spring 自动收集工具并转换为 OpenAI tools；入参校验辅助 |
 | 7 个工具 | `service/agent/tool/*.java` | `translate_text`、`detect_language`、`search_terminology`、`add_terminology`、`assess_quality`、`polish_text`、`get_points` |

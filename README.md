@@ -31,14 +31,14 @@
 | 文档翻译 | 支持 `pdf` / `doc` / `docx` / `xls` / `xlsx` / `ppt` / `pptx` / `txt` 共 8 种格式，异步任务 + 进度查询，尽量保留原文档结构与样式 |
 | 对话翻译 | 会话与消息管理、消息同步翻译，支持 SSE 流式推送（`start` / `delta` / `done` / `error`）与 LLM 自动客服回复 |
 | 术语库 | 术语条目增删改查、分页/关键字/语言对/分类/领域筛选、统计信息；术语同时参与 RAG 与译后润色 |
-| 译后润色 | 基于 DashScope 大模型对机翻结果进行后编辑（Post-Editing），结合术语库与风格指令，输出术语命中统计 |
+| 译后润色 | 基于 OpenAI 兼容大模型（默认 DashScope）对机翻结果进行后编辑（Post-Editing），结合术语库与风格指令，输出术语命中统计 |
 | 质量评估 | 从准确性、流畅性、一致性、完整性四个维度打分并给出改进建议（LLM 评估 + 启发式降级） |
 | 检索增强（RAG） | 从术语库与历史翻译记录中检索上下文，按需使用 Embedding 做相似度排序，并将术语约束注入 Prompt |
 | 用户与鉴权 | 手机号注册/登录（密码或验证码），JWT + Redis 会话，拦截器统一鉴权，`UserContext` 传递当前用户 |
 | 点数与会员 | 文本翻译按次扣点、文档翻译按任务扣点，点数不足时使用会员配额；支持包月/包季/包年会员 |
 | 订单与支付 | 会员订单创建与查询、扫码预下单、支付确认；支持支付宝、微信支付、银联（占位）及 Mock 收银台降级 |
 | 可观测性 | 请求日志过滤器、全局异常处理、统一 API 响应包装；Actuator 健康检查与 Prometheus 指标（`/actuator/health`、`/actuator/metrics`、`/actuator/prometheus`）；Agent 任务/步骤表可追踪执行过程 |
-| 容器化部署 | 多阶段 `Dockerfile`（Maven + JDK 21 构建 → JRE 21 非 root 运行）与 `docker-compose.yml`（app + MySQL + Redis + MinIO 一键启动，含健康检查与初始化 SQL 挂载），支持华为云 ECS 部署 |
+| 容器化部署 | 多阶段 `Dockerfile`（Maven + JDK 21 构建 → JRE 21 非 root 运行）与 `docker-compose.yml`（app + MySQL + Redis + RustFS（S3 兼容对象存储）一键启动，含健康检查与初始化 SQL 挂载）；已在华为云 ECS 实测部署（4 容器 healthy、公网 `/agent` 真实大模型 7 步、文档翻译端到端） |
 
 > 实现蓝图与需求设计见 [`docs/智能翻译助手实现方案.md`](docs/智能翻译助手实现方案.md)。
 
@@ -50,17 +50,17 @@
 | --- | --- |
 | 语言 / 构建 | Java 21、Maven |
 | 后端框架 | Spring Boot 3.5.6（Web、Validation、Thymeleaf、Data JPA、Data Redis、WebSocket、WebFlux/WebClient、Actuator、Micrometer Prometheus） |
-| AI 能力 | Spring AI 1.0.0-M6、DashScope（通义千问 `qwen3-max`，OpenAI 兼容模式）、WebClient |
+| AI 能力 | Spring AI 1.0.0-M6、OpenAI 兼容 Chat Completions（默认 DashScope `qwen3-max`，可用 `DASHSCOPE_BASE_URL`/`DASHSCOPE_MODEL` 切换任意兼容端点，已实测 `deepseek-v4.1-flash-1214`）、WebClient |
 | 机器翻译 | 阿里云机器翻译 SDK `alimt20181012` 1.3.1（失败时降级 Mock 引擎） |
 | 数据库 | MySQL 8.0+（JPA / Hibernate，`ddl-auto: update`） |
 | 缓存 / 会话 | Redis（登录态 `auth:token:{token}`、缓存配置） |
-| 对象存储 | MinIO 8.5.7（原始文档与译文存储、预签名下载） |
+| 对象存储 | MinIO Java SDK 8.5.7（S3 兼容；原始文档与译文存储、预签名下载）。Docker Compose 使用 `rustfs/rustfs`（S3 兼容，MinIO 官方 Docker Hub 镜像已下架），应用代码无需改动 |
 | 文档处理 | Apache POI 5.2.4（Word / Excel / PPT）、PDFBox 3.0.2（PDF） |
 | 认证 | JJWT 0.11.5（HS256）+ Redis 会话 |
 | 消息队列（可选） | RocketMQ Spring Boot Starter 2.3.0（订单 30 分钟延迟取消） |
 | 支付 | 支付宝 EasySDK 2.2.3、微信支付 API v3 官方 SDK 0.2.17、银联（占位） |
 | 前端 | Thymeleaf 模板 + Bootstrap 5 + jQuery + Font Awesome + ECharts |
-| 容器化 / 部署 | Docker 多阶段构建、Docker Compose（MySQL 8 + Redis 7 + MinIO + App）、华为云 ECS（SWR 可选） |
+| 容器化 / 部署 | Docker 多阶段构建、Docker Compose（MySQL 8 + Redis 7 + RustFS（S3 兼容对象存储）+ App）、华为云 ECS（已实测，SWR 可选） |
 
 ---
 
@@ -92,9 +92,9 @@ flowchart TB
     subgraph Infra["基础设施与外部服务"]
         MySQL[("MySQL 8<br/>translation")]
         Redis[("Redis<br/>登录态 / 缓存")]
-        MinIO[("MinIO<br/>原始文档 / 译文")]
+        MinIO[("S3 兼容对象存储<br/>RustFS 容器 / MinIO SDK<br/>原始文档 / 译文")]
         MQ["RocketMQ（可选）<br/>订单延迟取消"]
-        DashScope["DashScope<br/>通义千问"]
+        DashScope["OpenAI 兼容大模型端点<br/>默认 DashScope · 可配模型"]
         AliyunMT["阿里云机器翻译 MT"]
         Pay["支付宝 / 微信支付 / 银联"]
     end
@@ -126,7 +126,7 @@ flowchart TB
 > **最快方式（Docker Compose，推荐）**：在装有 Docker（Compose v2）的环境执行
 >
 > ```bash
-> cp .env.example .env      # 修改 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET，可选填 DASHSCOPE_API_KEY
+> cp .env.example .env      # 修改 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET，可选填 DASHSCOPE_API_KEY（非 DashScope 端点另设 DASHSCOPE_BASE_URL / DASHSCOPE_MODEL）
 > docker compose up -d --build
 > # 浏览器访问 http://localhost:7002/ ，AI 智能体页面：http://localhost:7002/agent
 > curl http://localhost:7002/actuator/health
@@ -142,8 +142,8 @@ flowchart TB
 | Maven | 3.8+ | 必需 |
 | MySQL | 8.0+，字符集 `utf8mb4` | 必需 |
 | Redis | 6.0+（本地默认 `localhost:6379`，DB 2） | 必需（登录态依赖 Redis） |
-| MinIO | 最新稳定版（本地默认 `http://localhost:9000`） | 必需（文档翻译依赖 MinIO） |
-| 通义千问 API Key | 阿里云百炼 / DashScope，用于 Agent 规划与工具调用、LLM 翻译、润色、质量评估、客服回复 | 可选（未配置时 Agent 走规则降级，翻译/质量评估等使用 Mock/启发式） |
+| 对象存储 | S3 兼容存储（Docker Compose 中为 `rustfs/rustfs` 容器；应用使用 MinIO Java SDK 8.5.7 访问，本地默认 `http://localhost:9000`） | 必需（文档翻译依赖对象存储） |
+| 大模型 API Key | 任意 OpenAI 兼容 Chat Completions 端点（默认阿里云百炼 / DashScope；非 DashScope 端点另设 `DASHSCOPE_BASE_URL` 与 `DASHSCOPE_MODEL`），用于 Agent 规划与工具调用、LLM 翻译、润色、质量评估、客服回复 | 可选（未配置时 Agent 走规则降级，翻译/质量评估等使用 Mock/启发式；**已在百炼 MaaS `deepseek-v4.1-flash-1214` 实测通过**） |
 | Docker + Docker Compose（可选） | 一键部署全套依赖或通过 `docker compose up -d --build` 启动 | 可选（推荐，见上方最快方式） |
 | 阿里云机器翻译 AK/SK | 用于 `ALIBABA_CLOUD` 引擎 | 可选（未配置真实密钥时走 Mock 演示） |
 | RocketMQ | 用于订单超时自动取消 | 可选（默认关闭监听） |
@@ -178,7 +178,9 @@ mysql -u root -p translation < database/04_agent_tables.sql    # 新增：agent_
 | `DB_USERNAME` / `DB_PASSWORD` | `root` / `123456` | MySQL 账号密码（本地开发默认值，生产必须修改） |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DATABASE` | `localhost` / `6379` / 空 / `2` | Redis 连接 |
 | `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | `http://localhost:9000` / `minioadmin` / `minioadmin` / `translation-dev` | MinIO 对象存储 |
-| `DASHSCOPE_API_KEY` | 空 | 通义千问（DashScope）API Key |
+| `DASHSCOPE_API_KEY` | 空 | 大模型 API Key（默认对接通义千问 DashScope；任意 OpenAI 兼容端点亦可） |
+| `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | OpenAI 兼容 Chat Completions **完整地址**（需含 `/chat/completions`；可指向百炼 MaaS 等兼容端点） |
+| `DASHSCOPE_MODEL` | `qwen3-max` | 模型名称/ID（如 `qwen-plus`、`deepseek-v4.1-flash-1214`，随端点而定） |
 | `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | `your-access-key-id` / `your-access-key-secret` | 阿里云机器翻译 AK/SK |
 | `JWT_SECRET` | 本地开发默认密钥 | JWT 签名密钥（至少 32 字节，生产必须替换） |
 | `ROCKETMQ_NAME_SERVER` | `127.0.0.1:9876` | RocketMQ NameServer 地址 |
@@ -375,7 +377,7 @@ translation-ai-agent/
 ## 核心设计要点
 
 - **AI Agent 编排（新增）**：`AgentOrchestrator` 实现“规划 → 工具调用 → 观察 → 收敛”循环（最多 `app.agent.max-steps=6` 步）：`DashscopeChatClient` 通过 OpenAI 兼容接口进行 function calling；`AgentToolRegistry` 自动收集 7 个工具；每步写入 `agent_steps`，任务汇总写入 `agent_tasks`；同 `sessionId` 最近 10 条完成任务作为多轮记忆；无 `DASHSCOPE_API_KEY` 或模型异常且无观察结果时自动切换 `RuleBasedPlanner` 规则降级（`{{tool.field}}` 占位符串联工具），保证离线可演示；同步接口 `POST /api/agent/tasks` 与 SSE 接口 `GET /api/agent/stream` 共用同一编排与步骤结构。
-- **容器化部署（新增）**：`Dockerfile` 多阶段构建（Maven + JDK 21 → JRE 21，非 root，`HEALTHCHECK /actuator/health`，默认 `prod` profile）；`docker-compose.yml` 编排 `app + mysql:8.0 + redis:7-alpine + minio`，首次启动只读挂载 `database/01~04*.sql` 自动初始化（不挂载真实数据导出），健康检查 + `depends_on: service_healthy`；全部配置由 `.env` 注入。
+- **容器化部署（新增）**：`Dockerfile` 多阶段构建（Maven + JDK 21 → JRE 21，非 root，`HEALTHCHECK /actuator/health`，默认 `prod` profile，可选构建参数 `MAVEN_MIRROR_URL`）；`docker-compose.yml` 编排 `app + mysql:8.0 + redis:7-alpine + minio`（`minio` 服务使用 S3 兼容的 `rustfs/rustfs:latest`，因 MinIO 官方 Docker Hub 镜像已下架；应用仍走 MinIO SDK），首次启动只读挂载 `database/01~04*.sql` 自动初始化（不挂载真实数据导出），健康检查 + `depends_on: service_healthy`；全部配置由 `.env` 注入；已在华为云 ECS 实测 `docker compose up -d --build` 4 容器 healthy（见 `deliverables/07-华为云部署文档.md` 6.1）。
 - **多引擎路由与降级**：`TranslationServiceImpl` 默认使用 `ALIBABA_CLOUD`，可选 `QWEN`；其他引擎名走 Mock 演示引擎。语言检测按 `Qwen → 阿里云 → Mock` 逐级降级，保证外部服务不可用时主流程不中断。
 - **RAG 上下文**：`RagService` 从术语库与历史翻译记录中检索上下文，若容器中存在 `EmbeddingModel` 则做余弦相似度排序，否则使用关键词检索；术语以 `[[...]]` 形式预处理进源文本，并作为约束写入 Prompt。
 - **文档翻译保真**：`DocumentTranslationServiceImpl` 通过 `DocumentFileTranslatorFactory` 按扩展名选择翻译器，基于 POI / PDFBox 在保留段落、表格、文本框与样式的前提下替换文本；使用任务版本号保证重复点击“开始翻译”时安全重启旧线程。
@@ -395,7 +397,8 @@ translation-ai-agent/
 - `spring.jpa.show-sql` 与 SQL 参数日志默认开启，生产部署前请按 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) 收敛。
 - 翻译结果缓存方法 `getTranslationCache` / `setTranslationCache` 当前为空实现；`detectLanguage` 与 `getSupportedLanguages` 使用 Spring Cache 注解缓存。
 - **AI Agent 相关限制**：未配置 `DASHSCOPE_API_KEY` 时仅能走规则降级路径（支持翻译+质量评估、润色、语言检测、术语检索、点数查询；`add_terminology` 等复杂参数抽取依赖大模型路径）；规则路径翻译在无任何引擎密钥时使用 `MOCK` 演示引擎；质量评估兜底为本地启发式评分；`/actuator/**` 默认未纳入登录鉴权，生产需通过安全组/Nginx 限制访问（详见 `docs/DEPLOYMENT.md` 与 `deliverables/04-软件体系结构分析与评估.md`）。
-- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与本地实测截图；Docker 镜像实际构建/Compose 启动与华为云 ECS 部署需在小组的 VMware/云环境完成并补齐截图（步骤见 `deliverables/06/07` 文档）。
+- **大模型兼容性**：`ai.dashscope.base-url` 可指向任意 OpenAI 兼容 Chat Completions 端点（完整 `/chat/completions` 地址），已使用百炼 MaaS 端点 `deepseek-v4.1-flash-1214` 完成真实 function calling 多步工具调用实测（`fallback=false`，7 步：模型规划→翻译→评估→最终答复）；目标模型需支持 tools/tool_calling。
+- **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与实测截图（真实大模型本地截图 `ui-agent-llm-result.png`、华为云 ECS 公网页面 `ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
 
 ---
 

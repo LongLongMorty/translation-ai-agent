@@ -68,13 +68,15 @@ spring:
 
 # AI服务配置
 ai:
-  # 通义千问（DashScope）配置（用于文本翻译、润色、质量评估）
+  # 大模型配置（默认通义千问 DashScope；支持任意 OpenAI 兼容 Chat Completions 端点）
   dashscope:
     enabled: true
     api-key: ${DASHSCOPE_API_KEY:}
+    # 完整的 Chat Completions 地址（需包含 /chat/completions）；可用 DASHSCOPE_BASE_URL 覆盖
+    base-url: ${DASHSCOPE_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}
     chat:
       options:
-        model: qwen3-max
+        model: ${DASHSCOPE_MODEL:qwen3-max}
         temperature: 0.7
   
   # 阿里云翻译配置

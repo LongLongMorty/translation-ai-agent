@@ -130,9 +130,9 @@ def build_architecture():
     infra = [
         ("MySQL 8.0\ntranslation 库\n24 实体 / 25 表", C_BLUE_L, C_BLUE),
         ("Redis\n登录会话\n缓存", "#FEE2E2", "#B91C1C"),
-        ("MinIO\n原始文档 / 译文\n预签名下载", C_GREEN_L, C_GREEN),
+        ("对象存储（S3 兼容）\nRustFS 容器 / MinIO SDK\n原始文档 / 译文", C_GREEN_L, C_GREEN),
         ("RocketMQ（可选）\n订单 30 分钟\n延迟取消", C_AMBER_L, C_AMBER),
-        ("DashScope 通义千问\nqwen3-max\n（OpenAI 兼容）", C_PURPLE_L, C_PURPLE),
+        ("OpenAI 兼容端点\n默认 DashScope\n可用环境变量切换模型", C_PURPLE_L, C_PURPLE),
         ("阿里云 MT / 支付\n（可选，失败降级）", C_SLATE_L, C_GRAY),
     ]
     for i, (txt, fc, ec) in enumerate(infra):
@@ -257,9 +257,9 @@ def build_deployment():
     box(ax, 33, 85, 34, 6.2, "浏览器 / 手机\nhttp://<ECS 公网 IP>:7002", fc=C_BLUE_L, ec=C_BLUE, fs=10, bold=True)
 
     box(ax, 4, 25, 78, 56, "", fc="#F8FAFC", ec=C_BLUE, lw=1.8)
-    ax.text(8, 77.2, "华为云 · 弹性云服务器 ECS（Ubuntu 22.04 / 建议 2C4G / 绑定 EIP）",
+    ax.text(8, 77.2, "华为云 · 弹性云服务器 ECS（Ubuntu 22.04 / EulerOS 3.0 / 建议 2C4G / 绑定 EIP）",
             fontsize=12, fontweight="bold", color=C_BLUE)
-    box(ax, 7, 68.5, 72, 5.2, "安全组（入方向）：TCP 22（SSH，限定来源 IP）· TCP 7002（应用）· TCP 9001（可选，MinIO 控制台）",
+    box(ax, 7, 68.5, 72, 5.2, "安全组（入方向）：TCP 22（SSH，限定来源 IP）· TCP 7002（应用）· TCP 9001（可选，对象存储控制台）",
         fc="#FFFBEB", ec=C_AMBER, fs=9)
     arrow(ax, (50, 85), (50, 81.6), C_BLUE)
 
@@ -275,21 +275,21 @@ def build_deployment():
         "mysql 容器：mysql:8.0\n首次自动执行挂载 SQL：\n01_create_tables → 02_init_data\n→ 03_create_indexes → 04_agent_tables\n数据卷 mysql-data",
         fc=C_BLUE_L, ec=C_BLUE, fs=8.8)
     box(ax, 9.5, 31, 21, 10.5, "redis 容器：redis:7-alpine\nAOF 持久化 · 健康检查\n数据卷 redis-data", fc="#FEE2E2", ec="#B91C1C", fs=8.6)
-    box(ax, 33, 31, 22, 10.5, "minio 容器：minio/minio\n9000 API / 9001 控制台\n数据卷 minio-data", fc=C_GREEN_L, ec=C_GREEN, fs=8.6)
+    box(ax, 33, 31, 22, 10.5, "minio 容器：rustfs/rustfs\n9000 S3 API / 9001 控制台\n数据卷 minio-data（S3 兼容）", fc=C_GREEN_L, ec=C_GREEN, fs=8.3)
     box(ax, 57.5, 31, 19, 10.5, "应用日志卷\napp-logs → /app/logs\n.env 注入密钥/配置", fc=C_SLATE_L, ec=C_SLATE, fs=8.6)
 
     # 外部可选
     box(ax, 85, 64, 13.5, 14, "容器镜像服务\nSWR（可选）\n\n镜像推送/拉取\ndocker push/pull", fc=C_AMBER_L, ec=C_AMBER, fs=8.6)
     arrow(ax, (82, 60), (85, 67), C_AMBER, ls="--")
     ax.text(82.5, 63.2, "可选", fontsize=8.2, color=C_AMBER)
-    box(ax, 85, 33, 13.5, 17, "阿里云百炼\nDashScope\n（可选）\n\nqwen3-max\nOpenAI 兼容\n\n无 Key 时\n规则降级", fc=C_PURPLE_L, ec=C_PURPLE, fs=8.4)
+    box(ax, 85, 33, 13.5, 17, "OpenAI 兼容端点\n默认 DashScope\n（可选）\n\nqwen3-max /\n可配模型\n\n无 Key 时\n规则降级", fc=C_PURPLE_L, ec=C_PURPLE, fs=8.0)
     arrow(ax, (81, 50), (85, 45), C_PURPLE, ls="--")
 
     box(ax, 4, 3, 94.5, 17,
         "部署流程：① 创建 ECS + 绑定 EIP  ② 安全组放行 22 / 7002  ③ 安装 Docker 与 Compose 插件  ④ 上传代码/克隆仓库并配置 .env\n"
         "                ⑤ docker compose up -d --build  ⑥ 校验 /actuator/health 与 /agent 页面\n"
-        "配置外置：MYSQL_ROOT_PASSWORD · MINIO_ACCESS_KEY/SECRET_KEY · JWT_SECRET · DASHSCOPE_API_KEY（可选）· APP_PORT/APP_BASE_URL · JAVA_OPTS\n"
-        "本地/VMware 与华为云 ECS 使用同一套 Dockerfile + docker-compose.yml；SWR 与 DashScope 为可选项，不改变核心部署拓扑",
+        "配置外置：MYSQL_ROOT_PASSWORD · MINIO_ACCESS_KEY/SECRET_KEY · JWT_SECRET · DASHSCOPE_API_KEY/BASE_URL/MODEL（可选）· APP_PORT/APP_BASE_URL · JAVA_OPTS\n"
+        "本地/VMware 与华为云 ECS 使用同一套 Dockerfile + docker-compose.yml；SWR 与外部大模型端点为可选项，不改变核心部署拓扑",
         fc="#F1F5F9", ec=C_SLATE, fs=8.8, align="left", linespacing=1.5)
     save(fig, "deployment.png")
 

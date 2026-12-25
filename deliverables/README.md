@@ -24,7 +24,7 @@
 | 10 | `10-小组分工表模板.md` | — | 团队分工与工作量记录（模板） |
 | — | `README.md` | — | 本清单 |
 | — | `assets/diagrams/*.png` | — | 架构图 / Agent 流程图 / 部署拓扑图 / ER 图（嵌入 Word 与 PPT） |
-| — | `assets/screenshots/*.png` | — | 本地已运行界面截图（Agent 页面） |
+| — | `assets/screenshots/*.png` | — | 实测页面截图：规则降级 `ui-agent-*.png`、真实大模型本地 `ui-agent-llm-result.png`、华为云 ECS 部署后公网页面 `ui-agent-cloud.png` |
 
 > 说明：按照 RePPIT 过程文档约定，中间的调研/方案/计划文档位于 `docs/reppit/assignment-agent-upgrade/`，属于过程记录，是否纳入最终提交由小组决定。
 
@@ -49,8 +49,8 @@
 ## 三、待小组补充的材料（不阻塞代码与文档）
 
 1. **小组成员信息**：姓名、学号、角色/分工、组号、封面模板（如有）。用于替换 `【待填】` 并补全 Word 封面与 PPT 首页。
-2. **截图**：源码结构（IDEA 项目树/关键类）、Docker 构建与运行（`docker compose up --build`、`docker images`、`docker compose ps`、页面访问）、华为云 ECS 控制台（实例、安全组、SSH 部署、公网访问）——按各文档“截图清单”补齐。
-3. **可选真实密钥**：`DASHSCOPE_API_KEY`（用于真实 LLM function calling 演示录屏，未配置时自动走规则降级）。
+2. **截图**：源码结构（IDEA 项目树/关键类）、Docker 构建与运行（`docker compose up --build`、`docker images`、`docker compose ps`、页面访问）、华为云 ECS 控制台（实例、安全组、SSH 部署）——功能侧已在华为云 ECS 实测通过（见第五节与 `07` 文档），控制台类截图（HW-01/02/05）需小组登录控制台后补齐；各文档“截图清单”已标注。页面实测截图已提供 `ui-agent-cloud.png`。
+3. **大模型 API（已配置并实测）**：已通过环境变量接入 OpenAI 兼容端点（`DASHSCOPE_API_KEY` + `DASHSCOPE_BASE_URL` + `DASHSCOPE_MODEL=deepseek-v4.1-flash-1214`），真实 function calling 多步工具调用已验证（见第四节与 `03/04` 文档）；换回 DashScope 只需改环境变量。**真实密钥不写入仓库**（`配置.txt` 已被 `.gitignore` 忽略）。
 4. **录屏与演讲**：按 `09-录屏与答辩脚本.md` 实际操作录屏；PPT 可按需微调后于 2026-12-27 20:00 前发送至 `ronbit@163.com`。
 
 ## 四、重新生成 Word / PPT / 图表
@@ -71,7 +71,7 @@ python scripts/build_ppt.py
 
 > 已生成的 `.docx` / `.pptx` 位于 `deliverables/` 根目录；修改 Markdown 后重新执行上述脚本即可刷新。截图与小组信息更新后建议重新生成。
 
-## 五、本地已验证与未验证项（截至 2026-12-25）
+## 五、已验证与待补充项（截至 2026-12-25）
 
 | 验证项 | 结果 |
 | --- | --- |
@@ -80,6 +80,8 @@ python scripts/build_ppt.py
 | 本地启动应用（`prod` profile）+ Actuator | `/actuator/health` 返回 `{"status":"UP"}`，`/actuator/prometheus`、`/actuator/metrics` 200 |
 | 本地 Agent 接口冒烟（无 `DASHSCOPE_API_KEY` → 规则降级） | 翻译+评估、语言检测、术语检索、点数查询、润色、历史、越权校验、SSE 事件均通过 |
 | Playwright 访问 `/agent` 页面并执行任务 | 页面无 JS 报错，7 个步骤与最终答复正常渲染，已保存截图 `assets/screenshots/ui-agent-*.png` |
-| `docker compose config` | 4 个服务（mysql/redis/minio/app）解析成功 |
-| `docker build` / `docker compose up` | **未在本机验证**：Docker Desktop 守护进程未运行且镜像拉取网络受限；请在虚拟机/ECS 上按 `06` 执行并补截图 |
-| 华为云 ECS 实际部署 | **未执行**：需小组使用华为云账号按 `07` 操作并补截图 |
+| **真实大模型路径**（OpenAI 兼容端点 `deepseek-v4.1-flash-1214`，`fallback=false`） | 点数查询 4 步/约 2.6s；翻译+评估 7 步/约 8~10s，模型自主规划 `translate_text → assess_quality`，`assess_quality` 返回大模型四维评分（`degraded=false`）；语言检测经 LLM 返回 `fr`；`add_terminology` 新增后 `search_terminology` 命中 1 条；翻译+润色 7 步；Playwright 页面截图 `assets/screenshots/ui-agent-llm-result.png`，无 JS 报错 |
+| `docker compose config` | 4 个服务（mysql/redis/minio/app）解析成功；`minio` 服务已切换为 S3 兼容的 `rustfs/rustfs:latest`（MinIO 官方 Docker Hub 镜像已下架；应用仍用 MinIO Java SDK，无代码改动） |
+| **华为云 ECS 实际部署**（Huawei Cloud EulerOS 3.0 x86_64，2 vCPU / 4 GiB，Docker 26.1.3 + Compose v2.27.0） | `docker compose up -d --build` 构建成功（构建参数 `MAVEN_MIRROR_URL=https://repo.huaweicloud.com/repository/maven/`）；4 容器全部 `healthy`（`translation-app` 镜像 `translation-ai-agent:1.0.0`、`translation-minio` 为 `rustfs/rustfs:latest`、`translation-mysql`、`translation-redis`）；`/actuator/health` 返回 `{"status":"UP"}`，`/actuator/metrics`、`/actuator/prometheus` 均 200；日志显示 `MinioConfig - 已创建 MinIO 桶: translation-dev`（RustFS 与 MinIO SDK 兼容） |
+| **云端真实大模型 + 公网页面**（`http://<ECS 公网IP>:7002`） | 注册/登录、7 个工具、Agent 任务（`COMPLETED`、`fallback=false`、`deepseek-v4.1-flash-1214`、7 步 `translate_text → assess_quality`、约 8s、tokens 约 6.2k~6.8k）、文档翻译端到端（上传 TXT → RustFS → 异步翻译 → `COMPLETED` → `/api/document/download/{id}` 200 且返回中文译文）全部通过；Playwright 访问公网 `/agent` 页面无 JS 报错，截图 `assets/screenshots/ui-agent-cloud.png` |
+| 尚待小组补充 | 华为云控制台截图（HW-01 实例详情、HW-02 安全组、HW-05 SWR 可选）；小组成员/分工信息；VMware 虚拟机封装；15 分钟录屏；最终 PPT 封面与提交 |

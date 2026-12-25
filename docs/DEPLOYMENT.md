@@ -8,10 +8,10 @@
 
 ### 1.0 一键启动（Docker Compose，推荐）
 
-仓库已内置 `Dockerfile`（多阶段构建，JDK 21）、`docker-compose.yml`（`mysql:8.0` + `redis:7-alpine` + `minio/minio` + `app`）、`.env.example` 与 `.dockerignore`，在装有 Docker Compose v2 的环境可直接：
+仓库已内置 `Dockerfile`（多阶段构建，JDK 21）、`docker-compose.yml`（`mysql:8.0` + `redis:7-alpine` + S3 兼容对象存储 `rustfs/rustfs`（服务名仍为 `minio`）+ `app`）、`.env.example` 与 `.dockerignore`，在装有 Docker Compose v2 的环境可直接：
 
 ```bash
-cp .env.example .env    # 修改 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET，可选填 DASHSCOPE_API_KEY
+cp .env.example .env    # 修改 MYSQL_ROOT_PASSWORD / MINIO_* / JWT_SECRET；可选填 DASHSCOPE_API_KEY（非 DashScope 端点另设 DASHSCOPE_BASE_URL / DASHSCOPE_MODEL）
 docker compose up -d --build
 docker compose ps       # 4 个容器健康
 curl http://localhost:7002/actuator/health   # {"status":"UP"}
@@ -19,6 +19,9 @@ curl http://localhost:7002/actuator/health   # {"status":"UP"}
 
 - MySQL 首次启动自动执行挂载的 `database/01~04*.sql`（仅首次空数据卷时执行；不挂载真实数据 dump）；
 - 应用镜像默认激活 `prod` profile（`application-prod.yml`）；健康检查依赖 `/actuator/health`；
+- 对象存储：应用仍使用 MinIO Java SDK 访问 S3 API；Compose 的 `minio` 服务使用 `rustfs/rustfs:latest`（MinIO 官方 Docker Hub 镜像已下架），环境变量沿用 `MINIO_*` 命名并在 Compose 内映射到 `RUSTFS_*`；需要 `MINIO_ENDPOINT=http://minio:9000`、`MINIO_ACCESS_KEY/MINIO_SECRET_KEY`（同一组凭证用于 RustFS 控制台 9001）；
+- 构建加速：可在 `.env` 设 `MAVEN_MIRROR_URL=https://repo.huaweicloud.com/repository/maven/`（Docker 构建时写入 Maven `settings.xml`）；
+- 大模型：`DASHSCOPE_API_KEY` 可填任意 OpenAI 兼容端点 Key；非 DashScope 端点另设 `DASHSCOPE_BASE_URL`（完整 `/chat/completions` 地址）与 `DASHSCOPE_MODEL`（实测 `deepseek-v4.1-flash-1214` 通过百炼 MaaS 端点）；
 - 详细步骤、Docker 截图清单（DKR-01~06）与华为云 ECS 部署见 `deliverables/06-Docker部署文档.md`、`deliverables/07-华为云部署文档.md`；
 - 重置全部数据：`docker compose down -v`（会删除数据卷，谨慎）。
 
@@ -49,12 +52,12 @@ services:
       - "6379:6379"
 
   minio:
-    image: minio/minio:latest
+    # S3 兼容对象存储（MinIO 官方 Docker Hub 镜像已下架，使用 RustFS；应用仍走 MinIO SDK）
+    image: rustfs/rustfs:latest
     container_name: translation-minio
-    command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -84,7 +87,9 @@ java -version   # 应为 21.x
 
 # 通过环境变量注入配置（PowerShell 使用 $env:NAME = "value"）
 export DB_PASSWORD=123456
-export DASHSCOPE_API_KEY=sk-xxxx
+export DASHSCOPE_API_KEY=sk-xxxx                          # 任意 OpenAI 兼容端点 Key
+# export DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+# export DASHSCOPE_MODEL=qwen3-max                       # 兼容端点示例：deepseek-v4.1-flash-1214
 export ALIYUN_ACCESS_KEY_ID=xxxx
 export ALIYUN_ACCESS_KEY_SECRET=xxxx
 
@@ -124,7 +129,7 @@ mvn test
 - [ ] JDK 21（推荐 Temurin / Corretto LTS）
 - [ ] MySQL 8.0+，`utf8mb4`，独立账号与强密码，定期备份
 - [ ] Redis 6.0+，设置密码，禁止公网访问
-- [ ] MinIO 独立部署，使用强 AccessKey / SecretKey，桶设为私有
+- [ ] S3 兼容对象存储（Docker Compose 中为 RustFS 容器，应用使用 MinIO SDK）独立部署，使用强 AccessKey / SecretKey，桶设为私有
 - [ ] （可选）RocketMQ 4.9+ / 5.x，用于订单 30 分钟延迟取消
 
 ### 2.2 必须覆盖的安全配置
@@ -135,7 +140,7 @@ mvn test
 | `DB_PASSWORD` | 强密码，不用默认 `123456` |
 | `REDIS_PASSWORD` | 生产环境设置密码 |
 | `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | 替换默认 `minioadmin` |
-| `DASHSCOPE_API_KEY`、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET` | 使用 RAM 子账号最小权限密钥 |
+| `DASHSCOPE_API_KEY`、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET` | 使用 RAM 子账号最小权限密钥；非 DashScope 端点同时设置 `DASHSCOPE_BASE_URL`（完整 `/chat/completions` 地址）与 `DASHSCOPE_MODEL` |
 | `PAY_ALIPAY_*`、`PAY_WECHAT_*` | 生产参数与证书路径；私钥文件不进入仓库 |
 | `APP_BASE_URL` | 设置为真实公网访问地址，保证 Mock 收银台链接正确（如启用） |
 | `PAY_ALIPAY_NOTIFY_URL`、`PAY_WECHAT_NOTIFY_URL` | 设置为公网可回调地址，并在应用侧补充验签回调接口 |
@@ -192,6 +197,8 @@ MINIO_SECRET_KEY=change-me
 MINIO_BUCKET=translation-prod
 JWT_SECRET=replace-with-a-random-secret-at-least-32-bytes-long
 DASHSCOPE_API_KEY=sk-xxxx
+DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions   # 可改为任意 OpenAI 兼容端点完整地址
+DASHSCOPE_MODEL=qwen3-max                                                                # 随端点调整
 ALIYUN_ACCESS_KEY_ID=xxxx
 ALIYUN_ACCESS_KEY_SECRET=xxxx
 APP_BASE_URL=https://translate.example.com
@@ -291,14 +298,14 @@ server {
 | 资源 | 位置 | 说明 |
 | --- | --- | --- |
 | 登录会话 | Redis `auth:token:{token}` | TTL 7 天，用户登出时删除 |
-| 原始文档 / 译文 | MinIO `original/`、`translated/` | 对象名带 UUID，下载使用 10 分钟预签名 URL |
+| 原始文档 / 译文 | S3 兼容对象存储（Compose 中为 RustFS）`original/`、`translated/` | 对象名带 UUID，下载使用 10 分钟预签名 URL |
 | 业务数据 | MySQL `translation` 库 | 22 张表 + 4 个统计视图 |
 | 延迟取消消息 | RocketMQ Topic `membership-order-cancel` | 仅 `APP_MQ_ENABLED=true` 时消费 |
 
 ### 3.4 备份建议
 
 - MySQL：每日全量 `mysqldump` + binlog 增量；恢复演练。
-- MinIO：使用 `mc mirror` 或存储层快照定期备份 `translation-dev`（生产桶）数据。
+- 对象存储（Compose 中为 RustFS 的 `minio-data` 卷）：使用 `mc mirror` 或存储层快照定期备份 `translation-dev`（生产桶）数据。
 - 配置：`.env` 与证书私钥单独加密保管，禁止提交到 Git。
 
 ---
@@ -314,7 +321,7 @@ server {
 | 登录后立刻 401 | 多实例部署但 Redis 不一致或 `JWT_SECRET` 不一致 | 统一 Redis 与 `JWT_SECRET` 配置 |
 | 翻译返回 `status=ERROR`，提示点数不足 | 用户点数余额与会员配额均不足 | 充值/开通会员，或调整 `app.points.*` / 赠送点数 |
 | 翻译结果像演示数据 | 使用的引擎未接入（如 `GOOGLE`）或真实密钥未配置/调用失败 | 使用 `ALIBABA_CLOUD` / `QWEN` 并配置对应密钥 |
-| 润色/质量评估报未配置 DashScope | 未设置 `DASHSCOPE_API_KEY` | 设置环境变量；质量评估会自动使用启发式结果 |
+| 润色/质量评估报未配置 DashScope / Agent 显示规则降级 | 未设置 `DASHSCOPE_API_KEY`；或非 DashScope 端点未设 `DASHSCOPE_BASE_URL`/`DASHSCOPE_MODEL`；或端点/模型异常 | 设置环境变量（`DASHSCOPE_BASE_URL` 需为完整 `/chat/completions` 地址，模型需支持 tools/function calling）并查看日志 `Agent 大模型调用失败`；质量评估会自动使用启发式结果，Agent 自动规则降级 |
 | 文档上传报不支持格式 | 扩展名不在 8 种支持格式内 | 转换文件格式后重试 |
 | 文档任务停在 `PAUSED` | 异步翻译线程异常（文档损坏、存储不可用、翻译服务异常） | 查看日志中 `翻译任务执行失败` 的异常信息，修复后重新调用 `/api/document/start/{id}` |
 | 文档下载 404 | 任务未完成或 `translatedFilePath` 为空 | 先查询 `/api/document/progress/{id}`，状态为 `COMPLETED` 再下载 |
