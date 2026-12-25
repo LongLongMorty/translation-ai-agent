@@ -1504,7 +1504,7 @@
                     }
                     await Utils.saveBlobResponse(res, fallback);
                 } catch (e) {
-                    if (window.Utils && Utils.showToast) Utils.showToast('下载失败：' + (e.message || '服务器错误'), 'danger');
+                    if (typeof Utils !== 'undefined' && Utils && Utils.showToast) Utils.showToast('下载失败：' + (e.message || '服务器错误'), 'danger');
                     else showNotification('下载失败：' + (e.message || '服务器错误'), 'error');
                 }
             }
@@ -1826,7 +1826,7 @@
                     }
                     await Utils.saveBlobResponse(res, fallback);
                 } catch (e) {
-                    if (window.Utils && Utils.showToast) Utils.showToast('下载原文件失败：' + (e.message || '服务器错误'), 'danger');
+                    if (typeof Utils !== 'undefined' && Utils && Utils.showToast) Utils.showToast('下载原文件失败：' + (e.message || '服务器错误'), 'danger');
                     else showNotification('下载原文件失败：' + (e.message || '服务器错误'), 'error');
                 }
             }

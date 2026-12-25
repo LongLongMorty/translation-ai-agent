@@ -167,14 +167,35 @@
                     return headers;
                 }
 
-                function showToastSafe(message, type) {
+                function hasAuthToken() {
                     try {
-                        if (window.Utils && typeof Utils.showToast === 'function') {
-                            Utils.showToast(message, type || 'info');
+                        return !!(typeof getAuthToken === 'function' && getAuthToken());
+                    } catch (e) {
+                        return false;
+                    }
+                }
+
+                // 注意：base.html 用 const 声明 Utils，不会挂到 window 上，必须用 typeof 判断
+                function showToastSafe(message, type) {
+                    var t = type || 'info';
+                    try {
+                        if (typeof Utils !== 'undefined' && Utils && typeof Utils.showToast === 'function') {
+                            Utils.showToast(message, t);
                             return;
                         }
                     } catch (e) { /* ignore */ }
-                    if (type === 'danger') alert(message);
+                    if (t === 'danger' || t === 'warning') alert(message);
+                }
+
+                function openLoginModal() {
+                    try {
+                        var el = document.getElementById('loginModal');
+                        if (el && window.bootstrap && bootstrap.Modal) {
+                            bootstrap.Modal.getOrCreateInstance(el).show();
+                            return;
+                        }
+                    } catch (e) { /* ignore */ }
+                    try { window.location.assign('/'); } catch (e) { /* ignore */ }
                 }
 
                 function prettyJson(text) {
@@ -295,14 +316,12 @@
                     var message = ($('#agentMessage').val() || '').trim();
                     if (!message) {
                         showToastSafe('请输入要交给 Agent 的任务内容', 'warning');
+                        $('#agentMessage').trigger('focus');
                         return;
                     }
-                    var token = null;
-                    try {
-                        token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
-                    } catch (e) { token = null; }
-                    if (!token) {
+                    if (!hasAuthToken()) {
                         showToastSafe('请先登录后再使用 AI 智能体', 'warning');
+                        openLoginModal();
                         return;
                     }
 
@@ -324,6 +343,13 @@
                             showToastSafe(msg, 'danger');
                         }
                     }).fail(function (xhr) {
+                        if (xhr && xhr.status === 401) {
+                            var loginMsg = '登录已过期，请重新登录';
+                            renderError(loginMsg);
+                            showToastSafe(loginMsg, 'warning');
+                            openLoginModal();
+                            return;
+                        }
                         var msg = 'Agent 请求失败';
                         try {
                             var body = xhr.responseJSON;
@@ -340,6 +366,10 @@
 
                 function loadHistory() {
                     var container = $('#historyContainer');
+                    if (!hasAuthToken()) {
+                        container.html('<div class="text-muted small">请先登录后查看历史任务</div>');
+                        return;
+                    }
                     $.ajax({
                         url: '/api/agent/tasks?page=0&size=10',
                         method: 'GET',
@@ -400,6 +430,10 @@
 
                 function loadTools() {
                     var container = $('#toolsContainer');
+                    if (!hasAuthToken()) {
+                        container.html('<div class="text-muted small">请先登录后查看可用工具</div>');
+                        return;
+                    }
                     $.ajax({
                         url: '/api/agent/tools',
                         method: 'GET',

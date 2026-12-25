@@ -216,7 +216,13 @@
                 }
 
                 function toast(message, type) {
-                    if (window.Utils && typeof Utils.showToast === 'function') Utils.showToast(message, type || 'info');
+                    try {
+                        if (typeof Utils !== 'undefined' && Utils && typeof Utils.showToast === 'function') {
+                            Utils.showToast(message, type || 'info');
+                            return;
+                        }
+                    } catch (e) { /* ignore */ }
+                    if (type === 'danger' || type === 'warning') alert(message);
                 }
 
                 function fmtTime(value) {

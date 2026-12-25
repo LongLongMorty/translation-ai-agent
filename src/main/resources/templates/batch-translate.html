@@ -777,7 +777,7 @@
         function showToast(title, message, type = 'info') {
             // 使用基础模板中的 Utils.showToast(message, type)
             try {
-                if (window.Utils && typeof Utils.showToast === 'function') {
+                if (typeof Utils !== 'undefined' && Utils && typeof Utils.showToast === 'function') {
                     const t = (type === 'error') ? 'danger' : (type || 'info');
                     Utils.showToast(title + (message ? '：' + message : ''), t);
                     return;
