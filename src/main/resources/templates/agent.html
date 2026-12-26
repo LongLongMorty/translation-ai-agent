@@ -28,7 +28,7 @@
                 <p class="mb-0 opacity-75">自主规划任务、调用平台工具（翻译 / 语言检测 / 术语库 / 质量评估 / 润色 / 点数），每一步都落库并可在时间线中回放。</p>
             </div>
             <div class="text-end">
-                <div class="small opacity-75">模型由环境变量配置：<code>DASHSCOPE_MODEL</code>（在线翻译） · <code>DASHSCOPE_AGENT_MODEL</code>（Agent）</div>
+                <div class="small opacity-75">支持多步规划、工具调用与历史任务回放</div>
                 <button class="btn btn-light btn-sm mt-2" id="newSessionBtn"><i class="fas fa-plus me-1"></i>新会话</button>
             </div>
         </div>
@@ -45,7 +45,7 @@
                     <textarea id="agentMessage" class="form-control" rows="4" maxlength="4000"
                               placeholder="例如：把“人工智能正在改变世界”翻译成英文并评估质量"></textarea>
                     <div class="d-flex flex-wrap gap-2 mt-3">
-                        <button type="button" class="btn btn-sm prompt-chip active" aria-pressed="true"
+                        <button type="button" class="btn btn-sm prompt-chip" aria-pressed="false"
                                 data-prompt="把“人工智能正在改变世界”翻译成英文并评估质量">
                             <i class="fas fa-lightbulb me-1"></i>翻译 + 质量评估
                         </button>
@@ -108,6 +108,11 @@
                         <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="refreshHistoryBtn">刷新</button>
                     </div>
                     <div id="historyContainer"><div class="text-muted small">加载中…</div></div>
+                    <div id="historyPager" class="d-none justify-content-between align-items-center mt-2 pt-2 border-top">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="historyPrevBtn">上一页</button>
+                        <small class="text-muted" id="historyPageInfo">1 / 1</small>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="historyNextBtn">下一页</button>
+                    </div>
                 </div>
                 <div class="agent-card p-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -142,13 +147,29 @@
                     return 'web-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
                 }
 
+                var activeRunXhr = null;
+                var detailRequestSeq = 0;
+                var historyPage = 0;
+                var historyTotalPages = 1;
+                var fallbackSessionId = null;
+
                 function getSessionId() {
-                    var sid = sessionStorage.getItem(SESSION_KEY);
-                    if (!sid) {
-                        sid = newSessionId();
-                        sessionStorage.setItem(SESSION_KEY, sid);
+                    try {
+                        var sid = sessionStorage.getItem(SESSION_KEY);
+                        if (!sid) {
+                            sid = newSessionId();
+                            sessionStorage.setItem(SESSION_KEY, sid);
+                        }
+                        return sid;
+                    } catch (e) {
+                        if (!fallbackSessionId) fallbackSessionId = newSessionId();
+                        return fallbackSessionId;
                     }
-                    return sid;
+                }
+
+                function setSessionId(sid) {
+                    fallbackSessionId = sid;
+                    try { sessionStorage.setItem(SESSION_KEY, sid); } catch (e) { /* ignore */ }
                 }
 
                 function escapeHtml(value) {
@@ -333,64 +354,77 @@
                         return;
                     }
 
+                    if (activeRunXhr) {
+                        try { activeRunXhr.abort(); } catch (e) {}
+                        activeRunXhr = null;
+                    }
                     setLoading(true);
                     var payload = { message: message, sessionId: getSessionId() };
-                    $.ajax({
+                    var xhrRef = $.ajax({
                         url: '/api/agent/tasks',
                         method: 'POST',
                         contentType: 'application/json; charset=UTF-8',
                         data: JSON.stringify(payload),
                         headers: authHeaders()
-                    }).done(function (response) {
+                    });
+                    activeRunXhr = xhrRef;
+                    xhrRef.done(function (response) {
+                        if (activeRunXhr !== xhrRef) return;
                         if (response && response.success && response.data) {
                             renderTask(response.data);
+                            historyPage = 0;
                             loadHistory();
                         } else {
-                            var msg = (response && (response.message || response.error)) || 'Agent 执行失败';
+                            var msg = Utils.extractErrorMessage(response, 'Agent 执行失败');
                             renderError(msg);
                             showToastSafe(msg, 'danger');
                         }
-                    }).fail(function (xhr) {
+                    }).fail(function (xhr, textStatus) {
+                        if (activeRunXhr !== xhrRef || textStatus === 'abort') return;
                         if (xhr && xhr.status === 401) {
+                            if (typeof Utils !== 'undefined' && Utils.clearAuthState) Utils.clearAuthState();
                             var loginMsg = '登录已过期，请重新登录';
                             renderError(loginMsg);
                             showToastSafe(loginMsg, 'warning');
                             openLoginModal();
                             return;
                         }
-                        var msg = 'Agent 请求失败';
-                        try {
-                            var body = xhr.responseJSON;
-                            if (body && (body.message || body.error)) {
-                                msg = (body.message || '请求失败') + (body.data ? '：' + (typeof body.data === 'string' ? body.data : JSON.stringify(body.data)) : '');
-                            }
-                        } catch (e) { /* ignore */ }
+                        var msg = Utils.extractErrorMessage(xhr && xhr.responseJSON, 'Agent 请求失败');
                         renderError(msg);
                         showToastSafe(msg, 'danger');
                     }).always(function () {
-                        setLoading(false);
+                        if (activeRunXhr === xhrRef) {
+                            activeRunXhr = null;
+                            setLoading(false);
+                        }
                     });
                 }
 
-                function loadHistory() {
+                function loadHistory(page) {
+                    if (typeof page === 'number') historyPage = Math.max(0, page);
                     var container = $('#historyContainer');
+                    var pager = $('#historyPager');
                     if (!hasAuthToken()) {
                         container.html('<div class="text-muted small">请先登录后查看历史任务</div>');
+                        pager.addClass('d-none').removeClass('d-flex');
                         return;
                     }
                     $.ajax({
-                        url: '/api/agent/tasks?page=0&size=10',
+                        url: '/api/agent/tasks?page=' + historyPage + '&size=10',
                         method: 'GET',
                         headers: authHeaders()
                     }).done(function (response) {
                         if (!response || !response.success) {
                             container.html('<div class="text-muted small">暂无历史任务</div>');
+                            pager.addClass('d-none').removeClass('d-flex');
                             return;
                         }
                         var pageData = response.data || {};
                         var items = pageData.content || [];
+                        historyTotalPages = Math.max(1, Number(pageData.totalPages || 1));
                         if (!items.length) {
                             container.html('<div class="text-muted small">还没有历史任务，先执行一次吧。</div>');
+                            pager.addClass('d-none').removeClass('d-flex');
                             return;
                         }
                         var html = '';
@@ -399,7 +433,7 @@
                             var st = STATUS_BADGES[item.status] || [item.status, 'bg-secondary'];
                             var title = item.title || item.prompt || ('任务 #' + item.id);
                             var sub = item.finalAnswer || item.prompt || '';
-                            var timeText = item.createdAt ? String(item.createdAt).substring(0, 16) : '';
+                            var timeText = item.createdAt ? Utils.formatDateTime(item.createdAt, false) : '';
                             html += '<div class="history-item" data-task-id="' + escapeHtml(item.id) + '">';
                             html += '<div class="d-flex justify-content-between align-items-center gap-2">';
                             html += '<div class="history-title">' + escapeHtml(title) + '</div>';
@@ -411,13 +445,31 @@
                             html += '</div></div>';
                         }
                         container.html(html);
-                    }).fail(function () {
+                        if (historyTotalPages > 1) {
+                            pager.removeClass('d-none').addClass('d-flex');
+                            $('#historyPageInfo').text((historyPage + 1) + ' / ' + historyTotalPages);
+                            $('#historyPrevBtn').prop('disabled', historyPage <= 0);
+                            $('#historyNextBtn').prop('disabled', historyPage >= historyTotalPages - 1);
+                        } else {
+                            pager.addClass('d-none').removeClass('d-flex');
+                        }
+                    }).fail(function (xhr) {
+                        if (xhr && xhr.status === 401 && typeof Utils !== 'undefined' && Utils.clearAuthState) {
+                            Utils.clearAuthState();
+                        }
                         container.html('<div class="text-muted small">历史任务加载失败，请确认已登录</div>');
+                        pager.addClass('d-none').removeClass('d-flex');
                     });
                 }
 
                 function loadTaskDetail(taskId, element) {
                     if (!taskId) return;
+                    if (activeRunXhr) {
+                        try { activeRunXhr.abort(); } catch (e) {}
+                        activeRunXhr = null;
+                        setLoading(false);
+                    }
+                    var reqSeq = ++detailRequestSeq;
                     $('#historyContainer .history-item').removeClass('active');
                     if (element) $(element).addClass('active');
                     $.ajax({
@@ -425,14 +477,22 @@
                         method: 'GET',
                         headers: authHeaders()
                     }).done(function (response) {
+                        if (reqSeq !== detailRequestSeq) return;
                         if (response && response.success && response.data) {
                             renderTask(response.data);
                             $('html, body').animate({ scrollTop: $('#answerBox').closest('.agent-card').offset().top - 80 }, 250);
                         } else {
-                            showToastSafe('加载任务详情失败', 'danger');
+                            showToastSafe(Utils.extractErrorMessage(response, '加载任务详情失败'), 'danger');
                         }
-                    }).fail(function () {
-                        showToastSafe('加载任务详情失败', 'danger');
+                    }).fail(function (xhr) {
+                        if (reqSeq !== detailRequestSeq) return;
+                        if (xhr && xhr.status === 401) {
+                            if (typeof Utils !== 'undefined' && Utils.clearAuthState) Utils.clearAuthState();
+                            showToastSafe('登录已过期，请重新登录', 'warning');
+                            openLoginModal();
+                            return;
+                        }
+                        showToastSafe(Utils.extractErrorMessage(xhr && xhr.responseJSON, '加载任务详情失败'), 'danger');
                     });
                 }
 
@@ -488,12 +548,20 @@
                         activatePromptChip(matched ? $(matched) : $());
                     });
                     $('#runAgentBtn').on('click', runAgent);
-                    $('#refreshHistoryBtn').on('click', loadHistory);
+                    $('#refreshHistoryBtn').on('click', function () { loadHistory(historyPage); });
+                    $('#historyPrevBtn').on('click', function () { if (historyPage > 0) loadHistory(historyPage - 1); });
+                    $('#historyNextBtn').on('click', function () { if (historyPage < historyTotalPages - 1) loadHistory(historyPage + 1); });
                     $('#newSessionBtn').on('click', function () {
-                        sessionStorage.setItem(SESSION_KEY, newSessionId());
+                        if (activeRunXhr) {
+                            try { activeRunXhr.abort(); } catch (e) {}
+                            activeRunXhr = null;
+                            setLoading(false);
+                        }
+                        detailRequestSeq++;
+                        setSessionId(newSessionId());
                         refreshSessionLabel();
                         $('#agentMessage').val('');
-                        activatePromptChip($('.prompt-chip').first());
+                        activatePromptChip($());
                         clearResult();
                         $('#historyContainer .history-item').removeClass('active');
                         showToastSafe('已开启新会话', 'info');

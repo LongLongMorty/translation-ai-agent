@@ -4,6 +4,7 @@ import cn.net.hbl.ai.translation.config.PayProviderProperties;
 import cn.net.hbl.ai.translation.entity.PaymentRecord;
 import cn.net.hbl.ai.translation.repository.PaymentRecordRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,20 @@ public class PageController {
     private final PayProviderProperties.Alipay alipayProps;
     private final PayProviderProperties.WeChat wechatProps;
 
+    @Value("${ai.dashscope.chat.options.model:qwen3-max}")
+    private String configuredChatModel;
+
+    @Value("${ai.dashscope.agent-model:}")
+    private String configuredAgentModel;
+
+    private String resolveChatModel() {
+        return (configuredChatModel != null && !configuredChatModel.isBlank()) ? configuredChatModel.trim() : "qwen3-max";
+    }
+
+    private String resolveAgentModel() {
+        return (configuredAgentModel != null && !configuredAgentModel.isBlank()) ? configuredAgentModel.trim() : resolveChatModel();
+    }
+
     /**
      * 首页
      */
@@ -35,6 +50,8 @@ public class PageController {
     public String index(Model model) {
         model.addAttribute("activePage", "home");
         model.addAttribute("pageTitle", "首页");
+        model.addAttribute("chatModel", resolveChatModel());
+        model.addAttribute("agentModel", resolveAgentModel());
         
         // 添加统计数据
         Map<String, Object> stats = new HashMap<>();
@@ -230,7 +247,9 @@ public class PageController {
             Map.of("name", "系统设置", "url", "/settings")
         );
         model.addAttribute("breadcrumbs", breadcrumbs);
-        
+        model.addAttribute("chatModel", resolveChatModel());
+        model.addAttribute("agentModel", resolveAgentModel());
+
         return "settings";
     }
 
@@ -267,11 +286,11 @@ public class PageController {
     @GetMapping("/api-keys")
     public String apiKeys(Model model) {
         model.addAttribute("activePage", "api-keys");
-        model.addAttribute("pageTitle", "API密钥管理");
+        model.addAttribute("pageTitle", "API 调用说明");
         
         List<Map<String, String>> breadcrumbs = Arrays.asList(
             Map.of("name", "首页", "url", "/"),
-            Map.of("name", "API密钥管理", "url", "/api-keys")
+            Map.of("name", "API 调用说明", "url", "/api-keys")
         );
         model.addAttribute("breadcrumbs", breadcrumbs);
         
@@ -336,6 +355,8 @@ public class PageController {
     public String about(Model model) {
         model.addAttribute("pageTitle", "关于我们");
         model.addAttribute("showSidebar", false);
+        model.addAttribute("chatModel", resolveChatModel());
+        model.addAttribute("agentModel", resolveAgentModel());
         
         return "about";
     }

@@ -11,14 +11,14 @@
         <div class="apple-page-header">
             <div>
                 <p class="pd-kicker">开发者 · 访问凭据</p>
-                <h1>API Key 与鉴权</h1>
+                <h1>API 调用说明与鉴权</h1>
                 <p>当前版本采用登录会话令牌鉴权，未开放独立的 API Key 管理功能。</p>
             </div>
         </div>
 
         <div class="agent-card doc-card">
             <h2>当前机制：登录会话令牌</h2>
-            <p>登录成功后，后端签发会话令牌并同时写入 Redis 与浏览器 Cookie（<code>auth_token</code>），Web 页面和第三方调用都使用该令牌访问 <code>/api/**</code>。因此本页面不提供「生成 API Key」或「重置密钥」，避免展示无法真正生效的按钮。</p>
+            <p>登录成功后，后端签发会话令牌并写入 Redis；浏览器前端将令牌写入 Cookie（<code>auth_token</code>）供页面与同源请求使用，第三方调用方通过请求头 <code>Authorization: Bearer &lt;token&gt;</code> 访问 <code>/api/**</code>。因此本页面不提供「生成 API Key」或「重置密钥」，避免展示无法真正生效的按钮。</p>
             <h3>调用步骤</h3>
             <ol class="doc-steps">
                 <li>调用 <code>POST /api/auth/login/phone</code>，请求体 <code>{"phone":"13900000001","password":"******"}</code>。</li>
@@ -27,14 +27,14 @@
                 <li>不再使用时调用 <code>POST /api/auth/logout</code>，服务端会立即删除该令牌对应的会话。</li>
             </ol>
             <h3>调用示例</h3>
-<pre class="doc-code" style="display:block; padding:.85rem 1rem; white-space:pre-wrap; word-break:break-word;">curl -X POST http://113.44.241.34:7002/api/auth/login/phone \
+<pre class="doc-code" style="display:block; padding:.85rem 1rem; white-space:pre-wrap; word-break:break-word;">curl -X POST <span class="api-base-url">http://&lt;your-host&gt;:7002</span>/api/auth/login/phone \
   -H "Content-Type: application/json" \
   -d '{"phone":"13900000001","password":"******"}'
 
 # 取 data.token 后
-curl http://113.44.241.34:7002/api/user/profile \
+curl <span class="api-base-url">http://&lt;your-host&gt;:7002</span>/api/user/profile \
   -H "Authorization: Bearer &lt;token&gt;"</pre>
-            <p class="doc-muted mt-2 mb-0">示例中的公网地址为课程演示 ECS，仅用于课程验收；请勿在公开场合粘贴真实密码或令牌。</p>
+            <p class="doc-muted mt-2 mb-0">示例中的服务地址默认填充当前站点来源（本地默认 <code>http://localhost:7002</code>）；请勿在公开场合粘贴真实密码或令牌。</p>
         </div>
 
         <div class="agent-card doc-card">
@@ -51,6 +51,17 @@ curl http://113.44.241.34:7002/api/user/profile \
         </div>
     </div>
 </th:block>
-<th:block th:fragment="page-scripts"></th:block>
+<th:block th:fragment="page-scripts">
+    <script>
+        (function () {
+            const origin = (window.location && /^https?:\/\//i.test(window.location.origin))
+                ? window.location.origin
+                : 'http://localhost:7002';
+            document.querySelectorAll('.api-base-url').forEach(el => {
+                el.textContent = origin;
+            });
+        })();
+    </script>
+</th:block>
 </body>
 </html>

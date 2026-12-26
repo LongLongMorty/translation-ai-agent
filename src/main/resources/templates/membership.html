@@ -107,11 +107,6 @@
             <div class="card">
                 <div class="card-body">
                     <h5 class="card-title h6 fw-bold mb-3">当前登录账户</h5>
-                    <div class="mb-3" id="userInputGroup">
-                        <label for="userIdInput" class="form-label">用户ID</label>
-                        <input type="text" class="form-control" id="userIdInput" placeholder="请输入用户ID" />
-                        <div class="form-text">已接入登录校验。登录后将自动使用当前用户开通。</div>
-                    </div>
                     <div class="mb-2 d-none" id="currentUserInfo"></div>
                     <div id="subscribeStatus" class="alert d-none mt-2 mb-0" role="alert"></div>
                 </div>
@@ -119,124 +114,132 @@
         </div>
     </div>
 </div>
-
+</th:block>
+<th:block th:fragment="page-scripts">
 <script>
-    function getAuthUser() {
-        try {
-            return JSON.parse(localStorage.getItem('authUser') || 'null');
-        } catch (_) { return null; }
-    }
+    (function() {
+        let submitting = false;
 
-    async function loadPlans() {
-        try {
-            const resp = await fetch('/api/membership/plans', { headers: { 'Accept': 'application/json' } });
-            const apiData = await resp.json();
-            let result = apiData;
-            try { while (result && result.data) { result = result.data; } } catch (_) {}
-            const plans = Array.isArray(result) ? result : [];
-            // /api/membership/plans 的 type 为枚举序号（MONTHLY=0, QUARTERLY=1, YEARLY=2），兼容字符串与名称
-            const TYPE_ORD = { MONTHLY: 0, QUARTERLY: 1, YEARLY: 2 };
-            const TYPE_NAME = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
-            const get = (type, field, def) => {
-                const hit = plans.find(p => String(p.type) === String(type) || String(p.type) === String(TYPE_ORD[type]) || p.name === TYPE_NAME[type]);
-                return (hit && hit[field] !== undefined && hit[field] !== null) ? hit[field] : def;
-            };
-            document.getElementById('monthlyQuota').textContent = get('MONTHLY', 'monthlyQuota', 5000);
-            document.getElementById('monthlyPrice').textContent = get('MONTHLY', 'price', 49);
-            document.getElementById('quarterlyQuota').textContent = get('QUARTERLY', 'monthlyQuota', 5000);
-            document.getElementById('quarterlyPrice').textContent = get('QUARTERLY', 'price', 139);
-            document.getElementById('yearlyQuota').textContent = get('YEARLY', 'monthlyQuota', 5000);
-            document.getElementById('yearlyPrice').textContent = get('YEARLY', 'price', 299);
-        } catch (e) {
-            console.warn('加载会员方案失败', e);
-        }
-    }
-
-    async function subscribe(type) {
-        const user = getAuthUser();
-        const userId = user?.id ? String(user.id) : '';
-        const statusEl = document.getElementById('subscribeStatus');
-        statusEl.className = 'alert alert-info';
-        statusEl.textContent = '正在创建订单...';
-        statusEl.classList.remove('d-none');
-        if (!userId) {
-            statusEl.className = 'alert alert-warning';
-            statusEl.textContent = '请先登录后再开通会员';
-            const loginEl = document.getElementById('loginModal');
-            if (loginEl && window.bootstrap) {
-                try { new bootstrap.Modal(loginEl).show(); } catch (_) {}
-            } else {
-                const link = document.getElementById('navLoginLink');
-                if (link) link.click();
-            }
-            return;
-        }
-        try {
-            const resp = await fetch('/api/membership/order', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ userId, type })
-            });
-            const api = await resp.json();
-            let result = api;
-            try { while (result && result.data) { result = result.data; } } catch (_) {}
-            if (resp.ok && result && result.orderNo) {
-                statusEl.className = 'alert alert-success';
-                statusEl.textContent = '订单创建成功，正在跳转到支付页面...';
-                const qs = new URLSearchParams({ orderNo: String(result.orderNo) });
-                setTimeout(() => { window.location.assign(`/membership/pay?${qs.toString()}`); }, 600);
-            } else {
-                const msg = (api && (api.message || api.error)) || '下单失败';
-                statusEl.className = 'alert alert-danger';
-                statusEl.textContent = '下单失败：' + msg;
-            }
-        } catch (e) {
-            statusEl.className = 'alert alert-danger';
-            statusEl.textContent = '网络或系统异常：' + e.message;
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        loadPlans().then(() => {
+        function getAuthUser() {
             try {
-                const monthlyQuotaEl = document.getElementById('monthlyQuota');
-                const headerQuotaEl = document.getElementById('headerQuota');
-                if (monthlyQuotaEl && headerQuotaEl) headerQuotaEl.textContent = monthlyQuotaEl.textContent || '5000';
-            } catch (_) {}
-        });
-        document.getElementById('subscribeMonthlyBtn').addEventListener('click', () => subscribe('MONTHLY'));
-        document.getElementById('subscribeQuarterlyBtn').addEventListener('click', () => subscribe('QUARTERLY'));
-        document.getElementById('subscribeYearlyBtn').addEventListener('click', () => subscribe('YEARLY'));
+                if (typeof getAuthToken === 'function' && !getAuthToken()) return null;
+                return JSON.parse(localStorage.getItem('authUser') || 'null');
+            } catch (_) { return null; }
+        }
 
-        // 登录态接入：自动填充并限制只能当前用户开通
-        const user = getAuthUser();
-        const userInput = document.getElementById('userIdInput');
-        const userGroup = document.getElementById('userInputGroup');
-        const infoEl = document.getElementById('currentUserInfo');
-        const statusEl = document.getElementById('subscribeStatus');
-        if (user && user.id) {
-            if (userInput) { userInput.value = String(user.id); userInput.setAttribute('readonly', 'readonly'); }
-            if (userGroup) userGroup.classList.add('d-none');
-            if (infoEl) {
-                infoEl.classList.remove('d-none');
-                const nickname = (user.nickname && user.nickname.trim()) ? user.nickname.trim() : 'AI用户';
-                infoEl.innerHTML = `<div class="alert alert-secondary mb-0"><i class="fas fa-user me-2"></i>当前用户：<strong>${nickname}</strong>（ID: ${user.id}）</div>`;
-            }
-        } else {
-            // 未登录时禁用开通按钮，引导用户登录
-            ['subscribeMonthlyBtn','subscribeQuarterlyBtn','subscribeYearlyBtn'].forEach(id => {
+        function setPlanBtnsDisabled(disabled) {
+            ['subscribeMonthlyBtn', 'subscribeQuarterlyBtn', 'subscribeYearlyBtn'].forEach(id => {
                 const btn = document.getElementById(id);
-                if (btn) btn.disabled = false; // 按钮仍可点击，但会弹出登录
+                if (btn) btn.disabled = disabled;
             });
-            if (statusEl) {
-                statusEl.className = 'alert alert-warning';
+        }
+
+        async function loadPlans() {
+            try {
+                const resp = await fetch('/api/membership/plans', { headers: { 'Accept': 'application/json' } });
+                const apiData = await resp.json().catch(() => null);
+                let result = apiData;
+                try { while (result && result.data) { result = result.data; } } catch (_) {}
+                const plans = Array.isArray(result) ? result : [];
+                const TYPE_ORD = { MONTHLY: 0, QUARTERLY: 1, YEARLY: 2 };
+                const TYPE_NAME = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
+                const get = (type, field, def) => {
+                    const hit = plans.find(p => String(p.type) === String(type) || String(p.type) === String(TYPE_ORD[type]) || p.name === TYPE_NAME[type]);
+                    return (hit && hit[field] !== undefined && hit[field] !== null) ? hit[field] : def;
+                };
+                document.getElementById('monthlyQuota').textContent = get('MONTHLY', 'monthlyQuota', 5000);
+                document.getElementById('monthlyPrice').textContent = get('MONTHLY', 'price', 49);
+                document.getElementById('quarterlyQuota').textContent = get('QUARTERLY', 'monthlyQuota', 5000);
+                document.getElementById('quarterlyPrice').textContent = get('QUARTERLY', 'price', 139);
+                document.getElementById('yearlyQuota').textContent = get('YEARLY', 'monthlyQuota', 5000);
+                document.getElementById('yearlyPrice').textContent = get('YEARLY', 'price', 299);
+            } catch (e) {
+                console.warn('加载会员方案失败', e);
+            }
+        }
+
+        async function subscribe(type) {
+            if (submitting) return;
+            const user = getAuthUser();
+            const userId = user?.id ? String(user.id) : '';
+            const statusEl = document.getElementById('subscribeStatus');
+            if (!userId) {
+                statusEl.className = 'alert alert-warning mt-2 mb-0';
+                statusEl.textContent = '请先登录后再开通会员';
+                statusEl.classList.remove('d-none');
+                const loginEl = document.getElementById('loginModal');
+                if (loginEl && window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                } else {
+                    const link = document.getElementById('navLoginLink');
+                    if (link) link.click();
+                }
+                return;
+            }
+            submitting = true;
+            setPlanBtnsDisabled(true);
+            statusEl.className = 'alert alert-info mt-2 mb-0';
+            statusEl.textContent = '正在创建订单...';
+            statusEl.classList.remove('d-none');
+            try {
+                const resp = await authorizedFetch('/api/membership/order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ userId, type }),
+                    authPromptOn401: true
+                });
+                const api = await resp.json().catch(() => null);
+                let result = api;
+                try { while (result && result.data) { result = result.data; } } catch (_) {}
+                if (resp.ok && result && result.orderNo) {
+                    statusEl.className = 'alert alert-success mt-2 mb-0';
+                    statusEl.textContent = '订单创建成功，正在跳转到支付页面...';
+                    const qs = new URLSearchParams({ orderNo: String(result.orderNo) });
+                    setTimeout(() => { window.location.assign(`/membership/pay?${qs.toString()}`); }, 500);
+                    return;
+                }
+                const msg = Utils.extractErrorMessage(api, `下单失败（HTTP ${resp.status}）`);
+                statusEl.className = 'alert alert-danger mt-2 mb-0';
+                statusEl.textContent = '下单失败：' + msg;
+                submitting = false;
+                setPlanBtnsDisabled(false);
+            } catch (e) {
+                statusEl.className = 'alert alert-danger mt-2 mb-0';
+                statusEl.textContent = '网络或系统异常：' + e.message;
+                submitting = false;
+                setPlanBtnsDisabled(false);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPlans().then(() => {
+                try {
+                    const monthlyQuotaEl = document.getElementById('monthlyQuota');
+                    const headerQuotaEl = document.getElementById('headerQuota');
+                    if (monthlyQuotaEl && headerQuotaEl) headerQuotaEl.textContent = monthlyQuotaEl.textContent || '5000';
+                } catch (_) {}
+            });
+            document.getElementById('subscribeMonthlyBtn').addEventListener('click', () => subscribe('MONTHLY'));
+            document.getElementById('subscribeQuarterlyBtn').addEventListener('click', () => subscribe('QUARTERLY'));
+            document.getElementById('subscribeYearlyBtn').addEventListener('click', () => subscribe('YEARLY'));
+
+            const user = getAuthUser();
+            const infoEl = document.getElementById('currentUserInfo');
+            const statusEl = document.getElementById('subscribeStatus');
+            if (user && user.id) {
+                if (infoEl) {
+                    infoEl.classList.remove('d-none');
+                    const nickname = (user.nickname && user.nickname.trim()) ? user.nickname.trim() : 'AI用户';
+                    infoEl.innerHTML = `<div class="alert alert-secondary mb-0"><i class="fas fa-user me-2"></i>当前用户：<strong>${Utils.escapeHtml(nickname)}</strong>（ID: ${Utils.escapeHtml(String(user.id))}）</div>`;
+                }
+            } else if (statusEl) {
+                statusEl.className = 'alert alert-warning mt-2 mb-0';
                 statusEl.textContent = '您还未登录，请先登录后再开通会员。';
                 statusEl.classList.remove('d-none');
             }
-        }
-    });
+        });
+    })();
 </script>
 </th:block>
-<th:block th:fragment="page-scripts"></th:block>
 </body>
 </html>

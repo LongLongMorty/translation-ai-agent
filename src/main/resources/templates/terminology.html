@@ -66,14 +66,10 @@
 
             <!-- 搜索框 -->
             <div class="search-box">
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label" for="termSearchSource">源术语</label>
-                        <input type="text" class="form-control" id="termSearchSource" placeholder="搜索源术语">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="termSearchTarget">目标术语</label>
-                        <input type="text" class="form-control" id="termSearchTarget" placeholder="搜索目标术语">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label class="form-label" for="termSearchKeyword">关键词（源术语 / 目标术语）</label>
+                        <input type="text" class="form-control" id="termSearchKeyword" placeholder="搜索源术语或目标术语">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="termSearchLang">语言对</label>
@@ -81,18 +77,24 @@
                             <option value="">全部语言对</option>
                             <option value="en-zh">英语 → 中文</option>
                             <option value="zh-en">中文 → 英语</option>
-                            <option value="en-ja">英语 → 日语</option>
                             <option value="ja-zh">日语 → 中文</option>
                             <option value="zh-ja">中文 → 日语</option>
+                            <option value="ko-zh">韩语 → 中文</option>
+                            <option value="zh-ko">中文 → 韩语</option>
+                            <option value="fr-zh">法语 → 中文</option>
+                            <option value="de-zh">德语 → 中文</option>
+                            <option value="es-zh">西班牙语 → 中文</option>
+                            <option value="ru-zh">俄语 → 中文</option>
+                            <option value="en-ja">英语 → 日语</option>
                         </select>
                     </div>
-                    <div class="col-md-12">
-                        <div class="d-flex justify-content-end">
-                            <button type="button" class="btn btn-primary me-2" id="termSearchBtn">
+                    <div class="col-md-2">
+                        <div class="d-flex justify-content-md-end gap-2">
+                            <button type="button" class="btn btn-primary" id="termSearchBtn">
                                 <i class="fas fa-search me-1"></i>搜索
                             </button>
-                            <button type="button" class="btn btn-outline-secondary" id="termResetBtn">
-                                <i class="fas fa-undo me-1"></i>重置
+                            <button type="button" class="btn btn-outline-secondary" id="termResetBtn" title="重置筛选">
+                                <i class="fas fa-undo"></i>
                             </button>
                         </div>
                     </div>
@@ -191,6 +193,12 @@
                                         <option value="zh">中文</option>
                                         <option value="ja">日语</option>
                                         <option value="ko">韩语</option>
+                                        <option value="fr">法语</option>
+                                        <option value="de">德语</option>
+                                        <option value="es">西班牙语</option>
+                                        <option value="ru">俄语</option>
+                                        <option value="ar">阿拉伯语</option>
+                                        <option value="pt">葡萄牙语</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
@@ -200,6 +208,12 @@
                                         <option value="en">英语</option>
                                         <option value="ja">日语</option>
                                         <option value="ko">韩语</option>
+                                        <option value="fr">法语</option>
+                                        <option value="de">德语</option>
+                                        <option value="es">西班牙语</option>
+                                        <option value="ru">俄语</option>
+                                        <option value="ar">阿拉伯语</option>
+                                        <option value="pt">葡萄牙语</option>
                                     </select>
                                 </div>
                             </div>
@@ -212,7 +226,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                        <button type="button" class="btn btn-primary" id="saveTerminologyBtn">保存</button>
+                        <button type="submit" form="terminologyForm" class="btn btn-primary" id="saveTerminologyBtn">保存</button>
                     </div>
                 </div>
             </div>
@@ -223,49 +237,20 @@
     <th:block th:fragment="page-scripts">
         <script>
             $(document).ready(function() {
-                // 获取认证token的辅助函数
-                function getAuthToken() {
-                    const fromCookie = (function() {
-                        const value = `; ${document.cookie}`;
-                        const parts = value.split(`; auth_token=`);
-                        if (parts.length === 2) return parts.pop().split(';').shift();
-                        return null;
-                    })();
-                    if (fromCookie && fromCookie.trim()) return fromCookie.trim();
-                    const fromLocal = localStorage.getItem('authToken');
-                    return (fromLocal && fromLocal.trim()) ? fromLocal.trim() : null;
+                // 术语库 API（直接复用 layout/base.html 的 getAuthToken 与 authorizedFetch，并严格检查 res.ok 避免 401 误报成功）
+                async function callTermApi(url, options, fallbackMsg) {
+                    const res = await authorizedFetch(url, options);
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        const err = new Error(Utils.extractErrorMessage(json, res.status === 401 ? '请先登录后再操作' : `${fallbackMsg}（HTTP ${res.status}）`));
+                        err.status = res.status;
+                        throw err;
+                    }
+                    return json;
                 }
 
-                // 使用authorizedFetch包装fetch
-                async function authorizedFetch(url, options) {
-                    const token = getAuthToken();
-                    const opts = options || {};
-                    const fetchOptions = Object.assign({}, opts);
-                    fetchOptions.headers = Object.assign({}, fetchOptions.headers || {});
-                    if (token) {
-                        fetchOptions.headers['Authorization'] = `Bearer ${token}`;
-                    }
-                    try {
-                        const authUser = JSON.parse(localStorage.getItem('authUser') || 'null');
-                        if (authUser && authUser.id) {
-                            fetchOptions.headers['X-User-Id'] = String(authUser.id);
-                        }
-                    } catch (_) {}
-                    const resp = await fetch(url, fetchOptions);
-                    if (resp.status === 401) {
-                        Utils.showToast('请先登录后再进行此操作', 'warning');
-                        const loginEl = document.getElementById('loginModal');
-                        if (loginEl) {
-                            const m = bootstrap.Modal.getInstance(loginEl) || new bootstrap.Modal(loginEl);
-                            m.show();
-                        }
-                    }
-                    return resp;
-                }
-
-                // 术语库API
                 const TerminologyAPI = {
-                    async list(params = {}) {
+                    async list(params = {}, promptOn401 = false) {
                         const qs = new URLSearchParams();
                         for (const [k, v] of Object.entries(params)) {
                             if (v === undefined || v === null) continue;
@@ -278,81 +263,71 @@
                             }
                         }
                         const url = `/api/terminology${qs.toString() ? `?${qs.toString()}` : ''}`;
-                        const res = await authorizedFetch(url);
-                        const json = await res.json();
-                        if (json && json.success === false) throw new Error(json.message || '查询失败');
-                        return json;
+                        return callTermApi(url, { authPromptOn401: promptOn401 }, '查询失败');
                     },
-                    async stats(params = {}) {
-                        const qs = new URLSearchParams();
-                        for (const [k, v] of Object.entries(params || {})) {
-                            if (v === undefined || v === null) continue;
-                            const t = typeof v === 'string' ? v.trim() : String(v);
-                            if (t) qs.append(k, t);
-                        }
-                        const url = `/api/terminology/stats${qs.toString() ? `?${qs.toString()}` : ''}`;
-                        const res = await authorizedFetch(url);
-                        const json = await res.json();
-                        if (json && json.success === false) throw new Error(json.message || '统计查询失败');
-                        return (json && json.data) ? json.data : json;
-                    },
-                    async create(payload) {
-                        const res = await authorizedFetch('/api/terminology', {
+                    async create(payload, promptOn401 = true) {
+                        return callTermApi('/api/terminology', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        const json = await res.json();
-                        if (json && json.success === false) throw new Error(json.message || '创建失败');
-                        return json;
+                            body: JSON.stringify(payload),
+                            authPromptOn401: promptOn401
+                        }, '创建失败');
                     },
                     async update(id, payload) {
-                        const res = await authorizedFetch(`/api/terminology/${id}`, {
+                        return callTermApi(`/api/terminology/${encodeURIComponent(id)}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        const json = await res.json();
-                        if (json && json.success === false) throw new Error(json.message || '更新失败');
-                        return json;
+                            body: JSON.stringify(payload),
+                            authPromptOn401: true
+                        }, '更新失败');
                     },
                     async remove(id) {
-                        const res = await authorizedFetch(`/api/terminology/${id}`, { method: 'DELETE' });
-                        const json = await res.json();
-                        if (json && json.success === false) throw new Error(json.message || '删除失败');
-                        return json;
+                        return callTermApi(`/api/terminology/${encodeURIComponent(id)}`, {
+                            method: 'DELETE',
+                            authPromptOn401: true
+                        }, '删除失败');
                     }
                 };
 
                 // 页面状态
                 let currentPage = 0;
-                let pageSize = 10;
+                const pageSize = 10;
                 let totalPages = 0;
                 let totalElements = 0;
                 let currentTerms = [];
                 let editingId = null;
-                const LANG_NAME = { en: '英语', zh: '中文', ja: '日语', ko: '韩语' };
-                const LANG_CODE = { '英语': 'en', '中文': 'zh', '日语': 'ja', '韩语': 'ko' };
+                const LANG_NAME = { en: '英语', zh: '中文', ja: '日语', ko: '韩语', fr: '法语', de: '德语', es: '西班牙语', ru: '俄语', ar: '阿拉伯语', pt: '葡萄牙语' };
+                const LANG_CODE = { '英语': 'en', '英文': 'en', '中文': 'zh', '日语': 'ja', '日文': 'ja', '韩语': 'ko', '韩文': 'ko', '法语': 'fr', '德语': 'de', '西班牙语': 'es', '俄语': 'ru', '阿拉伯语': 'ar', '葡萄牙语': 'pt' };
                 function langName(code) {
                     const k = String(code || '').toLowerCase();
                     return LANG_NAME[k] || code || '';
                 }
                 function langCode(raw) {
                     const s = String(raw || '').trim();
-                    return LANG_CODE[s] || (LANG_NAME[s.toLowerCase()] ? s.toLowerCase() : '');
+                    if (!s) return '';
+                    return LANG_CODE[s] || (LANG_NAME[s.toLowerCase()] ? s.toLowerCase() : s.toLowerCase());
+                }
+
+                function renderLoggedOutTerms(msg) {
+                    currentTerms = [];
+                    totalPages = 0;
+                    totalElements = 0;
+                    $('.terminology-table tbody').html(
+                        `<tr><td colspan="6" class="text-center text-muted py-4">
+                            <div class="mb-2">${Utils.escapeHtml(msg || '请先登录后查看术语库')}</div>
+                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#loginModal">打开登录窗口</button>
+                        </td></tr>`
+                    );
+                    updatePagination();
                 }
 
                 // 加载术语列表
                 async function loadTerminologyList() {
-                    const keyword = ($('#termSearchSource').val() || $('#termSearchTarget').val() || '').trim();
+                    const keyword = ($('#termSearchKeyword').val() || '').trim();
                     const langPair = $('#termSearchLang').val() || '';
                     const [sourceLanguage, targetLanguage] = langPair ? langPair.split('-') : ['', ''];
                     if (!getAuthToken()) {
-                        currentTerms = [];
-                        totalPages = 0;
-                        totalElements = 0;
-                        $('.terminology-table tbody').html('<tr><td colspan="6" class="text-center text-muted">请先登录后查看术语库</td></tr>');
-                        updatePagination();
+                        renderLoggedOutTerms('请先登录后查看术语库');
                         return;
                     }
 
@@ -363,28 +338,31 @@
                             targetLanguage: targetLanguage || undefined,
                             page: currentPage,
                             size: pageSize
-                        });
+                        }, false);
 
-                        // 后端返回：{ success, data: { data: [...术语], page, size, totalPages, totalElements } }
                         const pageObj = (response && response.data) ? response.data : {};
                         const data = Array.isArray(pageObj)
                             ? pageObj
                             : (Array.isArray(pageObj.data) ? pageObj.data : (Array.isArray(pageObj.content) ? pageObj.content : []));
                         totalPages = pageObj.totalPages || 0;
                         totalElements = pageObj.totalElements || 0;
+                        if (totalPages > 0 && currentPage >= totalPages) {
+                            currentPage = totalPages - 1;
+                            return loadTerminologyList();
+                        }
                         currentTerms = data;
 
                         const tbody = $('.terminology-table tbody');
                         if (data.length === 0) {
-                            tbody.html('<tr><td colspan="6" class="text-center text-muted">暂无数据</td></tr>');
+                            tbody.html('<tr><td colspan="6" class="text-center text-muted py-4">暂无数据</td></tr>');
                         } else {
                             tbody.html(data.map(item => `
                                 <tr>
-                                    <td>${escapeHtml(item.sourceTerm || '')}</td>
-                                    <td>${escapeHtml(item.targetTerm || '')}</td>
-                                    <td>${escapeHtml(langName(item.sourceLanguage) + ' → ' + langName(item.targetLanguage))}</td>
-                                    <td>${escapeHtml(item.domain || '')}</td>
-                                    <td>${formatDate(item.createdAt)}</td>
+                                    <td>${Utils.escapeHtml(item.sourceTerm || '')}</td>
+                                    <td>${Utils.escapeHtml(item.targetTerm || '')}</td>
+                                    <td>${Utils.escapeHtml(langName(item.sourceLanguage) + ' → ' + langName(item.targetLanguage))}</td>
+                                    <td>${Utils.escapeHtml(item.domain || '')}</td>
+                                    <td>${Utils.escapeHtml(formatDate(item.createdAt))}</td>
                                     <td class="action-buttons">
                                         <button class="btn btn-sm btn-outline-primary me-1" onclick="editTerminology(${item.id})" title="编辑术语" aria-label="编辑术语">
                                             <i class="fas fa-edit"></i>
@@ -399,27 +377,34 @@
 
                         updatePagination();
                     } catch (error) {
+                        if (error && error.status === 401) {
+                            renderLoggedOutTerms('登录已过期，请重新登录后查看术语库');
+                            return;
+                        }
                         console.error('加载术语列表失败:', error);
                         Utils.showToast('加载术语列表失败: ' + (error.message || '服务器错误'), 'danger');
-                        $('.terminology-table tbody').html('<tr><td colspan="6" class="text-center text-danger">加载失败</td></tr>');
+                        $('.terminology-table tbody').html('<tr><td colspan="6" class="text-center text-danger py-4">加载失败</td></tr>');
                     }
                 }
 
-                // 更新分页
+                // 更新分页（单页不显示，多页采用 5 页滑动窗口）
                 function updatePagination() {
                     const pagination = $('.pagination');
                     pagination.empty();
-                    if (!totalPages) return;
+                    if (!totalPages || totalPages <= 1) return;
 
-                    // 上一页
                     pagination.append(`
                         <li class="page-item ${currentPage === 0 ? 'disabled' : ''}">
                             <a class="page-link" href="#" onclick="changePage(${currentPage - 1}); return false;">上一页</a>
                         </li>
                     `);
 
-                    // 页码
-                    for (let i = 0; i < totalPages; i++) {
+                    const winSize = 5;
+                    let start = Math.max(0, currentPage - Math.floor(winSize / 2));
+                    let end = Math.min(totalPages - 1, start + winSize - 1);
+                    start = Math.max(0, end - winSize + 1);
+
+                    for (let i = start; i <= end; i++) {
                         pagination.append(`
                             <li class="page-item ${i === currentPage ? 'active' : ''}">
                                 <a class="page-link" href="#" onclick="changePage(${i}); return false;">${i + 1}</a>
@@ -427,7 +412,6 @@
                         `);
                     }
 
-                    // 下一页
                     pagination.append(`
                         <li class="page-item ${currentPage >= totalPages - 1 ? 'disabled' : ''}">
                             <a class="page-link" href="#" onclick="changePage(${currentPage + 1}); return false;">下一页</a>
@@ -435,17 +419,19 @@
                     `);
                 }
 
-                // 切换页码
                 window.changePage = function(page) {
                     if (page < 0 || page >= totalPages) return;
                     currentPage = page;
                     loadTerminologyList();
                 };
 
-                // 编辑术语：打开同一个模态框并预填当前术语（后端 PUT 仅支持修改术语文本、领域与定义）
                 function fillTermLangSelect($sel, raw) {
                     const code = langCode(raw);
-                    if (code && $sel.find('option[value="' + code + '"]').length) $sel.val(code);
+                    if (!code) return;
+                    if ($sel.find('option[value="' + code + '"]').length === 0) {
+                        $sel.append($('<option></option>').val(code).text(langName(code)));
+                    }
+                    $sel.val(code);
                 }
                 window.editTerminology = function(id) {
                     const item = currentTerms.find(x => String(x.id) === String(id));
@@ -465,12 +451,12 @@
                     bootstrap.Modal.getOrCreateInstance(document.getElementById('addTerminologyModal')).show();
                 };
 
-                // 删除术语
                 window.deleteTerminology = async function(id) {
                     if (!confirm('确定要删除这条术语吗？')) return;
                     try {
                         await TerminologyAPI.remove(id);
                         Utils.showToast('删除成功', 'success');
+                        if (currentTerms.length === 1 && currentPage > 0) currentPage -= 1;
                         loadTerminologyList();
                     } catch (error) {
                         console.error('删除失败:', error);
@@ -478,27 +464,12 @@
                     }
                 };
 
-                // 工具函数
-                function escapeHtml(text) {
-                    if (typeof text !== 'string') return String(text || '');
-                    const map = {
-                        '&': '&amp;',
-                        '<': '&lt;',
-                        '>': '&gt;',
-                        '"': '&quot;',
-                        "'": '&#039;'
-                    };
-                    return text.replace(/[&<>"']/g, m => map[m]);
-                }
-
                 function formatDate(dateStr) {
                     if (!dateStr) return '';
-                    try {
-                        const date = new Date(dateStr);
-                        return date.toLocaleDateString('zh-CN');
-                    } catch (e) {
-                        return dateStr;
-                    }
+                    const d = Utils.parseLocalDateTime(dateStr);
+                    if (!d) return String(dateStr);
+                    const pad = n => String(n).padStart(2, '0');
+                    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
                 }
 
                 // 搜索 / 重置
@@ -506,18 +477,16 @@
                     currentPage = 0;
                     loadTerminologyList();
                 });
-                $('#termSearchSource, #termSearchTarget').on('keydown', function(e) {
+                $('#termSearchKeyword').on('keydown', function(e) {
                     if (e.key === 'Enter') { e.preventDefault(); currentPage = 0; loadTerminologyList(); }
                 });
                 $('#termResetBtn').on('click', function() {
-                    $('#termSearchSource').val('');
-                    $('#termSearchTarget').val('');
+                    $('#termSearchKeyword').val('');
                     $('#termSearchLang').val('');
                     currentPage = 0;
                     loadTerminologyList();
                 });
 
-                // 打开“添加术语”前重置为新增模式
                 $('#addTerminologyBtn').on('click', function() {
                     editingId = null;
                     $('#terminologyModalTitle').text('添加术语');
@@ -528,13 +497,13 @@
                     $('#termEditHint').addClass('d-none');
                 });
 
-                // 模态框事件
                 $('#addTerminologyModal').on('shown.bs.modal', function () {
                     $('#termSourceInput').trigger('focus');
                 });
 
-                // 保存术语（新增或编辑）
-                $('#saveTerminologyBtn').on('click', async function() {
+                // 保存术语（同时支持 Enter 提交，并保留原有 notes 不清空）
+                $('#terminologyForm').on('submit', async function(e) {
+                    e.preventDefault();
                     const sourceTerm = ($('#termSourceInput').val() || '').trim();
                     const targetTerm = ($('#termTargetInput').val() || '').trim();
                     const sourceLang = $('#termSourceLang').val();
@@ -551,7 +520,7 @@
                         return;
                     }
 
-                    const $btn = $(this);
+                    const $btn = $('#saveTerminologyBtn');
                     $btn.prop('disabled', true);
                     try {
                         if (isEdit) {
@@ -561,7 +530,7 @@
                                 targetTerm: targetTerm,
                                 domain: domain,
                                 category: cur.category || 'GENERAL',
-                                definition: cur.definition || ''
+                                definition: cur.notes ?? cur.definition ?? ''
                             });
                             Utils.showToast('更新成功', 'success');
                         } else {
@@ -575,8 +544,7 @@
                             Utils.showToast('添加成功', 'success');
                         }
                         const modalEl = document.getElementById('addTerminologyModal');
-                        const inst = bootstrap.Modal.getInstance(modalEl);
-                        if (inst) inst.hide();
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
                         $('#terminologyForm')[0].reset();
                         editingId = null;
                         $('#termSourceLang, #termTargetLang').prop('disabled', false);
@@ -603,7 +571,8 @@
                     setTimeout(function() { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
                 }
                 function csvCell(v) {
-                    const s = String(v == null ? '' : v);
+                    let s = String(v == null ? '' : v);
+                    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
                     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
                 }
                 function parseCsv(text) {
@@ -633,15 +602,30 @@
                 }
 
                 $('#termExportBtn').on('click', async function() {
+                    if (!getAuthToken()) {
+                        Utils.showToast('请先登录后再导出术语', 'warning');
+                        const loginEl = document.getElementById('loginModal');
+                        if (loginEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                        return;
+                    }
                     const fmt = $('#termExportFormat').val();
                     const $btn = $(this);
                     $btn.prop('disabled', true);
                     try {
-                        const resp = await TerminologyAPI.list({ page: 0, size: 1000 });
-                        const pageObj = (resp && resp.data) ? resp.data : {};
-                        const list = Array.isArray(pageObj) ? pageObj
-                            : (Array.isArray(pageObj.data) ? pageObj.data
-                            : (Array.isArray(pageObj.content) ? pageObj.content : []));
+                        let list = [];
+                        let p = 0;
+                        let totalP = 1;
+                        while (p < totalP && p < 20) {
+                            const resp = await TerminologyAPI.list({ page: p, size: 500 }, true);
+                            const pageObj = (resp && resp.data) ? resp.data : {};
+                            const chunk = Array.isArray(pageObj) ? pageObj
+                                : (Array.isArray(pageObj.data) ? pageObj.data
+                                : (Array.isArray(pageObj.content) ? pageObj.content : []));
+                            list = list.concat(chunk);
+                            totalP = Number(pageObj.totalPages || 1);
+                            if (!chunk.length) break;
+                            p++;
+                        }
                         if (!list.length) {
                             Utils.showToast('当前账号暂无可导出的术语', 'warning');
                             return;
@@ -653,9 +637,9 @@
                             downloadTextFile('terminology-' + stamp + '.json', JSON.stringify(list, null, 2), 'application/json;charset=utf-8');
                         } else {
                             const rows = [];
-                            rows.push(['源术语', '目标术语', '源语言', '目标语言', '领域', '创建时间']);
+                            rows.push(['源术语', '目标术语', '源语言', '目标语言', '领域', '分类', '备注', '创建时间']);
                             list.forEach(function(it) {
-                                rows.push([it.sourceTerm || '', it.targetTerm || '', it.sourceLanguage || '', it.targetLanguage || '', it.domain || '', it.createdAt || '']);
+                                rows.push([it.sourceTerm || '', it.targetTerm || '', it.sourceLanguage || '', it.targetLanguage || '', it.domain || '', it.category || 'GENERAL', it.notes || '', it.createdAt || '']);
                             });
                             downloadTextFile('terminology-' + stamp + '.csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
                         }
@@ -669,6 +653,12 @@
                 });
 
                 $('#termImportBtn').on('click', async function() {
+                    if (!getAuthToken()) {
+                        Utils.showToast('请先登录后再导入术语', 'warning');
+                        const loginEl = document.getElementById('loginModal');
+                        if (loginEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                        return;
+                    }
                     const fileInput = document.getElementById('termImportFile');
                     const file = fileInput && fileInput.files ? fileInput.files[0] : null;
                     if (!file) {
@@ -702,37 +692,60 @@
                             const iSL = col(['源语言', 'sourceLanguage', 'source_language'], 2);
                             const iTL = col(['目标语言', 'targetLanguage', 'target_language'], 3);
                             const iD = col(['领域', 'domain'], 4);
+                            const iC = col(['分类', 'category'], -1);
+                            const iN = col(['备注', 'notes', 'definition'], -1);
                             items = rows.slice(1).map(function(r) {
                                 return {
                                     sourceTerm: (r[iS] || '').trim(),
                                     targetTerm: (r[iT] || '').trim(),
                                     sourceLanguage: r[iSL],
                                     targetLanguage: r[iTL],
-                                    domain: (iD >= 0 ? (r[iD] || '') : '').trim()
+                                    domain: (iD >= 0 ? (r[iD] || '') : '').trim(),
+                                    category: (iC >= 0 ? (r[iC] || '') : '').trim(),
+                                    notes: (iN >= 0 ? (r[iN] || '') : '').trim()
                                 };
                             });
                         }
+                        let skippedSameLang = 0;
                         items = items.map(function(it) {
-                            return {
+                            const rawSrc = it.sourceLanguage || it.source_language;
+                            const rawTgt = it.targetLanguage || it.target_language;
+                            const sl = langCode(rawSrc) || 'en';
+                            const tl = langCode(rawTgt) || (sl === 'zh' ? 'en' : 'zh');
+                            const payload = {
                                 sourceTerm: String(it.sourceTerm || it.source_term || '').trim(),
                                 targetTerm: String(it.targetTerm || it.target_term || '').trim(),
-                                sourceLanguage: langCode(it.sourceLanguage || it.source_language) || String(it.sourceLanguage || 'en').trim() || 'en',
-                                targetLanguage: langCode(it.targetLanguage || it.target_language) || String(it.targetLanguage || 'zh').trim() || 'zh',
+                                sourceLanguage: sl,
+                                targetLanguage: tl,
                                 domain: String(it.domain || '').trim()
                             };
-                        }).filter(function(it) { return it.sourceTerm && it.targetTerm; });
-                        if (!items.length) throw new Error('未识别到有效术语（需要 sourceTerm 与 targetTerm 字段）');
+                            if (it.category) payload.category = String(it.category).trim();
+                            if (it.notes || it.definition) payload.definition = String(it.notes || it.definition).trim();
+                            return payload;
+                        }).filter(function(it) {
+                            if (!it.sourceTerm || !it.targetTerm) return false;
+                            if (it.sourceLanguage === it.targetLanguage) { skippedSameLang++; return false; }
+                            return true;
+                        });
+                        if (!items.length) throw new Error(skippedSameLang ? '所有记录源语言与目标语言相同，无法导入' : '未识别到有效术语（需要 sourceTerm 与 targetTerm 字段）');
 
                         let ok = 0, fail = 0;
                         for (const it of items) {
                             try {
-                                await TerminologyAPI.create(it);
+                                await TerminologyAPI.create(it, false);
                                 ok++;
                             } catch (e) {
+                                if (e && e.status === 401) {
+                                    Utils.showToast('登录已过期，请重新登录后再导入', 'warning');
+                                    const loginEl = document.getElementById('loginModal');
+                                    if (loginEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                                    return;
+                                }
                                 fail++;
                             }
                         }
-                        Utils.showToast('导入完成：成功 ' + ok + ' 条' + (fail ? '，失败 ' + fail + ' 条' : ''), fail ? 'warning' : 'success');
+                        const extra = skippedSameLang ? '，跳过同语种 ' + skippedSameLang + ' 条' : '';
+                        Utils.showToast('导入完成：成功 ' + ok + ' 条' + (fail ? '，失败 ' + fail + ' 条' : '') + extra, fail ? 'warning' : 'success');
                         if (ok) {
                             fileInput.value = '';
                             currentPage = 0;
@@ -746,7 +759,6 @@
                     }
                 });
 
-                // 初始化加载
                 loadTerminologyList();
             });
         </script>

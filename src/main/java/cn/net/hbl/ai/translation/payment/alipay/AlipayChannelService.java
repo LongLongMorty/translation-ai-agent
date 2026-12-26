@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
 @Slf4j
 public class AlipayChannelService implements PaymentChannelService {
 
-    @Value("${app.base-url:http://localhost}")
+    @Value("${app.base-url:${app.baseUrl:http://localhost:7002}}")
     private String appBaseUrl;
     @Override
     public PaymentProviderEnum provider() { return PaymentProviderEnum.ALIPAY; }

@@ -120,7 +120,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="loginPhone">手机号</label>
-                        <input type="text" class="form-control" id="loginPhone" placeholder="+15551234567" autocomplete="username">
+                        <input type="text" class="form-control" id="loginPhone" placeholder="例如：13900000001" autocomplete="username">
                     </div>
                     <div class="mb-3" id="loginPasswordGroup">
                         <label class="form-label" for="loginPassword">密码</label>
@@ -159,7 +159,7 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label" for="registerPhone">手机号</label>
-                        <input type="text" class="form-control" id="registerPhone" placeholder="+15551234567" autocomplete="username">
+                        <input type="text" class="form-control" id="registerPhone" placeholder="例如：13900000001" autocomplete="username">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="registerPassword">密码</label>
@@ -199,25 +199,25 @@
 
 
                     <!-- 消息提示 -->
-                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show pd-flash-alert" role="alert">
                         <i class="fas fa-check-circle me-2"></i>
                         <span th:text="${successMessage}"></span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                     
-                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show pd-flash-alert" role="alert">
                         <i class="fas fa-exclamation-circle me-2"></i>
                         <span th:text="${errorMessage}"></span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                     
-                    <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show pd-flash-alert" role="alert">
                         <i class="fas fa-exclamation-triangle me-2"></i>
                         <span th:text="${warningMessage}"></span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                     
-                    <div th:if="${infoMessage}" class="alert alert-info alert-dismissible fade show" role="alert">
+                    <div th:if="${infoMessage}" class="alert alert-info alert-dismissible fade show pd-flash-alert" role="alert">
                         <i class="fas fa-info-circle me-2"></i>
                         <span th:text="${infoMessage}"></span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -276,23 +276,176 @@
     <script>
         // 全局工具函数
         const Utils = {
-            // 显示Toast消息
+            // HTML 转义（防止 DOM XSS）
+            escapeHtml: function(str) {
+                return String(str == null ? '' : str).replace(/[&<>"']/g, function(ch) {
+                    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+                });
+            },
+
+            // 安全解析后端 LocalDateTime（兼容 "yyyy-MM-dd HH:mm:ss" 与 ISO "yyyy-MM-ddTHH:mm:ss"，适配 Safari）
+            parseLocalDateTime: function(val) {
+                if (!val) return null;
+                if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+                if (typeof val === 'number') {
+                    const d = new Date(val);
+                    return isNaN(d.getTime()) ? null : d;
+                }
+                const s = String(val).trim();
+                if (!s) return null;
+                const clean = s.split('.')[0].replace(/Z$/i, '');
+                const parts = clean.split(/[T ]/);
+                if (parts.length === 2) {
+                    const dp = parts[0].split('-').map(Number);
+                    const tp = parts[1].split(':').map(Number);
+                    if (dp.length === 3 && tp.length >= 2 && !dp.some(isNaN) && !tp.some(isNaN)) {
+                        const d = new Date(dp[0], dp[1] - 1, dp[2], tp[0], tp[1], tp[2] || 0, 0);
+                        return isNaN(d.getTime()) ? null : d;
+                    }
+                }
+                const fallback = new Date(s.replace(' ', 'T'));
+                return isNaN(fallback.getTime()) ? null : fallback;
+            },
+
+            // 格式化日期时间为 yyyy-MM-dd HH:mm:ss（Safari 安全）
+            formatDateTime: function(val, withSeconds = true) {
+                const d = this.parseLocalDateTime(val);
+                if (!d) return val ? String(val) : '-';
+                const pad = n => String(n).padStart(2, '0');
+                const base = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
+            },
+
+            // 从后端统一响应 / GlobalExceptionHandler 提取具体错误原因（优先 data 字符串或字段错误）
+            extractErrorMessage: function(json, fallback = '操作失败') {
+                if (!json || typeof json !== 'object') return fallback;
+                if (typeof json.data === 'string' && json.data.trim()) {
+                    return json.data.trim();
+                }
+                if (json.data && typeof json.data === 'object' && !Array.isArray(json.data)) {
+                    const fieldNames = { phone: '手机号', password: '密码', code: '验证码', sourceText: '源文本', targetLanguage: '目标语言' };
+                    const entries = Object.entries(json.data)
+                        .filter(([, v]) => typeof v === 'string' && v.trim())
+                        .map(([k, v]) => `${fieldNames[k] || k}: ${v}`);
+                    if (entries.length) return entries.join('；');
+                    if (typeof json.data.message === 'string' && json.data.message.trim()) return json.data.message.trim();
+                }
+                if (typeof json.message === 'string' && json.message.trim()) {
+                    const msg = json.message.trim();
+                    if (msg.includes(':')) {
+                        const tail = msg.split(':').pop().trim();
+                        if (tail) return tail;
+                    }
+                    return msg;
+                }
+                if (typeof json.error === 'string' && json.error.trim()) return json.error.trim();
+                return fallback;
+            },
+
+            // 清理本地登录态与导航栏状态
+            clearAuthState: function() {
+                try { localStorage.removeItem('authToken'); } catch (e) {}
+                try { localStorage.removeItem('authUser'); } catch (e) {}
+                try { document.cookie = 'auth_token=;path=/;max-age=0'; } catch (e) {}
+                try { updateNavUserInfo(null); } catch (e) {}
+            },
+
+            // 基于 authorizedFetch 的 SSE 流式读取器（支持 Authorization: Bearer，避免 EventSource 无 Cookie 时 401）
+            streamSse: function(url, handlers = {}, options = {}) {
+                const controller = new AbortController();
+                const run = (async () => {
+                    try {
+                        const res = await authorizedFetch(url, {
+                            method: 'GET',
+                            headers: { 'Accept': 'text/event-stream' },
+                            signal: controller.signal,
+                            authPromptOn401: options.authPromptOn401 !== false
+                        });
+                        if (!res.ok) {
+                            let errMsg = `请求失败（HTTP ${res.status}）`;
+                            try {
+                                const j = await res.json();
+                                errMsg = Utils.extractErrorMessage(j, errMsg);
+                            } catch (_) {}
+                            if (handlers.onError) handlers.onError(new Error(errMsg), res.status);
+                            return;
+                        }
+                        if (!res.body || !res.body.getReader) {
+                            if (handlers.onError) handlers.onError(new Error('当前浏览器不支持流式读取'), 0);
+                            return;
+                        }
+                        const reader = res.body.getReader();
+                        const decoder = new TextDecoder('utf-8');
+                        let buf = '';
+                        const dispatchBlock = (block) => {
+                            if (!block.trim()) return;
+                            let eventName = 'message';
+                            const dataLines = [];
+                            block.split('\n').forEach(rawLine => {
+                                const line = rawLine.replace(/\r$/, '');
+                                if (line.startsWith(':')) return;
+                                if (line.startsWith('event:')) {
+                                    eventName = line.slice(6).trim() || 'message';
+                                } else if (line.startsWith('data:')) {
+                                    dataLines.push(line.slice(5).replace(/^ /, ''));
+                                }
+                            });
+                            if (!dataLines.length && eventName === 'message') return;
+                            const payload = dataLines.join('\n');
+                            if (handlers.onEvent) handlers.onEvent(eventName, payload);
+                            const fn = handlers[eventName];
+                            if (typeof fn === 'function') fn({ data: payload });
+                        };
+                        while (true) {
+                            const { value, done } = await reader.read();
+                            if (done) break;
+                            buf += decoder.decode(value, { stream: true });
+                            buf = buf.replace(/\r\n/g, '\n');
+                            let sep;
+                            while ((sep = buf.indexOf('\n\n')) !== -1) {
+                                const block = buf.slice(0, sep);
+                                buf = buf.slice(sep + 2);
+                                dispatchBlock(block);
+                            }
+                        }
+                        buf += decoder.decode();
+                        if (buf.trim()) dispatchBlock(buf.replace(/\r\n/g, '\n'));
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                        if (handlers.onError) handlers.onError(err, 0);
+                    } finally {
+                        if (handlers.onClose) handlers.onClose();
+                    }
+                })();
+                return { close: () => controller.abort(), done: run };
+            },
+
+            // 显示Toast消息（安全使用 textContent，杜绝 XSS）
             showToast: function(message, type = 'info') {
-                const toastHtml = `
-                    <div class="toast align-items-center text-white bg-${type} border-0" role="alert">
-                        <div class="d-flex">
-                            <div class="toast-body">${message}</div>
-                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="关闭提示"></button>
-                        </div>
-                    </div>
-                `;
-                const toastElement = $(toastHtml).appendTo('.toast-container');
-                const toast = new bootstrap.Toast(toastElement[0]);
+                const safeType = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'].includes(type) ? type : 'info';
+                const toastEl = document.createElement('div');
+                toastEl.className = `toast align-items-center text-white bg-${safeType} border-0`;
+                toastEl.setAttribute('role', 'alert');
+                const row = document.createElement('div');
+                row.className = 'd-flex';
+                const body = document.createElement('div');
+                body.className = 'toast-body';
+                body.textContent = String(message == null ? '' : message);
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'btn-close btn-close-white me-2 m-auto';
+                closeBtn.setAttribute('data-bs-dismiss', 'toast');
+                closeBtn.setAttribute('aria-label', '关闭提示');
+                row.appendChild(body);
+                row.appendChild(closeBtn);
+                toastEl.appendChild(row);
+                const container = document.querySelector('.toast-container');
+                if (!container) return;
+                container.appendChild(toastEl);
+                const toast = new bootstrap.Toast(toastEl);
                 toast.show();
-                
-                // 自动移除DOM元素
-                toastElement.on('hidden.bs.toast', function() {
-                    $(this).remove();
+                toastEl.addEventListener('hidden.bs.toast', function() {
+                    toastEl.remove();
                 });
             },
 
@@ -308,16 +461,18 @@
 
             // 格式化文件大小
             formatFileSize: function(bytes) {
-                if (bytes === 0) return '0 B';
+                if (!bytes || bytes <= 0) return '0 B';
                 const k = 1024;
                 const sizes = ['B', 'KB', 'MB', 'GB'];
-                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
                 return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
             },
 
             // 格式化时间
             formatDuration: function(milliseconds) {
-                const seconds = Math.floor(milliseconds / 1000);
+                const ms = Number(milliseconds || 0);
+                if (ms < 1000) return Math.max(0, Math.round(ms)) + 'ms';
+                const seconds = Math.floor(ms / 1000);
                 if (seconds < 60) return seconds + '秒';
                 const minutes = Math.floor(seconds / 60);
                 if (minutes < 60) return minutes + '分' + (seconds % 60) + '秒';
@@ -389,14 +544,14 @@
             // AJAX错误处理
             handleAjaxError: function(xhr, status, error) {
                 let message = '操作失败';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    message = xhr.responseJSON.message;
-                } else if (xhr.responseText) {
+                if (xhr && xhr.responseJSON) {
+                    message = Utils.extractErrorMessage(xhr.responseJSON, message);
+                } else if (xhr && xhr.responseText) {
                     try {
                         const response = JSON.parse(xhr.responseText);
-                        message = response.message || message;
+                        message = Utils.extractErrorMessage(response, message);
                     } catch (e) {
-                        message = xhr.responseText;
+                        message = xhr.status ? `请求失败（HTTP ${xhr.status}）` : message;
                     }
                 }
                 Utils.showToast(message, 'danger');
@@ -406,9 +561,9 @@
 
         // 页面加载完成后的初始化
         $(document).ready(function() {
-            // 自动隐藏alert消息
+            // 仅自动隐藏服务端一次性 Flash 提示，避免误伤页面常驻或动态错误提示 .alert
             setTimeout(function() {
-                $('.alert').fadeOut();
+                $('.pd-flash-alert').fadeOut();
             }, 5000);
 
             // 表单提交时显示加载状态（仅原生提交；页面 JS 调用 preventDefault() 接管的表单不自动禁用按钮）
@@ -421,7 +576,7 @@
                 }
             });
 
-            // 文件上传预览
+            // 文件上传预览（转义文件名防 XSS）
             $('input[type="file"]').on('change', function() {
                 const file = this.files[0];
                 if (file) {
@@ -430,7 +585,7 @@
                         fileInfo.html(`
                             <small class="text-muted">
                                 <i class="fas fa-file me-1"></i>
-                                ${file.name} (${Utils.formatFileSize(file.size)})
+                                ${Utils.escapeHtml(file.name)} (${Utils.formatFileSize(file.size)})
                             </small>
                         `);
                     }
@@ -443,8 +598,8 @@
             return /^[+]?\d{6,20}$/.test((phone || '').trim());
         }
         function validatePassword(pwd) {
-            // 与后端 DTO 校验保持一致：6~64 位（演示/系统账号可使用简单密码）
-            const s = (pwd || '').trim();
+            // 与后端 AuthServiceImpl / DTO 校验保持一致：不裁剪密码首尾字符，长度 6~64 位
+            const s = String(pwd == null ? '' : pwd);
             return s.length >= 6 && s.length <= 64;
         }
         function validateNickname(nick) {
@@ -481,6 +636,7 @@
             const errorText = document.getElementById('loginErrorText');
             if (errorAlert && errorText) {
                 errorText.textContent = message;
+                errorAlert.style.display = '';
                 errorAlert.classList.remove('d-none');
                 // 滚动到错误提示区域
                 errorAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -492,6 +648,7 @@
             const errorAlert = document.getElementById('loginErrorAlert');
             if (errorAlert) {
                 errorAlert.classList.add('d-none');
+                errorAlert.style.display = '';
             }
         }
 
@@ -501,7 +658,7 @@
             
             try {
                 const phone = (document.getElementById('loginPhone')?.value || '').trim();
-                const password = (document.getElementById('loginPassword')?.value || '').trim();
+                const password = String(document.getElementById('loginPassword')?.value || '');
                 const code = (document.getElementById('loginCode')?.value || '').trim();
                 
                 // 验证手机号
@@ -533,7 +690,7 @@
                         showLoginError('请输入密码');
                         return;
                     }
-                    if (password.length < 6 || password.length > 64) {
+                    if (!validatePassword(password)) {
                         showLoginError('密码长度需在6-64位之间');
                         return;
                     }
@@ -548,59 +705,12 @@
                     body: JSON.stringify(loginBody)
                 });
                 
-                const json = await res.json();
+                const json = await res.json().catch(() => null);
                 
                 // 检查HTTP状态码和响应内容
                 if (!res.ok || !json || json.success === false) {
-                    let errorMessage = '登录失败';
-                    
-                    // 优先使用 data 字段中的错误信息（无论是字符串还是对象）
-                    if (json && json.data) {
-                        if (typeof json.data === 'string') {
-                            // data 是字符串，直接使用
-                            errorMessage = json.data.trim();
-                        } else if (typeof json.data === 'object') {
-                            // data 是对象，可能是验证错误格式: { fieldName: "errorMessage" }
-                            const fieldErrors = Object.entries(json.data)
-                                .map(([field, msg]) => {
-                                    // 将字段名转换为中文
-                                    const fieldNames = {
-                                        'phone': '手机号',
-                                        'password': '密码',
-                                        'code': '验证码'
-                                    };
-                                    const fieldName = fieldNames[field] || field;
-                                    return `${fieldName}: ${msg}`;
-                                })
-                                .join('；');
-                            if (fieldErrors) {
-                                errorMessage = fieldErrors;
-                            } else if (json.data.message) {
-                                errorMessage = json.data.message;
-                            }
-                        }
-                    }
-                    
-                    // 如果 data 字段没有提供有效信息，则使用 message 字段
-                    if (errorMessage === '登录失败' && json && json.message) {
-                        errorMessage = json.message;
-                        // 如果为"非法参数: 具体原因"形式，仅取冒号后的部分
-                        if (errorMessage.includes(':')) {
-                            const tail = errorMessage.split(':').pop().trim();
-                            if (tail) errorMessage = tail;
-                        }
-                    }
-                    
-                    // 如果仍然没有有效信息，使用默认错误消息
-                    if (errorMessage === '登录失败') {
-                        if (res.status === 400) {
-                            errorMessage = '请求参数错误，请检查输入信息';
-                        } else {
-                            errorMessage = '登录失败，请稍后重试';
-                        }
-                    }
-                    
-                    // 在登录模态框中显示错误信息，而不是使用全局Toast
+                    const fallback = res.status === 400 ? '请求参数错误，请检查输入信息' : `登录失败（HTTP ${res.status}）`;
+                    const errorMessage = Utils.extractErrorMessage(json, fallback);
                     showLoginError(errorMessage);
                     Utils.hideLoading();
                     return;
@@ -619,9 +729,15 @@
                 Utils.showToast('登录成功', 'success');
                 updateNavUserInfo(data.user);
                 const modalEl = document.getElementById('loginModal');
-                bootstrap.Modal.getInstance(modalEl)?.hide();
-                // 登录成功后统一跳转到首页
-                try { window.location.assign('/'); } catch (e) { /* ignore */ }
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                // 仅在独立登录页时跳转首页；在其他页面登录则原地刷新以加载最新鉴权数据
+                try {
+                    if (window.location.pathname === '/login') {
+                        window.location.assign('/');
+                    } else {
+                        window.location.reload();
+                    }
+                } catch (e) { /* ignore */ }
             } catch (e) {
                 // 网络错误也在模态框中显示
                 showLoginError('网络或服务器错误：' + (e.message || '请检查网络连接'));
@@ -676,25 +792,30 @@
                 }
             } catch (_) {}
             const resp = await fetch(url, fetchOptions);
-            // 仅在显式要求时弹登录窗，默认不弹
-            if (promptOn401 && resp && resp.status === 401) {
-                try { Utils.showToast('请先登录后再进行此操作', 'warning'); } catch (e) {}
-                try {
-                    const loginEl = document.getElementById('loginModal');
-                    if (loginEl) {
-                        const m = bootstrap.Modal.getInstance(loginEl) || new bootstrap.Modal(loginEl);
-                        m.show();
-                    } else {
-                        window.location.assign('/');
-                    }
-                } catch (e) {}
+            // 收到 401 时清理本地过期会话态，避免导航栏继续显示已登录
+            if (resp && resp.status === 401) {
+                Utils.clearAuthState();
+                if (promptOn401) {
+                    try { Utils.showToast('请先登录后再进行此操作', 'warning'); } catch (e) {}
+                    try {
+                        const loginEl = document.getElementById('loginModal');
+                        if (loginEl) {
+                            bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                        } else {
+                            window.location.assign('/login');
+                        }
+                    } catch (e) {}
+                }
             }
             return resp;
         }
 
         function updateNavUserInfo(passedUser) {
             try {
-                const user = passedUser || (JSON.parse(localStorage.getItem('authUser') || 'null')) || null;
+                const hasToken = !!getAuthToken();
+                const user = passedUser !== undefined
+                    ? passedUser
+                    : (hasToken ? (JSON.parse(localStorage.getItem('authUser') || 'null') || null) : null);
                 const loginLink = document.getElementById('navLoginLink');
                 const userInfo = document.getElementById('navUserInfo');
                 const avatarEl = document.getElementById('navUserAvatar');
@@ -703,10 +824,9 @@
 
                 if (user) {
                     const nickname = user.nickname && user.nickname.trim() ? user.nickname.trim() : 'AI用户';
-                    const defaultRealAvatar = 'https://source.unsplash.com/64x64/?chinese,woman,portrait,young';
                     const avatarUrl = (user.avatarUrl && user.avatarUrl.trim())
                         ? user.avatarUrl.trim()
-                        : defaultRealAvatar;
+                        : '/img/avatar.png';
                     avatarEl.onerror = () => { avatarEl.onerror = null; avatarEl.src = '/img/avatar.png'; };
                     avatarEl.src = avatarUrl;
                     nickEl.textContent = nickname;
@@ -738,7 +858,7 @@
         }
 
         async function sendLoginCode() {
-            const phone = document.getElementById('loginPhone')?.value || '';
+            const phone = (document.getElementById('loginPhone')?.value || '').trim();
             if (!validatePhone(phone)) {
                 Utils.showToast('请输入有效的手机号', 'warning');
                 return;
@@ -750,10 +870,15 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone })
                 });
-                const json = await res.json();
-                const data = json?.data || json;
-                if (!res.ok || (json?.success === false)) {
-                    Utils.showToast(json?.message || '验证码发送失败', 'danger');
+                const json = await res.json().catch(() => null);
+                const data = json?.data || json || {};
+                if (!res.ok || !json || json.success === false) {
+                    Utils.showToast(Utils.extractErrorMessage(json, '验证码发送失败'), 'danger');
+                    setSendBtnState(false, '获取验证码');
+                    return;
+                }
+                if (data.sent === false) {
+                    Utils.showToast(data.message || '发送过于频繁，请稍后再试', 'warning');
                     setSendBtnState(false, '获取验证码');
                     return;
                 }
@@ -777,20 +902,20 @@
 
         async function handleLogout() {
             try {
-                // 调用后端登出，清理服务端会话与Cookie
+                const token = getAuthToken();
+                const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
                 try {
-                    await fetch('/api/auth/logout', { method: 'POST' });
+                    await fetch('/api/auth/logout', { method: 'POST', headers });
                 } catch (_) {}
-                // 前端本地清理：token与用户信息
-                localStorage.removeItem('authToken');
-                localStorage.removeItem('authUser');
-                // 删除Cookie（与登录时同路径）
-                try { document.cookie = 'auth_token=;path=/;max-age=0'; } catch (e) {}
+                Utils.clearAuthState();
                 Utils.showToast('已退出登录', 'info');
             } catch (e) {
-                // ignore
+                Utils.clearAuthState();
             } finally {
-                updateNavUserInfo(null);
+                // 刷新当前页以清空已展示的个人资料、历史记录、术语库与统计等私密数据
+                setTimeout(() => {
+                    try { window.location.reload(); } catch (_) {}
+                }, 200);
             }
         }
 
@@ -831,15 +956,27 @@
 
             const btn = document.getElementById('loginSubmitBtn');
             if (btn) btn.addEventListener('click', handleLogin);
+            ['loginPhone', 'loginPassword', 'loginCode'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleLogin(); }
+                });
+            });
+            ['registerPhone', 'registerPassword', 'registerNickname', 'registerCode'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleRegister(); }
+                });
+            });
             const sendBtn = document.getElementById('sendCodeBtn');
             if (sendBtn) sendBtn.addEventListener('click', sendLoginCode);
             const openRegBtn = document.getElementById('openRegisterBtn');
             if (openRegBtn) openRegBtn.addEventListener('click', () => {
                 const loginEl = document.getElementById('loginModal');
                 const regEl = document.getElementById('registerModal');
-                bootstrap.Modal.getInstance(loginEl)?.hide();
-                new bootstrap.Modal(regEl).show();
-                const lp = document.getElementById('loginPhone')?.value || '';
+                const lp = (document.getElementById('loginPhone')?.value || '').trim();
+                bootstrap.Modal.getOrCreateInstance(loginEl).hide();
+                bootstrap.Modal.getOrCreateInstance(regEl).show();
                 const rp = document.getElementById('registerPhone');
                 if (rp && lp) rp.value = lp;
             });
@@ -881,10 +1018,10 @@
 
         async function handleRegister() {
             try {
-                const phone = document.getElementById('registerPhone')?.value || '';
-                const password = document.getElementById('registerPassword')?.value || '';
-                const nickname = document.getElementById('registerNickname')?.value || '';
-                const code = document.getElementById('registerCode')?.value || '';
+                const phone = (document.getElementById('registerPhone')?.value || '').trim();
+                const password = String(document.getElementById('registerPassword')?.value || '');
+                const nickname = (document.getElementById('registerNickname')?.value || '').trim();
+                const code = (document.getElementById('registerCode')?.value || '').trim();
                 if (!validatePhone(phone)) {
                     Utils.showToast('手机号格式不正确', 'warning');
                     return;
@@ -913,16 +1050,16 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(registerBody)
                 });
-                const json = await res.json();
-                if (!json || json.success === false) {
-                    Utils.showToast(json?.message || '注册失败', 'danger');
+                const json = await res.json().catch(() => null);
+                if (!res.ok || !json || json.success === false) {
+                    Utils.showToast(Utils.extractErrorMessage(json, `注册失败（HTTP ${res.status}）`), 'danger');
                     return;
                 }
                 Utils.showToast('注册成功，请登录', 'success');
                 const regEl = document.getElementById('registerModal');
-                bootstrap.Modal.getInstance(regEl)?.hide();
+                bootstrap.Modal.getOrCreateInstance(regEl).hide();
                 const loginEl = document.getElementById('loginModal');
-                new bootstrap.Modal(loginEl).show();
+                bootstrap.Modal.getOrCreateInstance(loginEl).show();
                 const lp = document.getElementById('loginPhone');
                 if (lp) lp.value = phone;
             } catch (e) {
@@ -940,7 +1077,7 @@
         }
 
         async function sendRegisterCode() {
-            const phone = document.getElementById('registerPhone')?.value || '';
+            const phone = (document.getElementById('registerPhone')?.value || '').trim();
             if (!validatePhone(phone)) {
                 Utils.showToast('请输入有效的手机号', 'warning');
                 return;
@@ -952,10 +1089,15 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone })
                 });
-                const json = await res.json();
-                const data = json?.data || json;
-                if (!res.ok || (json?.success === false)) {
-                    Utils.showToast(json?.message || '验证码发送失败', 'danger');
+                const json = await res.json().catch(() => null);
+                const data = json?.data || json || {};
+                if (!res.ok || !json || json.success === false) {
+                    Utils.showToast(Utils.extractErrorMessage(json, '验证码发送失败'), 'danger');
+                    setSendRegisterBtnState(false, '获取验证码');
+                    return;
+                }
+                if (data.sent === false) {
+                    Utils.showToast(data.message || '发送过于频繁，请稍后再试', 'warning');
                     setSendRegisterBtnState(false, '获取验证码');
                     return;
                 }

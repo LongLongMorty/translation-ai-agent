@@ -97,14 +97,14 @@
                         <h5 class="mb-3">翻译设置</h5>
                         <div class="row g-3">
                             <div class="col-sm-6">
-                                <label class="form-label">翻译引擎</label>
+                                <label class="form-label" for="translationEngine">翻译引擎</label>
                                 <select class="form-select engine-selector" id="translationEngine">
                                     <option value="QWEN">大模型翻译（QWEN）</option>
                                     <option value="ALIBABA_CLOUD">阿里云机器翻译（ALIBABA_CLOUD）</option>
                                 </select>
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label">翻译类型</label>
+                                <label class="form-label" for="translationType">翻译类型</label>
                                 <select class="form-select" id="translationType">
                                     <option value="general">通用翻译</option>
                                     <option value="business">商务翻译</option>
@@ -120,19 +120,13 @@
                         <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" id="useTerminology" checked>
                             <label class="form-check-label" for="useTerminology">
-                                使用术语库
-                            </label>
-                        </div>
-                        <div class="form-check form-switch mb-2">
-                            <input class="form-check-input" type="checkbox" id="qualityAssessment" checked>
-                            <label class="form-check-label" for="qualityAssessment">
-                                质量评估
+                                使用术语库（自动匹配本人术语）
                             </label>
                         </div>
                         <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="showAlternatives">
-                            <label class="form-check-label" for="showAlternatives">
-                                显示替代翻译
+                            <input class="form-check-input" type="checkbox" id="qualityAssessment" checked>
+                            <label class="form-check-label" for="qualityAssessment">
+                                翻译后自动四维质量评估
                             </label>
                         </div>
                     </div>
@@ -156,10 +150,11 @@
                                 <option value="es">西班牙语</option>
                                 <option value="ru">俄语</option>
                                 <option value="ar">阿拉伯语</option>
+                                <option value="pt">葡萄牙语</option>
                             </select>
                         </div>
                         <div class="col-2 text-center">
-                            <button class="swap-languages" id="swapLanguages" title="交换语言">
+                            <button class="swap-languages" id="swapLanguages" title="交换语言" aria-label="交换语言">
                                 <i class="fas fa-exchange-alt"></i>
                             </button>
                         </div>
@@ -174,6 +169,7 @@
                                 <option value="es">西班牙语</option>
                                 <option value="ru">俄语</option>
                                 <option value="ar">阿拉伯语</option>
+                                <option value="pt">葡萄牙语</option>
                             </select>
                         </div>
                     </div>
@@ -202,8 +198,7 @@
                     <div class="col-md-6 position-relative">
                         <textarea class="form-control text-area target-area" 
                                   id="targetText" 
-                                  placeholder="翻译结果将显示在这里..."
-                                  readonly></textarea>
+                                  placeholder="翻译结果将显示在这里（支持手动微调后再点击润色）..."></textarea>
                         <!-- 译文复制按钮 -->
                         <div class="position-absolute top-0 end-0 p-2">
                             <button class="btn btn-sm btn-outline-secondary" id="copyTargetBtn" title="复制译文">
@@ -220,9 +215,9 @@
 
                 <!-- 翻译操作栏 -->
                 <div class="translation-actions">
-                    <div class="row align-items-center">
-                        <div class="col-md-6">
-                            <div class="d-flex gap-2">
+                    <div class="row align-items-center g-2">
+                        <div class="col-lg-8">
+                            <div class="d-flex flex-wrap gap-2">
                                 <button class="btn btn-primary" id="translateBtn">
                                     <i class="fas fa-language me-2"></i>翻译
                                 </button>
@@ -238,9 +233,6 @@
                                 <button class="btn btn-outline-info" id="copyBtn" disabled>
                                     <i class="fas fa-copy me-2"></i>复制
                                 </button>
-                                <button class="btn btn-outline-success" id="saveBtn" disabled>
-                                    <i class="fas fa-save me-2"></i>保存
-                                </button>
                                 <button class="btn btn-outline-primary" id="speakSourceBtn">
                                     <i class="fas fa-volume-up me-2"></i>朗读原文
                                 </button>
@@ -248,12 +240,12 @@
                                     <i class="fas fa-volume-up me-2"></i>朗读译文
                                 </button>
                                 <button class="btn btn-outline-danger" id="stopSpeakBtn">
-                                    <i class="fas fa-stop me-2"></i>停止朗读
+                                    <i class="fas fa-stop me-2"></i>停止
                                 </button>
                             </div>
                         </div>
-                        <div class="col-md-6 text-end">
-                            <div class="d-flex align-items-center justify-content-end gap-3">
+                        <div class="col-lg-4 text-lg-end">
+                            <div class="d-flex align-items-center justify-content-lg-end gap-3 flex-wrap">
                                 <div id="translationInfo" class="text-muted small d-none">
                                     <span id="translationTime"></span> • 
                                     <span id="detectedLanguage"></span>
@@ -436,13 +428,11 @@
                 $('#sourceText').on('input', function() {
                     const count = $(this).val().length;
                     $('#charCount').text(count);
-                    
-                    if (count > 4500) {
-                        $('#charCount').addClass('text-warning');
-                    } else if (count > 4800) {
+                    $('#charCount').removeClass('text-warning text-danger');
+                    if (count > 4800) {
                         $('#charCount').addClass('text-danger');
-                    } else {
-                        $('#charCount').removeClass('text-warning text-danger');
+                    } else if (count > 4500) {
+                        $('#charCount').addClass('text-warning');
                     }
                 });
 
@@ -450,18 +440,18 @@
                 $('#swapLanguages').click(function() {
                     const sourceVal = $('#sourceLanguage').val();
                     const targetVal = $('#targetLanguage').val();
-                    
-                    if (sourceVal !== 'auto') {
+                    if (sourceVal === 'auto') {
+                        $('#sourceLanguage').val(targetVal);
+                        $('#targetLanguage').val(targetVal === 'zh' ? 'en' : 'zh');
+                    } else {
                         $('#sourceLanguage').val(targetVal);
                         $('#targetLanguage').val(sourceVal);
-                        
-                        // 如果有翻译内容，交换文本
-                        const sourceText = $('#sourceText').val();
-                        const targetText = $('#targetText').val();
-                        if (sourceText && targetText) {
-                            $('#sourceText').val(targetText);
-                            $('#targetText').val(sourceText);
-                        }
+                    }
+                    const sourceText = $('#sourceText').val();
+                    const targetText = $('#targetText').val();
+                    if (sourceText && targetText) {
+                        $('#sourceText').val(targetText).trigger('input');
+                        $('#targetText').val(sourceText).trigger('input');
                     }
                 });
 
@@ -472,52 +462,56 @@
                         Utils.showToast('请输入要翻译的文本', 'warning');
                         return;
                     }
-
                     performTranslation();
                 });
 
                 // 回车键翻译（Ctrl+Enter）
                 $('#sourceText').keydown(function(e) {
-                    if (e.ctrlKey && e.keyCode === 13) {
+                    if (e.ctrlKey && (e.key === 'Enter' || e.keyCode === 13)) {
                         $('#translateBtn').click();
                     }
                 });
 
                 // 清空功能
                 $('#clearBtn').click(function() {
-                    $('#sourceText').val('');
+                    $('#sourceText').val('').trigger('input');
                     $('#targetText').val('');
-                    $('#charCount').text('0');
-                    $('#copyBtn, #saveBtn').prop('disabled', true);
+                    $('#copyBtn, #polishBtn, #speakTargetBtn').prop('disabled', true);
                     $('#alternativeTranslations').addClass('d-none');
                     resetTranslationDetails();
                 });
 
+                function copyTextSafe(text, okMsg, emptyMsg) {
+                    if (!text || !text.trim()) {
+                        Utils.showToast(emptyMsg, 'warning');
+                        return;
+                    }
+                    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+                        Utils.showToast('当前环境不支持剪贴板 API，请手动复制', 'warning');
+                        return;
+                    }
+                    navigator.clipboard.writeText(text).then(function() {
+                        Utils.showToast(okMsg, 'success');
+                    }).catch(function() {
+                        Utils.showToast('复制失败，请检查浏览器权限', 'danger');
+                    });
+                }
+
                 // 复制功能
                 $('#copyBtn').click(function() {
-                    const targetText = $('#targetText').val();
-                    if (targetText) {
-                        navigator.clipboard.writeText(targetText).then(function() {
-                            Utils.showToast('翻译结果已复制到剪贴板', 'success');
-                        });
-                    }
+                    copyTextSafe($('#targetText').val(), '翻译结果已复制到剪贴板', '没有可复制的译文');
                 });
 
                 // 源文本复制/粘贴与译文复制按钮
                 $('#copySourceBtn').click(function() {
-                    const text = $('#sourceText').val();
-                    if (text && text.trim()) {
-                        navigator.clipboard.writeText(text).then(function() {
-                            Utils.showToast('源文本已复制到剪贴板', 'success');
-                        }).catch(function() {
-                            Utils.showToast('复制失败，请检查浏览器权限', 'danger');
-                        });
-                    } else {
-                        Utils.showToast('没有可复制的源文本', 'warning');
-                    }
+                    copyTextSafe($('#sourceText').val(), '源文本已复制到剪贴板', '没有可复制的源文本');
                 });
 
                 $('#pasteSourceBtn').click(async function() {
+                    if (!navigator.clipboard || !navigator.clipboard.readText) {
+                        Utils.showToast('当前环境不支持剪贴板读取，请使用 Ctrl+V 粘贴', 'warning');
+                        return;
+                    }
                     try {
                         const text = await navigator.clipboard.readText();
                         if (text) {
@@ -532,32 +526,25 @@
                 });
 
                 $('#copyTargetBtn').click(function() {
-                    const text = $('#targetText').val();
-                    if (text && text.trim()) {
-                        navigator.clipboard.writeText(text).then(function() {
-                            Utils.showToast('译文已复制到剪贴板', 'success');
-                        }).catch(function() {
-                            Utils.showToast('复制失败，请检查浏览器权限', 'danger');
-                        });
-                    } else {
-                        Utils.showToast('没有可复制的译文', 'warning');
-                    }
+                    copyTextSafe($('#targetText').val(), '译文已复制到剪贴板', '没有可复制的译文');
                 });
 
-                // 保存功能
-                $('#saveBtn').click(function() {
-                    const sourceText = $('#sourceText').val();
-                    const targetText = $('#targetText').val();
-                    if (sourceText && targetText) {
-                        // 这里可以调用API保存翻译记录
-                        Utils.showToast('翻译记录已保存', 'success');
-                    }
-                });
+                let lastDetectedLang = null;
+                function guessSpeechLang(text, selectedCode) {
+                    if (selectedCode && selectedCode !== 'auto') return selectedCode;
+                    if (lastDetectedLang) return lastDetectedLang;
+                    if (/[\u3040-\u30ff]/.test(text)) return 'ja';
+                    if (/[\uac00-\ud7af]/.test(text)) return 'ko';
+                    if (/[\u4e00-\u9fff]/.test(text)) return 'zh';
+                    if (/[\u0600-\u06ff]/.test(text)) return 'ar';
+                    if (/[\u0400-\u04ff]/.test(text)) return 'ru';
+                    return 'en';
+                }
 
                 // 朗读原文
                 $('#speakSourceBtn').click(function() {
                     const text = $('#sourceText').val().trim();
-                    const langCode = $('#sourceLanguage').val() || 'zh';
+                    const langCode = guessSpeechLang(text, $('#sourceLanguage').val());
                     Speech.speak(text, langCode);
                 });
 
@@ -573,37 +560,42 @@
                     Speech.stop();
                 });
 
-                // 检测语言
-                $('#detectBtn').click(function() {
+                // 检测语言（使用 authorizedFetch 并截断至 1000 字符以内，避免后端 @Size 校验 500）
+                $('#detectBtn').click(async function() {
                     const text = $('#sourceText').val().trim();
                     if (!text) {
                         Utils.showToast('请输入要检测的文本', 'warning');
                         return;
                     }
-                $.ajax({
-                    url: '/api/translation/detect-language',
-                    method: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(text),
-                    success: function(resp) {
-                            // 兼容后端不同包装结构：
-                            // 1) { success, data: { language, ... } }
-                            // 2) { code, data: { data: { language, ... }, success } }
-                            const payload = (resp && resp.data && resp.data.data) ? resp.data.data
-                                            : (resp && resp.data ? resp.data : resp);
-                            const lang = payload && (payload.language || payload.detectedLanguage);
-                            if (lang) {
-                                $('#sourceLanguage').val(lang);
-                                Utils.showToast('检测到语言: ' + lang, 'success');
-                            } else {
-                                const msg = (payload && payload.errorMessage) || (resp && resp.message) || '语言检测失败';
-                                Utils.showToast(msg, 'danger');
-                            }
-                    },
-                    error: function(xhr, status, error) {
-                        Utils.handleAjaxError(xhr, status, error);
+                    const $btn = $(this);
+                    $btn.prop('disabled', true);
+                    try {
+                        const res = await authorizedFetch('/api/translation/detect-language', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify(text.slice(0, 1000)),
+                            authPromptOn401: true
+                        });
+                        const resp = await res.json().catch(() => null);
+                        if (!res.ok || !resp || resp.success === false) {
+                            Utils.showToast(Utils.extractErrorMessage(resp, `语言检测失败（HTTP ${res.status}）`), 'danger');
+                            return;
+                        }
+                        const payload = (resp.data && resp.data.data) ? resp.data.data : (resp.data || resp);
+                        const lang = payload && (payload.language || payload.detectedLanguage);
+                        if (lang) {
+                            lastDetectedLang = lang;
+                            const hasOpt = $('#sourceLanguage option[value="' + lang + '"]').length > 0;
+                            if (hasOpt) $('#sourceLanguage').val(lang);
+                            Utils.showToast('检测到语言: ' + (Utils.langLabel(lang) || lang), 'success');
+                        } else {
+                            Utils.showToast((payload && payload.errorMessage) || '语言检测失败', 'danger');
+                        }
+                    } catch (err) {
+                        Utils.showToast('语言检测失败：' + (err.message || '网络异常'), 'danger');
+                    } finally {
+                        $btn.prop('disabled', false);
                     }
-                });
                 });
 
                 // 标签页切换
@@ -615,8 +607,97 @@
                     $(`#${tab}-tab`).removeClass('d-none');
                 });
 
-                // 执行翻译
-                function performTranslation() {
+                // 加载当前用户术语并高亮匹配项
+                async function refreshTerminologyMatches(sourceText, srcLang, tgtLang) {
+                    if (!$('#useTerminology').is(':checked') || !sourceText || !getAuthToken()) {
+                        $('#terminologyMatches').html('<p class="text-muted mb-0">暂无术语匹配</p>');
+                        return;
+                    }
+                    try {
+                        const qs = new URLSearchParams({ page: '0', size: '100' });
+                        if (srcLang && srcLang !== 'auto') qs.set('sourceLanguage', srcLang);
+                        if (tgtLang) qs.set('targetLanguage', tgtLang);
+                        const res = await authorizedFetch('/api/terminology?' + qs.toString());
+                        const json = await res.json().catch(() => null);
+                        if (!res.ok || !json || json.success === false) return;
+                        const items = Array.isArray(json.data?.data) ? json.data.data
+                            : (Array.isArray(json.data?.content) ? json.data.content
+                            : (Array.isArray(json.data) ? json.data : []));
+                        const lowerSrc = sourceText.toLowerCase();
+                        const matched = items.filter(t => t && t.sourceTerm && lowerSrc.includes(String(t.sourceTerm).toLowerCase()));
+                        if (matched.length > 0) {
+                            displayTerminologyMatches(matched);
+                        } else {
+                            $('#terminologyMatches').html('<p class="text-muted mb-0">当前文本未命中已配置术语</p>');
+                        }
+                    } catch (_) {}
+                }
+
+                // 调用后端 /api/quality/assess 获取真实四维评分
+                async function fetchRealQualityAssessment(sourceText, targetText, srcLang, tgtLang) {
+                    if (!$('#qualityAssessment').is(':checked') || !sourceText || !targetText) return;
+                    $('#qualityAssessmentDetails').html('<p class="text-muted mb-0"><i class="fas fa-spinner fa-spin me-2"></i>正在评估译文质量...</p>');
+                    try {
+                        const res = await authorizedFetch('/api/quality/assess', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({
+                                sourceText,
+                                targetText,
+                                sourceLanguage: srcLang || 'auto',
+                                targetLanguage: tgtLang || 'zh',
+                                mode: 'AUTOMATIC'
+                            })
+                        });
+                        const json = await res.json().catch(() => null);
+                        if (!res.ok || !json || json.success === false) {
+                            $('#qualityAssessmentDetails').html('<p class="text-muted mb-0">质量评估暂不可用</p>');
+                            return;
+                        }
+                        let d = json.data || json;
+                        while (d && typeof d === 'object' && d.data && typeof d.data === 'object' && !Array.isArray(d.data)) d = d.data;
+                        if (d && d.overallScore != null) {
+                            $('#scoreValue').text(Math.round(Number(d.overallScore)) + '%');
+                            $('#qualityScore').removeClass('d-none');
+                        }
+                        displayQualityDetails({
+                            accuracy: d.accuracyScore,
+                            fluency: d.fluencyScore,
+                            completeness: d.completenessScore,
+                            consistency: d.consistencyScore,
+                            suggestions: d.improvementSuggestions || d.suggestions || []
+                        });
+                    } catch (_) {
+                        $('#qualityAssessmentDetails').html('<p class="text-muted mb-0">质量评估请求失败</p>');
+                    }
+                }
+
+                // 从后端加载真实最近翻译历史
+                async function loadRecentHistoryFromServer() {
+                    if (typeof getAuthToken !== 'function' || !getAuthToken()) {
+                        translationHistory = [];
+                        updateHistoryDisplay();
+                        return;
+                    }
+                    try {
+                        const res = await authorizedFetch('/api/translation/history?page=0&size=8');
+                        const json = await res.json().catch(() => null);
+                        if (!res.ok || !json || json.success === false) return;
+                        const content = Array.isArray(json.data?.content) ? json.data.content : [];
+                        translationHistory = content.map(r => ({
+                            sourceText: r.sourceText || '',
+                            translatedText: r.translatedText || '',
+                            sourceLanguage: r.sourceLanguage || 'auto',
+                            targetLanguage: r.targetLanguage || 'zh',
+                            engine: r.translationEngine || 'QWEN',
+                            timeAgo: r.createdAt ? Utils.formatDateTime(r.createdAt, false) : ''
+                        }));
+                        updateHistoryDisplay();
+                    } catch (_) {}
+                }
+
+                // 执行翻译（统一走 authorizedFetch + 401 弹窗）
+                async function performTranslation() {
                     const sourceText = $('#sourceText').val().trim();
                     const sourceLanguage = $('#sourceLanguage').val();
                     const targetLanguage = $('#targetLanguage').val();
@@ -625,11 +706,14 @@
                     const useTerminology = $('#useTerminology').is(':checked');
                     const qualityAssessment = $('#qualityAssessment').is(':checked');
 
-                    // 显示加载状态
+                    if (sourceLanguage === targetLanguage && sourceLanguage !== 'auto') {
+                        Utils.showToast('源语言与目标语言不能相同', 'warning');
+                        return;
+                    }
+
                     $('#translateLoadingOverlay').removeClass('d-none');
                     $('#translateBtn').prop('disabled', true);
 
-                    // 构建请求数据（后端 TranslationRequest 字段为 translationEngine；userId 由服务端从登录态获取）
                     const requestData = {
                         sourceText: sourceText,
                         sourceLanguage: sourceLanguage,
@@ -640,62 +724,61 @@
                         needQualityAssessment: qualityAssessment
                     };
 
-                    // 调用翻译API
-                    $.ajax({
-                        url: '/api/translation/translate',
-                        method: 'POST',
-                        contentType: 'application/json',
-                        headers: (function(){
-                            try {
-                                const token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
-                                const h = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-                                if (token) h['Authorization'] = 'Bearer ' + token;
-                                return h;
-                            } catch (e) {
-                                return { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-                            }
-                        })(),
-                        data: JSON.stringify(requestData),
-                        success: function(response) {
-                            if (response && response.success && response.data) {
-                                const d = response.data;
-                                if (d.status === 'ERROR' || !d.translatedText) {
-                                    // 引擎报错/无译文：明确提示错误（后端此时不扣点），不写入本地历史
-                                    Utils.showToast('翻译失败：' + (d.errorMessage || response.message || '未知错误'), 'danger');
-                                    $('#usedEngine').text(d.translationEngine || '--');
-                                    $('#translationDuration').text(d.processingTime ? Utils.formatDuration(d.processingTime) : '--');
-                                    $('#usedPoints').text(d.usedPoints != null ? String(d.usedPoints) : '--');
-                                    $('#pointsBalance').text(d.pointsBalance != null ? String(d.pointsBalance) : '--');
-                                    return;
-                                }
-                                displayTranslationResult(d);
-                                addToHistory(requestData, d);
-                            } else {
-                                Utils.showToast((response && response.message) || '翻译失败', 'danger');
-                            }
-                        },
-                        error: function(xhr, status, error) {
-                            Utils.handleAjaxError(xhr, status, error);
-                        },
-                        complete: function() {
-                            $('#translateLoadingOverlay').addClass('d-none');
-                            $('#translateBtn').prop('disabled', false);
+                    try {
+                        const res = await authorizedFetch('/api/translation/translate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify(requestData),
+                            authPromptOn401: true
+                        });
+                        const response = await res.json().catch(() => null);
+                        if (!res.ok || !response || response.success === false || !response.data) {
+                            $('#targetText').val('');
+                            $('#copyBtn, #polishBtn, #speakTargetBtn').prop('disabled', true);
+                            resetTranslationDetails();
+                            Utils.showToast(Utils.extractErrorMessage(response, `翻译失败（HTTP ${res.status}）`), 'danger');
+                            return;
                         }
-                    });
+                        const d = response.data;
+                        if (d.status === 'ERROR' || !d.translatedText) {
+                            $('#targetText').val('');
+                            $('#copyBtn, #polishBtn, #speakTargetBtn').prop('disabled', true);
+                            resetTranslationDetails();
+                            Utils.showToast('翻译失败：' + (d.errorMessage || response.message || '未知错误'), 'danger');
+                            $('#usedEngine').text(d.translationEngine || '--');
+                            $('#translationDuration').text(d.processingTime != null ? Utils.formatDuration(d.processingTime) : '--');
+                            $('#usedPoints').text(d.usedPoints != null ? String(d.usedPoints) : '--');
+                            $('#pointsBalance').text(d.pointsBalance != null ? String(d.pointsBalance) : '--');
+                            return;
+                        }
+                        displayTranslationResult(d);
+                        addToHistory(requestData, d);
+                        refreshTerminologyMatches(sourceText, d.detectedLanguage || sourceLanguage, targetLanguage);
+                        if (qualityAssessment) {
+                            fetchRealQualityAssessment(sourceText, d.translatedText, d.detectedLanguage || sourceLanguage, targetLanguage);
+                        }
+                    } catch (err) {
+                        $('#targetText').val('');
+                        $('#copyBtn, #polishBtn, #speakTargetBtn').prop('disabled', true);
+                        resetTranslationDetails();
+                        Utils.showToast('翻译失败：' + (err.message || '网络异常'), 'danger');
+                    } finally {
+                        $('#translateLoadingOverlay').addClass('d-none');
+                        $('#translateBtn').prop('disabled', false);
+                    }
                 }
 
                 // 显示翻译结果
                 function displayTranslationResult(result) {
                     $('#targetText').val(result.translatedText).addClass('translation-result');
-                    $('#copyBtn, #saveBtn').prop('disabled', false);
-                    $('#speakTargetBtn').prop('disabled', !result.translatedText);
-                    $('#polishBtn').prop('disabled', !(result.translatedText && result.translatedText.trim().length > 0));
+                    const hasResult = !!(result.translatedText && result.translatedText.trim().length > 0);
+                    $('#copyBtn, #speakTargetBtn, #polishBtn').prop('disabled', !hasResult);
 
-                    // 更新翻译详情（后端字段：translationEngine / processingTime / detectedLanguage；qualityScore 为 0-100 数值）
                     const duration = (result.processingTime != null) ? result.processingTime : result.duration;
                     const detected = result.detectedLanguage || ((result.sourceLanguage && result.sourceLanguage !== 'auto') ? result.sourceLanguage : '--');
+                    if (result.detectedLanguage) lastDetectedLang = result.detectedLanguage;
                     $('#usedEngine').text(result.translationEngine || result.engine || '--');
-                    $('#translationDuration').text(duration ? Utils.formatDuration(duration) : '--');
+                    $('#translationDuration').text(duration != null ? Utils.formatDuration(duration) : '--');
                     $('#characterCount').text(result.characterCount != null ? result.characterCount : '--');
                     $('#detectedLang').text(detected);
                     $('#usedPoints').text(
@@ -714,44 +797,29 @@
                     $('#confidenceValue').text((result.confidence != null ? confidencePct : 0) + '%');
                     $('#confidenceBar').css('width', confidencePct + '%');
 
-                    // 显示翻译信息
-                    if (duration || result.detectedLanguage || result.sourceLanguage) {
-                        $('#translationTime').text(duration ? Utils.formatDuration(duration) : '--');
+                    if (duration != null || result.detectedLanguage || result.sourceLanguage) {
+                        $('#translationTime').text(duration != null ? Utils.formatDuration(duration) : '--');
                         $('#detectedLanguage').text('检测: ' + detected);
                         $('#translationInfo').removeClass('d-none');
                     }
 
-                    // 显示质量评分（兼容数值分值与旧的对象结构）
                     if (result.qualityScore != null) {
                         const score = (typeof result.qualityScore === 'number') ? result.qualityScore : result.qualityScore.overallScore;
                         if (score != null) {
-                            $('#scoreValue').text(score);
+                            $('#scoreValue').text(Math.round(Number(score)) + '%');
                             $('#qualityScore').removeClass('d-none');
-                            if (typeof result.qualityScore === 'object') {
-                                displayQualityDetails(result.qualityScore);
-                            }
                         }
-                    }
-
-                    // 显示替代翻译
-                    if (result.alternatives && result.alternatives.length > 0 && $('#showAlternatives').is(':checked')) {
-                        displayAlternatives(result.alternatives);
-                    }
-
-                    // 显示术语匹配
-                    if (result.terminologyMatches && result.terminologyMatches.length > 0) {
-                        displayTerminologyMatches(result.terminologyMatches);
                     }
                 }
 
-                // 当用户修改译文时，动态启用/禁用“后编辑”按钮
+                // 当用户修改译文时，动态启用/禁用操作按钮
                 $('#targetText').on('input', function() {
                     const hasText = !!$(this).val().trim();
-                    $('#polishBtn').prop('disabled', !hasText);
+                    $('#polishBtn, #copyBtn, #speakTargetBtn').prop('disabled', !hasText);
                 });
 
-                // 触发 LLM 后编辑
-                $('#polishBtn').on('click', function() {
+                // 触发 LLM 后编辑（使用 authorizedFetch + 401 弹窗）
+                $('#polishBtn').on('click', async function() {
                     const mtText = $('#targetText').val().trim();
                     if (!mtText) {
                         Utils.showToast('请先生成或填写待润色的译文', 'warning');
@@ -760,53 +828,47 @@
                     const sourceText = $('#sourceText').val();
                     const sourceLanguage = $('#sourceLanguage').val();
                     const targetLanguage = $('#targetLanguage').val();
-                    const translationType = $('#translationType').val(); // 用作风格预设
+                    const translationType = $('#translationType').val();
 
-                    const originalHtml = $(this).html();
-                    $(this).html('<i class="fas fa-spinner fa-spin me-2"></i>润色中...');
-                    $(this).prop('disabled', true);
+                    const $btn = $(this);
+                    const originalHtml = $btn.html();
+                    $btn.html('<i class="fas fa-spinner fa-spin me-2"></i>润色中...').prop('disabled', true);
 
-                    const payload = {
-                        sourceText: sourceText,
-                        mtText: mtText,
-                        sourceLanguage: sourceLanguage,
-                        targetLanguage: targetLanguage,
-                        style: mapStylePreset(translationType)
-                    };
-
-                    $.ajax({
-                        url: '/api/translation/polish',
-                        method: 'POST',
-                        contentType: 'application/json',
-                        data: JSON.stringify(payload),
-                        success: function(resp) {
-                            if (resp && resp.success && resp.data) {
-                                const data = resp.data;
-                                if (data.polishedText) {
-                                    $('#targetText').val(data.polishedText);
-                                    $('#copyBtn').prop('disabled', !data.polishedText);
-                                    $('#speakTargetBtn').prop('disabled', !data.polishedText);
-                                    if (data.qualityScore) {
-                                        $('#qualityScore').removeClass('d-none');
-                                        $('#scoreValue').text(Math.round(data.qualityScore));
-                                    }
-                                    Utils.showToast('已完成后编辑', 'success');
-                                } else {
-                                    Utils.showToast('后编辑未返回有效内容', 'warning');
-                                }
-                            } else {
-                                const msg = resp && resp.message ? resp.message : '后编辑失败';
-                                Utils.showToast(msg, 'danger');
-                            }
-                        },
-                        error: function(xhr, status, error) {
-                            Utils.handleAjaxError(xhr, status, error);
-                        },
-                        complete: function() {
-                            $('#polishBtn').html(originalHtml);
-                            $('#polishBtn').prop('disabled', !$('#targetText').val().trim());
+                    try {
+                        const res = await authorizedFetch('/api/translation/polish', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({
+                                sourceText,
+                                mtText,
+                                sourceLanguage,
+                                targetLanguage,
+                                style: mapStylePreset(translationType)
+                            }),
+                            authPromptOn401: true
+                        });
+                        const resp = await res.json().catch(() => null);
+                        if (!res.ok || !resp || resp.success === false) {
+                            Utils.showToast(Utils.extractErrorMessage(resp, `后编辑失败（HTTP ${res.status}）`), 'danger');
+                            return;
                         }
-                    });
+                        const data = resp.data;
+                        if (data && data.polishedText) {
+                            $('#targetText').val(data.polishedText).trigger('input');
+                            if (data.qualityScore != null) {
+                                $('#qualityScore').removeClass('d-none');
+                                $('#scoreValue').text(Math.round(Number(data.qualityScore)) + '%');
+                            }
+                            Utils.showToast('已完成后编辑', 'success');
+                        } else {
+                            Utils.showToast('后编辑未返回有效内容', 'warning');
+                        }
+                    } catch (err) {
+                        Utils.showToast('后编辑失败：' + (err.message || '网络异常'), 'danger');
+                    } finally {
+                        $btn.html(originalHtml);
+                        $btn.prop('disabled', !$('#targetText').val().trim());
+                    }
                 });
 
                 // 将翻译类型映射为风格提示
@@ -825,66 +887,56 @@
                     }
                 }
 
-                // 显示替代翻译
+                // 显示替代翻译（全部 HTML 转义防 XSS）
                 function displayAlternatives(alternatives) {
                     const alternativeList = $('#alternativeList');
                     alternativeList.empty();
 
-                    alternatives.forEach(function(alt, index) {
-                        const item = $(`
-                            <div class="alternative-item mb-2" data-text="${alt.text}">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span>${alt.text}</span>
-                                    <small class="text-muted">${alt.confidence}%</small>
-                                </div>
-                            </div>
-                        `);
+                    alternatives.forEach(function(alt) {
+                        const text = typeof alt === 'string' ? alt : (alt && alt.text ? alt.text : '');
+                        const conf = (alt && typeof alt === 'object' && alt.confidence != null) ? (alt.confidence + '%') : '';
+                        const item = $('<div class="alternative-item mb-2"></div>').attr('data-text', text);
+                        const row = $('<div class="d-flex justify-content-between align-items-center"></div>');
+                        row.append($('<span></span>').text(text));
+                        if (conf) row.append($('<small class="text-muted"></small>').text(conf));
+                        item.append(row);
+                        item.click(function() {
+                            $('#targetText').val($(this).attr('data-text')).trigger('input');
+                        });
                         alternativeList.append(item);
                     });
 
                     $('#alternativeTranslations').removeClass('d-none');
-
-                    // 点击替代翻译
-                    $('.alternative-item').click(function() {
-                        const text = $(this).data('text');
-                        $('#targetText').val(text);
-                    });
                 }
 
-                // 显示质量评估详情
+                // 显示质量评估详情（全部 HTML 转义防 XSS）
                 function displayQualityDetails(qualityScore) {
-                    const qualityDetails = $(`
-                        <div class="row">
-                            <div class="col-sm-6">
-                                <strong>准确性:</strong> ${qualityScore.accuracy}/5
-                            </div>
-                            <div class="col-sm-6">
-                                <strong>流畅性:</strong> ${qualityScore.fluency}/5
-                            </div>
-                            <div class="col-sm-6 mt-2">
-                                <strong>完整性:</strong> ${qualityScore.completeness}/5
-                            </div>
-                            <div class="col-sm-6 mt-2">
-                                <strong>一致性:</strong> ${qualityScore.consistency}/5
-                            </div>
+                    const fmt = v => (v != null && !isNaN(Number(v))) ? (Math.round(Number(v)) + '%') : '--';
+                    const suggs = Array.isArray(qualityScore.suggestions) ? qualityScore.suggestions.filter(Boolean) : [];
+                    const qualityDetails = `
+                        <div class="row g-2">
+                            <div class="col-sm-6"><strong>准确性:</strong> ${Utils.escapeHtml(fmt(qualityScore.accuracy))}</div>
+                            <div class="col-sm-6"><strong>流畅性:</strong> ${Utils.escapeHtml(fmt(qualityScore.fluency))}</div>
+                            <div class="col-sm-6"><strong>完整性:</strong> ${Utils.escapeHtml(fmt(qualityScore.completeness))}</div>
+                            <div class="col-sm-6"><strong>一致性:</strong> ${Utils.escapeHtml(fmt(qualityScore.consistency))}</div>
                         </div>
-                        ${qualityScore.suggestions ? `
+                        ${suggs.length > 0 ? `
                             <div class="mt-3">
                                 <strong>改进建议:</strong>
-                                <ul class="mb-0">
-                                    ${qualityScore.suggestions.map(s => `<li>${s}</li>`).join('')}
+                                <ul class="mb-0 mt-1">
+                                    ${suggs.map(s => `<li>${Utils.escapeHtml(s)}</li>`).join('')}
                                 </ul>
                             </div>
                         ` : ''}
-                    `);
+                    `;
                     $('#qualityAssessmentDetails').html(qualityDetails);
                 }
 
-                // 显示术语匹配
+                // 显示术语匹配（全部 HTML 转义防 XSS）
                 function displayTerminologyMatches(matches) {
-                    const terminologyContent = $(`
+                    const terminologyContent = `
                         <div class="table-responsive">
-                            <table class="table table-sm">
+                            <table class="table table-sm mb-0">
                                 <thead>
                                     <tr>
                                         <th>原文术语</th>
@@ -895,15 +947,15 @@
                                 <tbody>
                                     ${matches.map(match => `
                                         <tr>
-                                            <td>${match.sourceTerm}</td>
-                                            <td>${match.targetTerm}</td>
-                                            <td><span class="badge bg-secondary">${match.domain}</span></td>
+                                            <td>${Utils.escapeHtml(match.sourceTerm || '')}</td>
+                                            <td>${Utils.escapeHtml(match.targetTerm || '')}</td>
+                                            <td><span class="badge bg-secondary">${Utils.escapeHtml(match.domain || match.category || 'GENERAL')}</span></td>
                                         </tr>
                                     `).join('')}
                                 </tbody>
                             </table>
                         </div>
-                    `);
+                    `;
                     $('#terminologyMatches').html(terminologyContent);
                 }
 
@@ -914,20 +966,20 @@
                         translatedText: result.translatedText,
                         sourceLanguage: request.sourceLanguage,
                         targetLanguage: request.targetLanguage,
-                        engine: result.translationEngine || result.engine,
+                        engine: result.translationEngine || result.engine || 'QWEN',
                         timestamp: new Date(),
                         timeAgo: '刚刚'
                     };
 
                     translationHistory.unshift(historyItem);
-                    if (translationHistory.length > 10) {
-                        translationHistory = translationHistory.slice(0, 10);
+                    if (translationHistory.length > 8) {
+                        translationHistory = translationHistory.slice(0, 8);
                     }
 
                     updateHistoryDisplay();
                 }
 
-                // 更新历史记录显示
+                // 更新历史记录显示（安全转义防 XSS）
                 function updateHistoryDisplay() {
                     const historyList = $('#recentTranslationsList');
                     historyList.empty();
@@ -947,23 +999,26 @@
                             <div class="list-group-item recent-item">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="flex-grow-1">
-                                        <h6 class="mb-1 text-truncate">${item.sourceText}</h6>
-                                        <p class="mb-1 text-muted text-truncate">${item.translatedText}</p>
+                                        <h6 class="mb-1 text-truncate">${Utils.escapeHtml(item.sourceText)}</h6>
+                                        <p class="mb-1 text-muted text-truncate">${Utils.escapeHtml(item.translatedText)}</p>
                                         <small class="text-muted">
-                                            ${item.sourceLanguage} → ${item.targetLanguage} • ${item.timeAgo}
+                                            ${Utils.escapeHtml(item.sourceLanguage)} → ${Utils.escapeHtml(item.targetLanguage)}${item.timeAgo ? ' • ' + Utils.escapeHtml(item.timeAgo) : ''}
                                         </small>
                                     </div>
-                                    <span class="badge bg-primary">${item.engine}</span>
+                                    <span class="badge bg-primary">${Utils.escapeHtml(item.engine)}</span>
                                 </div>
                             </div>
                         `);
                         
                         historyItem.click(function() {
-                            $('#sourceText').val(item.sourceText);
-                            $('#targetText').val(item.translatedText);
-                            $('#sourceLanguage').val(item.sourceLanguage);
-                            $('#targetLanguage').val(item.targetLanguage);
-                            $('#copyBtn, #saveBtn').prop('disabled', false);
+                            $('#sourceText').val(item.sourceText).trigger('input');
+                            $('#targetText').val(item.translatedText).trigger('input');
+                            if ($('#sourceLanguage option[value="' + item.sourceLanguage + '"]').length) {
+                                $('#sourceLanguage').val(item.sourceLanguage);
+                            }
+                            if ($('#targetLanguage option[value="' + item.targetLanguage + '"]').length) {
+                                $('#targetLanguage').val(item.targetLanguage);
+                            }
                         });
 
                         historyList.append(historyItem);
@@ -972,16 +1027,16 @@
 
                 // 重置翻译详情
                 function resetTranslationDetails() {
-                    $('#usedEngine, #translationDuration, #characterCount, #detectedLang').text('--');
+                    $('#usedEngine, #translationDuration, #characterCount, #detectedLang, #usedPoints, #pointsBalance').text('--');
                     $('#confidenceValue').text('0%');
                     $('#confidenceBar').css('width', '0%');
                     $('#translationInfo, #qualityScore').addClass('d-none');
-                    $('#qualityAssessmentDetails').html('<p class="text-muted">暂无质量评估数据</p>');
-                    $('#terminologyMatches').html('<p class="text-muted">暂无术语匹配</p>');
+                    $('#qualityAssessmentDetails').html('<p class="text-muted mb-0">暂无质量评估数据</p>');
+                    $('#terminologyMatches').html('<p class="text-muted mb-0">暂无术语匹配</p>');
                 }
 
-                // 初始化
-                updateHistoryDisplay();
+                // 初始化：从后端拉取当前用户的最近翻译记录
+                loadRecentHistoryFromServer();
             });
         </script>
     </th:block>

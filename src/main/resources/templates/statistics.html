@@ -64,6 +64,15 @@
             </div>
         </div>
 
+        <div class="agent-card p-4 d-none" id="statsErrorBox">
+            <div class="text-center py-4">
+                <i class="fas fa-circle-exclamation fa-2x mb-3 text-danger"></i>
+                <h2 class="h5 mb-2">统计数据加载失败</h2>
+                <p class="text-muted mb-3" id="statsErrorText">服务暂时不可用，请稍后重试。</p>
+                <button type="button" class="btn btn-primary" id="statsRetryBtn"><i class="fas fa-rotate me-1"></i>重新加载</button>
+            </div>
+        </div>
+
         <div class="agent-card p-4 text-center text-muted d-none" id="statsLoading">
             <span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span>正在统计当前账号数据…
         </div>
@@ -138,7 +147,7 @@
             </div>
 
             <p class="stats-meta mt-3 mb-0">
-                <i class="fas fa-circle-info me-1"></i>说明：文本翻译每次成功消耗 1 点，文档翻译每次成功消耗 10 点，失败不扣点；翻译字符数按历史记录的字符数统计，文档按已完成任务的字符数统计。个人资料页的「使用统计」与本页使用同一份数据。
+                <i class="fas fa-circle-info me-1"></i>说明：文本翻译每次成功消耗 1 点（失败不扣点），文档翻译启动任务消耗 10 点；翻译字符数按历史记录的字符数统计，文档按已完成任务的字符数统计。个人资料页的「使用统计」与本页使用同一份数据。
             </p>
         </div>
     </div>
@@ -175,10 +184,20 @@
             }
             function showPrompt(msg) {
                 el('statsLoading').classList.add('d-none');
+                el('statsErrorBox').classList.add('d-none');
                 el('statsContent').classList.add('d-none');
                 el('statsActions').classList.add('d-none');
                 el('statsLoginPrompt').classList.remove('d-none');
                 if (msg) toast(msg, 'warning');
+            }
+            function showError(msg) {
+                el('statsLoading').classList.add('d-none');
+                el('statsLoginPrompt').classList.add('d-none');
+                el('statsContent').classList.add('d-none');
+                el('statsActions').classList.add('d-none');
+                var errTxt = el('statsErrorText');
+                if (errTxt) errTxt.textContent = msg || '加载统计数据失败，请稍后重试。';
+                el('statsErrorBox').classList.remove('d-none');
             }
             function escapeHtml(s) {
                 return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -215,9 +234,15 @@
                 renderBars('engineUsageList', 'engineUsageEmpty', overview.engines || [], 'label', null);
                 el('statsUpdatedAt').textContent = '更新于 ' + (fmtTime(overview.generatedAt) || new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
             }
+            var loadingStats = false;
             async function loadOverview(manual) {
+                if (loadingStats) return;
                 if (!hasToken()) { showPrompt(); return; }
+                loadingStats = true;
+                var refreshBtn = el('statsRefreshBtn');
+                if (refreshBtn) refreshBtn.disabled = true;
                 el('statsLoginPrompt').classList.add('d-none');
+                el('statsErrorBox').classList.add('d-none');
                 el('statsLoading').classList.remove('d-none');
                 if (!manual) el('statsContent').classList.add('d-none');
                 try {
@@ -225,8 +250,10 @@
                     if (res.status === 401) { showPrompt('登录已过期，请重新登录'); return; }
                     var json = await res.json().catch(function () { return null; });
                     if (!res.ok || !json || !json.success) {
+                        var errMsg = Utils.extractErrorMessage(json, '加载统计数据失败（HTTP ' + res.status + '）');
                         el('statsLoading').classList.add('d-none');
-                        toast((json && (json.message || json.error)) || '加载统计数据失败', 'danger');
+                        if (!manual && !overview) showError(errMsg);
+                        else toast(errMsg, 'danger');
                         return;
                     }
                     render(json.data || {});
@@ -236,7 +263,11 @@
                     if (manual) toast('统计数据已刷新', 'success');
                 } catch (e) {
                     el('statsLoading').classList.add('d-none');
-                    toast('加载统计数据失败，请稍后重试', 'danger');
+                    if (!manual && !overview) showError('网络异常，无法加载统计数据，请稍后重试。');
+                    else toast('加载统计数据失败，请稍后重试', 'danger');
+                } finally {
+                    loadingStats = false;
+                    if (refreshBtn) refreshBtn.disabled = false;
                 }
             }
             function exportCsv() {
@@ -276,6 +307,8 @@
             function init() {
                 el('statsRefreshBtn').addEventListener('click', function () { loadOverview(true); });
                 el('statsExportBtn').addEventListener('click', exportCsv);
+                var rb = el('statsRetryBtn');
+                if (rb) rb.addEventListener('click', function () { loadOverview(false); });
                 var lb = el('statsLoginBtn');
                 if (lb) lb.addEventListener('click', function () {
                     try {

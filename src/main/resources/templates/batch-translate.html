@@ -73,8 +73,7 @@
 </head>
 <body>
     <div th:fragment="content">
-        <main>
-            <div class="batch-translate-container">
+        <div class="batch-translate-container">
                 <div>
                     <!-- 面包屑导航 -->
                     <nav aria-label="breadcrumb" class="mb-3">
@@ -124,6 +123,8 @@
                                                 <option value="de">德语</option>
                                                 <option value="es">西班牙语</option>
                                                 <option value="ru">俄语</option>
+                                                <option value="ar">阿拉伯语</option>
+                                                <option value="pt">葡萄牙语</option>
                                             </select>
                                         </div>
                                         <div class="col-md-4">
@@ -137,6 +138,8 @@
                                                 <option value="de">德语</option>
                                                 <option value="es">西班牙语</option>
                                                 <option value="ru">俄语</option>
+                                                <option value="ar">阿拉伯语</option>
+                                                <option value="pt">葡萄牙语</option>
                                             </select>
                                         </div>
                                         <div class="col-md-4">
@@ -156,15 +159,15 @@
                                         <div class="upload-area mb-3" id="uploadArea">
                                             <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
                                             <h5>拖拽文件到此处或点击上传</h5>
-                                            <p class="text-muted">支持 .txt, .csv, .xlsx 格式文件</p>
-                                            <input type="file" id="fileInput" class="d-none" accept=".txt,.csv,.xlsx">
+                                            <p class="text-muted">支持 .txt、.csv 文本文件（按行/首列读取，最大 5MB）</p>
+                                            <input type="file" id="fileInput" class="d-none" accept=".txt,.csv,text/plain,text/csv">
                                         </div>
 
                                         <!-- 手动输入 -->
                                         <div class="row">
                                             <div class="col-md-8">
                                                 <textarea class="form-control" id="textInput" rows="3" 
-                                                         placeholder="输入要翻译的文本，每行一个"></textarea>
+                                                         placeholder="输入要翻译的文本，每行一条（Enter 添加，Shift+Enter 换行）"></textarea>
                                             </div>
                                             <div class="col-md-4">
                                                 <button type="button" class="btn btn-outline-primary w-100 mb-2" id="addTextBtn">
@@ -197,7 +200,10 @@
 
                                     <!-- 翻译进度 -->
                                     <div class="progress-container" id="progressContainer">
-                                        <h6>翻译进度</h6>
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <h6 class="mb-0">翻译进度</h6>
+                                            <small class="text-muted fw-semibold" id="progressPctLabel">0%</small>
+                                        </div>
                                         <div class="progress mb-2">
                                             <div class="progress-bar" id="progressBar" role="progressbar" style="width: 0%"></div>
                                         </div>
@@ -228,32 +234,28 @@
                                     <!-- 导出选项 -->
                                     <div class="export-options" id="exportOptions">
                                         <h6>导出选项</h6>
-                                        <div class="row">
-                                            <div class="col-md-6">
+                                        <div class="row g-2">
+                                            <div class="col-md-4">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="radio" name="exportFormat" id="exportTxt" value="txt" checked>
                                                     <label class="form-check-label" for="exportTxt">
-                                                        <i class="fas fa-file-alt me-2"></i>文本文件 (.txt)
-                                                    </label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="radio" name="exportFormat" id="exportCsv" value="csv">
-                                                    <label class="form-check-label" for="exportCsv">
-                                                        <i class="fas fa-file-csv me-2"></i>CSV文件 (.csv)
+                                                        <i class="fas fa-file-alt me-2"></i>文本 (.txt)
                                                     </label>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6">
+                                            <div class="col-md-4">
                                                 <div class="form-check">
-                                                    <input class="form-check-input" type="radio" name="exportFormat" id="exportExcel" value="xlsx">
-                                                    <label class="form-check-label" for="exportExcel">
-                                                        <i class="fas fa-file-excel me-2"></i>Excel文件 (.xlsx)
+                                                    <input class="form-check-input" type="radio" name="exportFormat" id="exportCsv" value="csv">
+                                                    <label class="form-check-label" for="exportCsv">
+                                                        <i class="fas fa-file-csv me-2"></i>Excel 兼容 CSV (.csv)
                                                     </label>
                                                 </div>
+                                            </div>
+                                            <div class="col-md-4">
                                                 <div class="form-check">
                                                     <input class="form-check-input" type="radio" name="exportFormat" id="exportJson" value="json">
                                                     <label class="form-check-label" for="exportJson">
-                                                        <i class="fas fa-file-code me-2"></i>JSON文件 (.json)
+                                                        <i class="fas fa-file-code me-2"></i>JSON (.json)
                                                     </label>
                                                 </div>
                                             </div>
@@ -300,7 +302,7 @@
                                     <ul class="list-unstyled mb-0">
                                         <li class="mb-2">
                                             <i class="fas fa-check text-success me-2"></i>
-                                            支持拖拽上传文本文件
+                                            支持拖拽上传 .txt / .csv 文件
                                         </li>
                                         <li class="mb-2">
                                             <i class="fas fa-check text-success me-2"></i>
@@ -308,15 +310,11 @@
                                         </li>
                                         <li class="mb-2">
                                             <i class="fas fa-check text-success me-2"></i>
-                                            支持多种格式导出结果
-                                        </li>
-                                        <li class="mb-2">
-                                            <i class="fas fa-check text-success me-2"></i>
-                                            实时显示翻译进度
+                                            支持 TXT / CSV / JSON 格式导出
                                         </li>
                                         <li class="mb-0">
                                             <i class="fas fa-check text-success me-2"></i>
-                                            自动保存翻译历史
+                                            翻译记录自动同步至翻译历史
                                         </li>
                                     </ul>
                                 </div>
@@ -331,11 +329,8 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="d-grid gap-2">
-                                        <button type="button" class="btn btn-outline-primary btn-sm" id="loadTemplateBtn">
-                                            <i class="fas fa-file-import me-2"></i>加载模板
-                                        </button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="saveTemplateBtn">
-                                            <i class="fas fa-save me-2"></i>保存为模板
+                                        <button type="button" class="btn btn-outline-primary btn-sm" id="loadSampleBtn">
+                                            <i class="fas fa-sparkles me-2"></i>填入示例文本
                                         </button>
                                         <button type="button" class="btn btn-outline-info btn-sm" id="viewHistoryBtn">
                                             <i class="fas fa-history me-2"></i>查看历史
@@ -347,7 +342,6 @@
                     </div>
                 </div>
             </div>
-        </main>
     </div>
 
     <th:block th:fragment="page-scripts">
@@ -394,8 +388,9 @@
         // 初始化事件监听器
         function initializeEventListeners() {
             // 文件上传
-            uploadArea.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('click', () => { if (!isTranslating) fileInput.click(); });
             uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('dragleave', handleDragLeave);
             uploadArea.addEventListener('drop', handleDrop);
             fileInput.addEventListener('change', handleFileSelect);
 
@@ -411,12 +406,11 @@
             copyAllBtn.addEventListener('click', copyAllResults);
 
             // 快捷操作
-            document.getElementById('loadTemplateBtn').addEventListener('click', loadTemplate);
-            document.getElementById('saveTemplateBtn').addEventListener('click', saveTemplate);
+            document.getElementById('loadSampleBtn').addEventListener('click', loadSampleTexts);
             document.getElementById('viewHistoryBtn').addEventListener('click', viewHistory);
 
-            // 回车键添加文本
-            textInput.addEventListener('keypress', function(e) {
+            // 回车键添加文本（Shift+Enter 换行）
+            textInput.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     addText();
@@ -427,12 +421,18 @@
         // 处理拖拽
         function handleDragOver(e) {
             e.preventDefault();
-            uploadArea.classList.add('dragover');
+            if (!isTranslating) uploadArea.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
         }
 
         function handleDrop(e) {
             e.preventDefault();
             uploadArea.classList.remove('dragover');
+            if (isTranslating) return;
             const files = e.dataTransfer.files;
             if (files.length > 0) {
                 handleFile(files[0]);
@@ -445,25 +445,64 @@
             if (file) {
                 handleFile(file);
             }
+            e.target.value = '';
+        }
+
+        // 简易 CSV 首列解析（支持双引号转义与自动跳过常见表头）
+        function parseCsvFirstColumn(content) {
+            const rows = [];
+            const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/);
+            lines.forEach((raw, idx) => {
+                const line = raw.trim();
+                if (!line) return;
+                let firstCol = '';
+                if (line.startsWith('"')) {
+                    let i = 1;
+                    while (i < line.length) {
+                        if (line[i] === '"' && line[i + 1] === '"') { firstCol += '"'; i += 2; continue; }
+                        if (line[i] === '"') break;
+                        firstCol += line[i++];
+                    }
+                } else {
+                    const comma = line.indexOf(',');
+                    firstCol = comma >= 0 ? line.slice(0, comma) : line;
+                }
+                firstCol = firstCol.trim();
+                if (!firstCol) return;
+                if (idx === 0 && /^(source\s*text|text|原文|源文本)$/i.test(firstCol)) return;
+                rows.push(firstCol);
+            });
+            return rows;
         }
 
         // 处理文件
         function handleFile(file) {
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            if (!['txt', 'csv'].includes(ext)) {
+                showToast('格式不支持', '批量导入仅支持 .txt 或 .csv 文本文件', 'warning');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('文件过大', '文件大小不能超过 5MB', 'warning');
+                return;
+            }
             const reader = new FileReader();
             reader.onload = function(e) {
-                const content = e.target.result;
-                const lines = content.split('\n').filter(line => line.trim());
-                
+                const content = String(e.target.result || '');
+                const lines = ext === 'csv'
+                    ? parseCsvFirstColumn(content)
+                    : content.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                if (!lines.length) {
+                    showToast('文件内容为空', '未读取到可翻译的文本行', 'warning');
+                    return;
+                }
                 lines.forEach(line => {
-                    if (line.trim()) {
-                        textList.push({
-                            id: Date.now() + Math.random(),
-                            text: line.trim(),
-                            status: 'pending'
-                        });
-                    }
+                    textList.push({
+                        id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 8),
+                        text: line,
+                        status: 'pending'
+                    });
                 });
-                
                 updateUI();
                 showToast('文件上传成功', `已添加 ${lines.length} 条文本`, 'success');
             };
@@ -472,14 +511,15 @@
 
         // 添加文本
         function addText() {
+            if (isTranslating) return;
             const text = textInput.value.trim();
             if (!text) return;
 
-            const lines = text.split('\n').filter(line => line.trim());
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             lines.forEach(line => {
                 textList.push({
-                    id: Date.now() + Math.random(),
-                    text: line.trim(),
+                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 8),
+                    text: line,
                     status: 'pending'
                 });
             });
@@ -489,15 +529,16 @@
             showToast('添加成功', `已添加 ${lines.length} 条文本`, 'success');
         }
 
-        // 删除文本
+        // 删除文本（统一按字符串比对）
         function removeText(id) {
-            textList = textList.filter(item => item.id !== id);
+            if (isTranslating) return;
+            textList = textList.filter(item => String(item.id) !== String(id));
             updateUI();
         }
 
         // 清空所有文本
         function clearAllTexts() {
-            if (textList.length === 0) return;
+            if (isTranslating || textList.length === 0) return;
             
             if (confirm('确定要清空所有文本吗？')) {
                 textList = [];
@@ -505,13 +546,33 @@
                 updateUI();
                 hideProgress();
                 hideResults();
+                hideExportOptions();
                 showToast('清空成功', '已清空所有文本', 'info');
             }
         }
 
-        // 开始翻译（调用后端 /api/translation/batch-translate 真实翻译）
+        function setBusyState(busy) {
+            isTranslating = busy;
+            addTextBtn.disabled = busy;
+            clearAllBtn.disabled = busy;
+            textInput.disabled = busy;
+            uploadArea.style.pointerEvents = busy ? 'none' : '';
+            uploadArea.style.opacity = busy ? '0.6' : '';
+            translateBtn.disabled = busy || textList.length === 0;
+        }
+
+        // 开始翻译（使用 authorizedFetch 调用 /api/translation/batch-translate）
         async function startTranslation() {
             if (textList.length === 0 || isTranslating) return;
+
+            const sourceLanguage = document.getElementById('sourceLanguage').value;
+            const targetLanguage = document.getElementById('targetLanguage').value;
+            const engine = document.getElementById('translationEngine').value;
+
+            if (sourceLanguage === targetLanguage && sourceLanguage !== 'auto') {
+                showToast('语言设置错误', '源语言和目标语言不能相同', 'warning');
+                return;
+            }
 
             const token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
             if (!token) {
@@ -523,21 +584,17 @@
                 return;
             }
 
-            isTranslating = true;
+            const snapshot = textList.slice();
+            setBusyState(true);
             translationResults = [];
-            
-            const sourceLanguage = document.getElementById('sourceLanguage').value;
-            const targetLanguage = document.getElementById('targetLanguage').value;
-            const engine = document.getElementById('translationEngine').value;
+            hideExportOptions();
 
             showProgress();
-            updateProgress(0, textList.length);
-            
-            translateBtn.disabled = true;
+            updateProgress(0, snapshot.length);
             translateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>翻译中...';
 
             try {
-                const requests = textList.map(item => ({
+                const requests = snapshot.map(item => ({
                     sourceText: item.text,
                     sourceLanguage: sourceLanguage,
                     targetLanguage: targetLanguage,
@@ -546,20 +603,18 @@
                     useTerminology: true,
                     useRag: false
                 }));
-                const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-                if (token) headers['Authorization'] = 'Bearer ' + token;
-                const resp = await fetch('/api/translation/batch-translate', {
+                const resp = await authorizedFetch('/api/translation/batch-translate', {
                     method: 'POST',
-                    headers: headers,
-                    body: JSON.stringify(requests)
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(requests),
+                    authPromptOn401: true
                 });
-                const json = await resp.json();
+                const json = await resp.json().catch(() => null);
                 if (!resp.ok || !json || json.success === false || !Array.isArray(json.data)) {
-                    const msg = (json && (json.message || (typeof json.data === 'string' ? json.data : ''))) || ('HTTP ' + resp.status);
-                    throw new Error(msg || '批量翻译请求失败');
+                    throw new Error(Utils.extractErrorMessage(json, `批量翻译请求失败（HTTP ${resp.status}）`));
                 }
                 translationResults = json.data.map((r, idx) => {
-                    const item = textList[idx] || {};
+                    const item = snapshot[idx] || {};
                     const ok = r && r.status === 'COMPLETED' && r.translatedText;
                     return {
                         id: item.id != null ? item.id : idx,
@@ -573,10 +628,10 @@
                         errorMessage: r && r.errorMessage
                     };
                 });
-                updateProgress(textList.length, textList.length);
+                const okCount = translationResults.filter(r => r.status === 'COMPLETED').length;
+                updateProgress(okCount, snapshot.length);
                 updateResultsDisplay();
                 showResults();
-                const okCount = translationResults.filter(r => r.status === 'COMPLETED').length;
                 if (okCount === translationResults.length) {
                     showToast('翻译完成', `成功翻译 ${okCount} 条文本`, 'success');
                 } else {
@@ -584,11 +639,12 @@
                 }
             } catch (error) {
                 console.error('翻译失败:', error);
+                hideProgress();
                 showToast('翻译失败', error.message || '请求失败', 'error');
             } finally {
-                isTranslating = false;
-                translateBtn.disabled = false;
+                setBusyState(false);
                 translateBtn.innerHTML = '<i class="fas fa-language me-2"></i>开始翻译';
+                updateUI();
             }
         }
 
@@ -615,7 +671,7 @@
 
             textListContainer.innerHTML = textList.map(item => `
                 <div class="text-item">
-                    <button type="button" class="remove-btn" onclick="removeText('${item.id}')" title="移除该条文本" aria-label="移除该条文本">
+                    <button type="button" class="remove-btn" onclick="removeText('${escapeHtml(item.id)}')" title="移除该条文本" aria-label="移除该条文本">
                         <i class="fas fa-times"></i>
                     </button>
                     <div class="text-content">${escapeHtml(item.text)}</div>
@@ -623,10 +679,10 @@
             `).join('');
         }
 
-        // 更新统计信息
+        // 更新统计信息（仅统计 status === COMPLETED 的成功条目）
         function updateStats() {
             statsTotal.textContent = textList.length;
-            statsCompleted.textContent = translationResults.length;
+            statsCompleted.textContent = translationResults.filter(r => r.status === 'COMPLETED').length;
         }
 
         // 显示进度
@@ -641,9 +697,10 @@
 
         // 更新进度
         function updateProgress(completed, total) {
-            const percentage = total > 0 ? (completed / total) * 100 : 0;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
             progressBar.style.width = percentage + '%';
-            progressBar.textContent = Math.round(percentage) + '%';
+            const pctEl = document.getElementById('progressPctLabel');
+            if (pctEl) pctEl.textContent = percentage + '%';
             completedCountSpan.textContent = completed;
             totalCountSpan.textContent = total;
             updateStats();
@@ -675,7 +732,7 @@
                         <i class="fas fa-arrow-right me-2"></i>
                         ${escapeHtml(result.sourceText)}
                     </div>
-                    <div class="translated-text"${isError ? ' style="color:#b91c1c;"' : ''}>
+                    <div class="translated-text${isError ? ' text-danger' : ''}">
                         ${escapeHtml(result.translatedText)}
                     </div>
                     <div class="mt-2">
@@ -699,13 +756,20 @@
             exportOptions.style.display = 'none';
         }
 
+        function csvCell(val) {
+            let s = String(val == null ? '' : val);
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+
         // 导出结果
         function exportResults() {
-            const format = document.querySelector('input[name="exportFormat"]:checked').value;
+            const checked = document.querySelector('input[name="exportFormat"]:checked');
+            const format = checked ? checked.value : 'txt';
             
             let content = '';
             let filename = `batch_translation_${new Date().toISOString().slice(0, 10)}`;
-            let mimeType = 'text/plain';
+            let mimeType = 'text/plain;charset=utf-8';
 
             switch (format) {
                 case 'txt':
@@ -713,17 +777,22 @@
                     filename += '.txt';
                     break;
                 case 'csv':
-                    content = 'Source Text,Translated Text,Source Language,Target Language,Engine,Confidence\n';
-                    content += translationResults.map(r => 
-                        `"${r.sourceText}","${r.translatedText}","${r.sourceLanguage}","${r.targetLanguage}","${r.engine}","${(r.status === 'COMPLETED' && r.confidence != null) ? ((r.confidence <= 1 ? r.confidence * 100 : r.confidence).toFixed(1) + '%') : '--'}"`
-                    ).join('\n');
+                    content = '\uFEFFSource Text,Translated Text,Source Language,Target Language,Engine,Confidence\n';
+                    content += translationResults.map(r => [
+                        csvCell(r.sourceText),
+                        csvCell(r.translatedText),
+                        csvCell(r.sourceLanguage),
+                        csvCell(r.targetLanguage),
+                        csvCell(r.engine),
+                        csvCell((r.status === 'COMPLETED' && r.confidence != null) ? ((r.confidence <= 1 ? r.confidence * 100 : r.confidence).toFixed(1) + '%') : '--')
+                    ].join(',')).join('\n');
                     filename += '.csv';
-                    mimeType = 'text/csv';
+                    mimeType = 'text/csv;charset=utf-8';
                     break;
                 case 'json':
                     content = JSON.stringify(translationResults, null, 2);
                     filename += '.json';
-                    mimeType = 'application/json';
+                    mimeType = 'application/json;charset=utf-8';
                     break;
             }
 
@@ -734,9 +803,16 @@
 
         // 复制所有结果
         function copyAllResults() {
+            if (!translationResults.length) return;
             const content = translationResults.map(r => `${r.sourceText}\n${r.translatedText}`).join('\n\n');
+            if (!navigator.clipboard || !navigator.clipboard.writeText) {
+                showToast('复制失败', '当前环境不支持剪贴板 API', 'warning');
+                return;
+            }
             navigator.clipboard.writeText(content).then(() => {
                 showToast('复制成功', '已复制所有翻译结果', 'success');
+            }).catch(() => {
+                showToast('复制失败', '请检查浏览器剪贴板权限', 'error');
             });
         }
 
@@ -753,17 +829,23 @@
             URL.revokeObjectURL(url);
         }
 
-        // 快捷操作
-        function loadTemplate() {
-            showToast('功能开发中', '模板加载功能正在开发中', 'info');
-        }
-
-        function saveTemplate() {
-            if (textList.length === 0) {
-                showToast('无法保存', '请先添加文本内容', 'warning');
-                return;
-            }
-            showToast('功能开发中', '模板保存功能正在开发中', 'info');
+        // 快捷操作：填入示例文本
+        function loadSampleTexts() {
+            if (isTranslating) return;
+            const samples = [
+                'Artificial Intelligence is reshaping software architecture.',
+                'Spring Boot simplifies building production-ready microservices.',
+                'Consistent terminology improves technical translation quality.'
+            ];
+            samples.forEach(line => {
+                textList.push({
+                    id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 8),
+                    text: line,
+                    status: 'pending'
+                });
+            });
+            updateUI();
+            showToast('已填入示例', `已添加 ${samples.length} 条示例文本`, 'success');
         }
 
         function viewHistory() {

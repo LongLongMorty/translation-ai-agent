@@ -37,9 +37,10 @@
     <div class="login-container">
         <div class="login-card">
             <div class="login-seal" aria-hidden="true">译</div>
-            <h1 class="h4 fw-bold mb-2">登录智能翻译助手</h1>
-            <p class="text-muted small mb-4">使用手机号与密码登录您的账户，解锁 AI 智能体、文档翻译与云端术语库。</p>
+            <h1 class="h4 fw-bold mb-2" id="loginCardTitle">登录智能翻译助手</h1>
+            <p class="text-muted small mb-4" id="loginCardDesc">使用手机号与密码登录您的账户，解锁 AI 智能体、文档翻译与云端术语库。</p>
             <button id="openLoginModalBtn" class="btn btn-primary w-100 btn-lg">打开登录窗口</button>
+            <a id="goHomeAfterLoginBtn" href="/" class="btn btn-primary w-100 btn-lg d-none">进入首页</a>
         </div>
     </div>
     <!-- 依赖基础布局中的登录Modal -->
@@ -49,16 +50,26 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             try {
-                const loginEl = document.getElementById('loginModal');
-                if (loginEl) {
-                    const m = bootstrap.Modal.getInstance(loginEl) || new bootstrap.Modal(loginEl);
-                    m.show();
+                const loggedIn = typeof getAuthToken === 'function' && !!getAuthToken();
+                const openBtn = document.getElementById('openLoginModalBtn');
+                const homeBtn = document.getElementById('goHomeAfterLoginBtn');
+                const titleEl = document.getElementById('loginCardTitle');
+                const descEl = document.getElementById('loginCardDesc');
+                if (loggedIn) {
+                    if (titleEl) titleEl.textContent = '您已登录';
+                    if (descEl) descEl.textContent = '当前会话有效，可直接返回首页继续使用全部功能。';
+                    if (openBtn) openBtn.classList.add('d-none');
+                    if (homeBtn) homeBtn.classList.remove('d-none');
+                    return;
                 }
-                const btn = document.getElementById('openLoginModalBtn');
-                if (btn) {
-                    btn.addEventListener('click', () => {
+                const loginEl = document.getElementById('loginModal');
+                if (loginEl && window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(loginEl).show();
+                }
+                if (openBtn) {
+                    openBtn.addEventListener('click', () => {
                         const el = document.getElementById('loginModal');
-                        if (el) (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)).show();
+                        if (el && window.bootstrap) bootstrap.Modal.getOrCreateInstance(el).show();
                     });
                 }
             } catch (e) { /* ignore */ }

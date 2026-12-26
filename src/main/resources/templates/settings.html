@@ -56,6 +56,7 @@
                     <option value="es">西班牙语</option>
                     <option value="ru">俄语</option>
                     <option value="ar">阿拉伯语</option>
+                    <option value="pt">葡萄牙语</option>
                 </select>
             </div>
             <div class="settings-section">
@@ -71,6 +72,7 @@
                     <option value="es">西班牙语</option>
                     <option value="ru">俄语</option>
                     <option value="ar">阿拉伯语</option>
+                    <option value="pt">葡萄牙语</option>
                 </select>
             </div>
             <div class="settings-section">
@@ -95,8 +97,8 @@
                 <table class="doc-table settings-env-table">
                     <thead><tr><th>项目</th><th>说明</th></tr></thead>
                     <tbody>
-                        <tr><td>在线翻译模型</td><td>环境变量 <code>DASHSCOPE_MODEL</code>（当前部署为 <code>deepseek-v4.1-flash-1017</code>），用于翻译、润色、质检等基础能力</td></tr>
-                        <tr><td>AI 智能体编排模型</td><td>环境变量 <code>DASHSCOPE_AGENT_MODEL</code>（当前部署为 <code>deepseek-v4.1-flash-1214</code>）；未配置密钥时自动规则降级</td></tr>
+                        <tr><td>在线翻译模型</td><td>环境变量 <code>DASHSCOPE_MODEL</code>（当前运行配置：<code th:text="${chatModel}">qwen3-max</code>），用于翻译、润色、质检等基础能力</td></tr>
+                        <tr><td>AI 智能体编排模型</td><td>环境变量 <code>DASHSCOPE_AGENT_MODEL</code>（当前运行配置：<code th:text="${agentModel}">qwen3-max</code>）；未配置密钥时自动规则降级</td></tr>
                         <tr><td>翻译引擎</td><td><code>QWEN</code> 大模型翻译、<code>ALIBABA_CLOUD</code> 阿里云机器翻译</td></tr>
                         <tr><td>AI 智能体</td><td>7 个平台工具，最多 6 步规划；执行步骤、工具入参/出参与耗时全部落库可回放</td></tr>
                         <tr><td>文档翻译</td><td>支持 PDF、Word、Excel、PPT、TXT 等 8 种格式；译文与原件由后端流式代理下载</td></tr>

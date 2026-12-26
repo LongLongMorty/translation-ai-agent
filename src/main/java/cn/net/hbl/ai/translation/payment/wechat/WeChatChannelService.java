@@ -31,7 +31,7 @@ public class WeChatChannelService implements PaymentChannelService {
     private final ObjectProvider<NativePayService> nativePayServiceProvider; // 可选依赖
     private final PayProviderProperties.WeChat wechatProps;
 
-    @Value("${app.base-url:http://localhost}")
+    @Value("${app.base-url:${app.baseUrl:http://localhost:7002}}")
     private String appBaseUrl;
     @Override
     public PaymentProviderEnum provider() { return PaymentProviderEnum.WECHAT; }

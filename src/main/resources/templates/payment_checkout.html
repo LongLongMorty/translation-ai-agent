@@ -13,8 +13,8 @@
             .qr-pane { display: none; }
             .qr-pane.show { display: block; }
             #qrCode {
-                width: 220px;
-                height: 220px;
+                width: 244px;
+                height: 244px;
                 margin: 0 auto;
                 padding: 12px;
                 background: #ffffff;
@@ -23,6 +23,12 @@
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                box-sizing: border-box;
+            }
+            #qrCode img, #qrCode canvas {
+                display: block;
+                max-width: 100%;
+                max-height: 100%;
             }
             .checkout-row {
                 display: flex;
@@ -110,7 +116,7 @@
                                     <div class="card-body text-center py-4">
                                         <h6 class="fw-bold mb-3">扫码支付</h6>
                                         <div id="qrCode"></div>
-                                        <div class="small text-muted mt-3">请使用 微信 / 支付宝 扫码完成支付</div>
+                                        <div class="small text-muted mt-3" id="qrHintText">请扫码完成支付，或点击下方“我已完成支付”模拟回调</div>
                                         <div class="mt-3 d-flex justify-content-center gap-2">
                                             <button id="confirmBtn" class="btn btn-success btn-sm" disabled>我已完成支付</button>
                                             <button id="refreshBtn" class="btn btn-outline-secondary btn-sm">刷新订单状态</button>
@@ -162,22 +168,40 @@
             let countdownTimer = null;
             let currentPaymentNo = null;
             let pollTimer = null;
+            let paying = false;
+            let confirming = false;
+
+            function setStatus(alertClass, text) {
+                if (!statusEl) return;
+                statusEl.className = `alert ${alertClass} mt-3 mb-0`;
+                statusEl.style.display = '';
+                statusEl.textContent = text;
+                statusEl.classList.remove('d-none');
+            }
+
+            function isOrderPayable() {
+                return orderStatus === 'PENDING' && (!expiresAtMs || Date.now() < expiresAtMs);
+            }
+
+            function redirectToSuccess(data) {
+                stopPolling();
+                if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+                setStatus('alert-success', '支付成功，正在跳转...');
+                const qs = new URLSearchParams({
+                    orderNo: String((data && data.orderNo) || orderNo || ''),
+                    userId: String((data && data.userId) || ''),
+                    type: String((data && data.type) || ''),
+                    periodQuota: String((data && data.periodQuota) || ''),
+                    startAt: String((data && data.startAt) || ''),
+                    endAt: String((data && data.endAt) || ''),
+                    amount: String((data && data.amount) || ''),
+                    paidAt: String((data && data.paidAt) || '')
+                });
+                setTimeout(() => { window.location.assign(`/membership/success?${qs.toString()}`); }, 500);
+            }
 
             function parseLocalDateTime(val) {
-                try {
-                    if (!val) return null;
-                    if (val instanceof Date) return val;
-                    if (typeof val === 'string') {
-                        const s = val.split('.')[0];
-                        const parts = s.split('T');
-                        if (parts.length !== 2) return null;
-                        const [datePart, timePart] = parts;
-                        const [y, m, d] = datePart.split('-').map(n => parseInt(n, 10));
-                        const [hh, mm, ss] = timePart.split(':').map(n => parseInt(n, 10));
-                        return new Date(y, (m - 1), d, hh, mm, ss || 0, 0);
-                    }
-                    return null;
-                } catch (_) { return null; }
+                return Utils.parseLocalDateTime(val);
             }
 
             function startCountdown() {
@@ -189,12 +213,12 @@
                     let remain = Math.floor((expiresAtMs - now) / 1000);
                     if (remain <= 0) {
                         countdownEl.textContent = '00:00';
+                        orderStatus = 'EXPIRED';
                         payBtn.disabled = true;
-                        statusEl.className = 'alert alert-warning';
-                        statusEl.textContent = '订单已超时，已自动取消或将被取消。';
-                        statusEl.classList.remove('d-none');
-                        clearInterval(countdownTimer);
-                        countdownTimer = null;
+                        stopPolling();
+                        hideQr();
+                        setStatus('alert-warning', '订单已超时，已自动取消或将被取消。');
+                        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
                         return;
                     }
                     const m = Math.floor(remain / 60);
@@ -202,24 +226,22 @@
                     countdownEl.textContent = `${fmt(m)}:${fmt(s)}`;
                 };
                 tick();
-                countdownTimer = setInterval(tick, 1000);
+                if (isOrderPayable()) {
+                    countdownTimer = setInterval(tick, 1000);
+                }
             }
 
             async function loadOrder() {
                 if (!orderNo) {
-                    if (statusEl) {
-                        statusEl.className = 'alert alert-warning';
-                        statusEl.textContent = '缺少订单号，请从「我的订单」或「开通会员」页面发起支付。';
-                        statusEl.classList.remove('d-none');
-                    }
+                    setStatus('alert-warning', '缺少订单号，请从「我的订单」或「开通会员」页面发起支付。');
                     if (payBtn) payBtn.disabled = true;
                     return;
                 }
                 try {
-                    const resp = await fetch(`/api/membership/order/${orderNo}`, { headers: { 'Accept': 'application/json' } });
-                    const api = await resp.json();
+                    const resp = await fetch(`/api/membership/order/${encodeURIComponent(orderNo)}`, { headers: { 'Accept': 'application/json' } });
+                    const api = await resp.json().catch(() => null);
                     const data = unwrap(api);
-                    if (resp.ok) {
+                    if (resp.ok && data) {
                         const typeMap = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
                         fill('orderNo', data.orderNo || orderNo);
                         fill('type', typeMap[data.type] || data.type || '-');
@@ -227,33 +249,29 @@
                         fill('currency', data.currency || 'CNY');
                         fill('periodQuota', String(data.periodQuota ?? '-'));
                         orderStatus = (data.status || '').toUpperCase();
-                        const exp = data.expiresAt || null;
-                        const expDt = parseLocalDateTime(exp);
+                        const expDt = parseLocalDateTime(data.expiresAt || null);
                         expiresAtMs = expDt ? expDt.getTime() : null;
-                        if (orderStatus === 'PENDING' && expiresAtMs) {
-                            startCountdown();
-                            payBtn.disabled = !selected;
-                            // 若订单仍可支付，继续轮询（用于扫码场景）
-                            startPolling();
+                        if (orderStatus === 'PAID') {
+                            redirectToSuccess(data);
+                            return;
+                        }
+                        if (orderStatus === 'PENDING') {
+                            if (expiresAtMs) startCountdown();
+                            payBtn.disabled = !selected || !isOrderPayable();
+                            if (isOrderPayable()) startPolling();
                         } else {
                             payBtn.disabled = true;
-                            if (orderStatus && orderStatus !== 'PENDING') {
-                                statusEl.className = 'alert alert-secondary';
-                                statusEl.textContent = '订单状态：' + orderStatus + '，无法支付。';
-                                statusEl.classList.remove('d-none');
-                                stopPolling();
-                                hideQr();
-                            }
+                            stopPolling();
+                            hideQr();
+                            setStatus('alert-secondary', '订单状态：' + (orderStatus === 'CANCELLED' ? '已取消' : (orderStatus === 'REFUNDED' ? '已退款' : orderStatus)) + '，无法支付。');
                         }
                     } else {
-                        statusEl.className = 'alert alert-warning';
-                        statusEl.textContent = '加载订单失败：' + ((api && (api.message || api.error)) || resp.status);
-                        statusEl.classList.remove('d-none');
+                        payBtn.disabled = true;
+                        setStatus('alert-warning', '加载订单失败：' + Utils.extractErrorMessage(api, `HTTP ${resp.status}`));
                     }
                 } catch (e) {
-                    statusEl.className = 'alert alert-danger';
-                    statusEl.textContent = '网络异常：' + e.message;
-                    statusEl.classList.remove('d-none');
+                    payBtn.disabled = true;
+                    setStatus('alert-danger', '网络异常：' + e.message);
                 }
             }
 
@@ -261,18 +279,17 @@
                 document.querySelectorAll('.pay-option').forEach(card => {
                     card.addEventListener('click', () => {
                         if (!orderNo) {
-                            if (statusEl) {
-                                statusEl.className = 'alert alert-warning';
-                                statusEl.textContent = '缺少订单号，请从「我的订单」或「开通会员」页面发起支付。';
-                                statusEl.classList.remove('d-none');
-                            }
+                            setStatus('alert-warning', '缺少订单号，请从「我的订单」或「开通会员」页面发起支付。');
+                            return;
+                        }
+                        if (!isOrderPayable()) {
+                            payBtn.disabled = true;
                             return;
                         }
                         document.querySelectorAll('.pay-option').forEach(c => c.classList.remove('active'));
                         card.classList.add('active');
                         selected = { provider: card.dataset.provider, method: card.dataset.method };
-                        payBtn.disabled = false;
-                        // 选择支付方式时不显示二维码卡片，等待点击“立即支付”
+                        payBtn.disabled = paying || !isOrderPayable();
                         hideQr();
                     });
                 });
@@ -296,26 +313,19 @@
                 stopPolling();
                 pollTimer = setInterval(async () => {
                     try {
-                        const resp = await fetch(`/api/membership/order/${orderNo}`, { headers: { 'Accept': 'application/json' } });
-                        const api = await resp.json();
+                        const resp = await fetch(`/api/membership/order/${encodeURIComponent(orderNo)}`, { headers: { 'Accept': 'application/json' } });
+                        const api = await resp.json().catch(() => null);
                         const data = unwrap(api);
-                        if (resp.ok) {
+                        if (resp.ok && data) {
                             const st = (data.status || '').toUpperCase();
                             if (st === 'PAID') {
+                                redirectToSuccess(data);
+                            } else if (st === 'CANCELLED' || st === 'REFUNDED') {
+                                orderStatus = st;
                                 stopPolling();
-                                statusEl.className = 'alert alert-success';
-                                statusEl.textContent = '支付成功，正在跳转...';
-                                const qs = new URLSearchParams({
-                                    orderNo: String(data.orderNo || orderNo || ''),
-                                    userId: String(data.userId || ''),
-                                    type: String(data.type || ''),
-                                    periodQuota: String(data.periodQuota || ''),
-                                    startAt: String(data.startAt || ''),
-                                    endAt: String(data.endAt || ''),
-                                    amount: String(data.amount || ''),
-                                    paidAt: String(data.paidAt || '')
-                                });
-                                setTimeout(() => { window.location.assign(`/membership/success?${qs.toString()}`); }, 600);
+                                hideQr();
+                                payBtn.disabled = true;
+                                setStatus('alert-secondary', `订单状态已变更为 ${st === 'CANCELLED' ? '已取消' : '已退款'}，无法继续支付。`);
                             }
                         }
                     } catch (_) {}
@@ -325,32 +335,36 @@
             function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 
             async function doPay() {
-                if (!selected || !orderNo) return;
-                statusEl.className = 'alert alert-info';
-                statusEl.textContent = '正在发起支付...';
-                statusEl.classList.remove('d-none');
+                if (!selected || !orderNo || paying) return;
+                if (!isOrderPayable()) {
+                    payBtn.disabled = true;
+                    setStatus('alert-warning', '订单已过期或不可支付。');
+                    return;
+                }
+                paying = true;
+                payBtn.disabled = true;
+                setStatus('alert-info', '正在发起支付...');
                 try {
-                    if ((expiresAtMs && Date.now() >= expiresAtMs) || (orderStatus && orderStatus !== 'PENDING')) {
-                        statusEl.className = 'alert alert-warning';
-                        statusEl.textContent = '订单已过期或不可支付。';
-                        statusEl.classList.remove('d-none');
-                        return;
-                    }
-                    // 扫码方式：调用预下单返回二维码链接
                     if ((selected.method || '').endsWith('_QR')) {
                         const resp = await fetch('/api/payment/prepay', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                             body: JSON.stringify({ orderNo, provider: selected.provider, method: selected.method })
                         });
-                        const api = await resp.json();
+                        const api = await resp.json().catch(() => null);
                         const data = unwrap(api);
-                        if (resp.ok) {
+                        if (resp.ok && data) {
                             currentPaymentNo = data.paymentNo || null;
-                            statusEl.className = 'alert alert-info';
-                            statusEl.textContent = '已生成二维码，请使用微信/支付宝扫码支付。';
+                            const providerLabels = { ALIPAY: '支付宝', WECHAT: '微信支付', UNIONPAY: '银联云闪付（演示通道）' };
+                            const pLabel = providerLabels[selected.provider] || '扫码';
+                            const qrHint = document.getElementById('qrHintText');
+                            if (qrHint) {
+                                qrHint.textContent = selected.provider === 'UNIONPAY'
+                                    ? '银联云闪付为演示协议二维码，请直接点击下方“我已完成支付”完成模拟结算'
+                                    : `请使用 ${pLabel} 扫码打开模拟收银台，或直接点击“我已完成支付”`;
+                            }
+                            setStatus('alert-info', `已生成 ${pLabel} 二维码，请扫码或点击下方确认按钮完成支付。`);
                             showQr();
-                            // 生成二维码
                             if (qrCodeEl) {
                                 try {
                                     qrCodeEl.innerHTML = '';
@@ -363,48 +377,32 @@
                                     });
                                     if (confirmBtn) confirmBtn.disabled = false;
                                 } catch (e) {
-                                    statusEl.className = 'alert alert-warning';
-                                    statusEl.textContent = '二维码生成失败，请刷新或稍后再试（' + e.message + '）';
+                                    setStatus('alert-warning', '二维码生成失败，请刷新或稍后再试（' + e.message + '）');
                                 }
                             }
                             startPolling();
                         } else {
-                            const msg = (api && (api.message || api.error)) || '预下单失败';
-                            statusEl.className = 'alert alert-danger';
-                            statusEl.textContent = '预下单失败：' + msg;
+                            setStatus('alert-danger', '预下单失败：' + Utils.extractErrorMessage(api, `HTTP ${resp.status}`));
                         }
                     } else {
-                        // 非扫码（例如银行卡）仍走直接支付
                         const resp = await fetch('/api/payment/pay', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                             body: JSON.stringify({ orderNo, provider: selected.provider, method: selected.method })
                         });
-                        const api = await resp.json();
+                        const api = await resp.json().catch(() => null);
                         const data = unwrap(api);
-                        if (resp.ok) {
-                            statusEl.className = 'alert alert-success';
-                            statusEl.textContent = '支付成功，正在跳转...';
-                            const qs = new URLSearchParams({
-                                orderNo: String(data.orderNo || orderNo || ''),
-                                userId: String(data.userId || ''),
-                                type: String(data.type || ''),
-                                periodQuota: String(data.periodQuota || ''),
-                                startAt: String(data.startAt || ''),
-                                endAt: String(data.endAt || ''),
-                                amount: String(data.amount || ''),
-                                paidAt: String(data.paidAt || '')
-                            });
-                            setTimeout(() => { window.location.assign(`/membership/success?${qs.toString()}`); }, 600);
-                        } else {
-                            const msg = (api && (api.message || api.error)) || '支付失败';
-                            statusEl.className = 'alert alert-danger';
-                            statusEl.textContent = '支付失败：' + msg;
+                        if (resp.ok && data) {
+                            redirectToSuccess(data);
+                            return;
                         }
+                        setStatus('alert-danger', '支付失败：' + Utils.extractErrorMessage(api, `HTTP ${resp.status}`));
                     }
                 } catch (e) {
-                    statusEl.className = 'alert alert-danger';
-                    statusEl.textContent = '网络或系统异常：' + e.message;
+                    setStatus('alert-danger', '网络或系统异常：' + e.message);
+                } finally {
+                    paying = false;
+                    payBtn.disabled = !selected || !isOrderPayable();
                 }
             }
 
@@ -413,47 +411,39 @@
                 bindOptions();
                 payBtn.addEventListener('click', doPay);
                 if (confirmBtn) confirmBtn.addEventListener('click', async () => {
+                    if (confirming) return;
                     if (!currentPaymentNo) {
-                        statusEl.className = 'alert alert-warning';
-                        statusEl.classList.remove('d-none');
-                        statusEl.textContent = '请先点击“立即支付”生成二维码后再确认支付。';
+                        setStatus('alert-warning', '请先点击“立即支付”生成二维码后再确认支付。');
                         return;
                     }
-                    statusEl.className = 'alert alert-info';
-                    statusEl.textContent = '正在确认支付结果...';
+                    confirming = true;
+                    confirmBtn.disabled = true;
+                    setStatus('alert-info', '正在确认支付结果...');
                     try {
                         const resp = await fetch('/api/payment/confirm', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                             body: JSON.stringify({ paymentNo: currentPaymentNo })
                         });
-                        const api = await resp.json();
+                        const api = await resp.json().catch(() => null);
                         const data = unwrap(api);
-                        if (resp.ok) {
-                            statusEl.className = 'alert alert-success';
-                            statusEl.textContent = '支付成功，正在跳转...';
-                            const qs = new URLSearchParams({
-                                orderNo: String(data.orderNo || orderNo || ''),
-                                userId: String(data.userId || ''),
-                                type: String(data.type || ''),
-                                periodQuota: String(data.periodQuota || ''),
-                                startAt: String(data.startAt || ''),
-                                endAt: String(data.endAt || ''),
-                                amount: String(data.amount || ''),
-                                paidAt: String(data.paidAt || '')
-                            });
-                            setTimeout(() => { window.location.assign(`/membership/success?${qs.toString()}`); }, 600);
-                        } else {
-                            const msg = (api && (api.message || api.error)) || '确认失败';
-                            statusEl.className = 'alert alert-danger';
-                            statusEl.textContent = '确认失败：' + msg;
+                        if (resp.ok && data) {
+                            redirectToSuccess(data);
+                            return;
                         }
+                        setStatus('alert-danger', '确认失败：' + Utils.extractErrorMessage(api, `HTTP ${resp.status}`));
                     } catch (e) {
-                        statusEl.className = 'alert alert-danger';
-                        statusEl.textContent = '网络或系统异常：' + e.message;
+                        setStatus('alert-danger', '网络或系统异常：' + e.message);
+                    } finally {
+                        confirming = false;
+                        if (currentPaymentNo && isOrderPayable()) confirmBtn.disabled = false;
                     }
                 });
                 if (refreshBtn) refreshBtn.addEventListener('click', loadOrder);
+                window.addEventListener('beforeunload', () => {
+                    stopPolling();
+                    if (countdownTimer) clearInterval(countdownTimer);
+                });
             });
         })();
     </script>

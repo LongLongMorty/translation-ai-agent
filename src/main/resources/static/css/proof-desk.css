@@ -21,6 +21,7 @@
     --nav-glass: rgba(251, 251, 253, 0.78);
     --control-bg: #ffffff;
     --control-fill: rgba(118, 118, 128, 0.12);
+    --control-fill-hover: rgba(118, 118, 128, 0.20);
 
     /* 字体与墨色 */
     --ink: #1d1d1f;
@@ -103,11 +104,19 @@
     --nav-glass: rgba(22, 22, 24, 0.76);
     --control-bg: #2c2c2e;
     --control-fill: rgba(118, 118, 128, 0.24);
+    --control-fill-hover: rgba(118, 118, 128, 0.36);
 
     --ink: #f5f5f7;
     --ink-2: #d2d2d7;
     --muted: #98989d;
-    --muted-2: #6e6e73;
+    --muted-2: #8e8e93;
+
+    --bs-body-color: #f5f5f7;
+    --bs-body-bg: #000000;
+    --bs-secondary-color: #98989d;
+    --bs-secondary-bg: #242426;
+    --bs-tertiary-bg: #2c2c2e;
+    --bs-border-color: rgba(255, 255, 255, 0.12);
 
     --line: rgba(255, 255, 255, 0.14);
     --line-strong: rgba(255, 255, 255, 0.20);
@@ -221,7 +230,8 @@ hr {
 [data-theme="dark"] .text-body {
     color: var(--ink) !important;
 }
-[data-theme="dark"] .text-muted {
+[data-theme="dark"] .text-muted,
+[data-theme="dark"] .text-secondary {
     color: var(--muted) !important;
 }
 [data-theme="dark"] .bg-white,
@@ -260,6 +270,13 @@ hr {
 }
 [data-theme="dark"] .form-select {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23d2d2d7' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+[data-theme="dark"] .form-select:disabled,
+[data-theme="dark"] .form-control:disabled {
+    background-color: var(--surface-2);
+    color: var(--muted);
+    border-color: var(--line-soft);
+    opacity: 0.78;
 }
 
 /* ---------- 顶部导航：Apple 毛玻璃吸顶 ---------- */
@@ -397,7 +414,7 @@ hr {
 }
 
 .pd-user-link:hover {
-    background: rgba(118, 118, 128, 0.18) !important;
+    background: var(--control-fill-hover) !important;
 }
 
 #navUserAvatar {
@@ -575,22 +592,29 @@ hr {
 
 .btn-outline-success:hover,
 .btn-outline-success.active {
+    background: var(--green) !important;
+    border-color: var(--green) !important;
+    color: #ffffff !important;
+}
+
+[data-theme="dark"] .btn-outline-success:hover,
+[data-theme="dark"] .btn-outline-success.active {
     background: var(--green-ios) !important;
     border-color: var(--green-ios) !important;
-    color: #ffffff !important;
+    color: #1d1d1f !important;
 }
 
 .btn-warning {
     background: var(--orange-ios) !important;
     border: 1px solid var(--orange-ios) !important;
-    color: #ffffff !important;
+    color: #1d1d1f !important;
 }
 
 .btn-warning:hover,
 .btn-warning:focus {
     background: #eb8900 !important;
     border-color: #eb8900 !important;
-    color: #ffffff !important;
+    color: #1d1d1f !important;
 }
 
 .btn-outline-warning {
@@ -602,7 +626,7 @@ hr {
 .btn-outline-warning:hover {
     background: var(--orange-ios) !important;
     border-color: var(--orange-ios) !important;
-    color: #ffffff !important;
+    color: #1d1d1f !important;
 }
 
 .btn-info {
@@ -641,7 +665,7 @@ hr {
 .btn-outline-secondary.active,
 .btn-secondary:hover,
 .btn-secondary:focus {
-    background: rgba(118, 118, 128, 0.22) !important;
+    background: var(--control-fill-hover) !important;
     color: var(--ink) !important;
     border-color: transparent !important;
 }
@@ -797,13 +821,13 @@ hr {
     font-size: 0.85rem;
 }
 
-.input-group > .form-control {
-    border-top-left-radius: var(--radius-sm);
-    border-bottom-left-radius: var(--radius-sm);
+.input-group > .form-control,
+.input-group > .form-select {
+    border-radius: var(--radius-sm) !important;
 }
 
 .input-group > .btn {
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-sm) !important;
     margin-left: 6px !important;
 }
 
@@ -848,6 +872,9 @@ hr {
     background-position: 2px center;
     transition: background-position 0.2s var(--ease), background-color 0.2s var(--ease);
     margin-top: 0;
+    margin-left: 0;
+    float: none;
+    flex-shrink: 0;
 }
 
 .form-switch .form-check-input:checked {
@@ -861,12 +888,6 @@ hr {
     align-items: center;
     gap: 0.65rem;
     padding-left: 0;
-}
-
-.form-switch .form-check-input {
-    margin-left: 0;
-    float: none;
-    flex-shrink: 0;
 }
 
 /* ---------- 模态框：Apple Sheet 浮层 ---------- */
@@ -919,7 +940,7 @@ hr {
 
 .modal .btn-close:hover {
     opacity: 1;
-    background-color: rgba(118, 118, 128, 0.22);
+    background-color: var(--control-fill-hover);
 }
 
 /* ---------- 下拉菜单：macOS 质感 ---------- */
@@ -1078,6 +1099,11 @@ hr {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    max-width: calc(100vw - 24px);
+}
+
+.toast-container .toast {
+    max-width: 100%;
 }
 
 .toast {
@@ -1744,7 +1770,13 @@ hr {
 }
 
 .agent-card {
-    padding: 1.55rem 1.65rem !important;
+    padding: 1.55rem 1.65rem;
+}
+
+.agent-card.profile-card,
+.agent-card.settings-card,
+.agent-card.stats-card {
+    padding: 0;
 }
 
 .agent-composer-card {
@@ -1774,7 +1806,7 @@ hr {
 
 .prompt-chip:hover {
     color: var(--ink) !important;
-    background: rgba(118, 118, 128, 0.22) !important;
+    background: var(--control-fill-hover) !important;
 }
 
 .prompt-chip.active {
@@ -2061,6 +2093,7 @@ details > summary {
 
 .confidence-fill,
 #confidenceBar {
+    height: 100%;
     background: linear-gradient(90deg, var(--blue), var(--purple)) !important;
     border-radius: var(--radius-pill);
 }
@@ -2338,6 +2371,7 @@ details > summary {
     html { scroll-behavior: auto; }
     *, *::before, *::after {
         animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
         animation-delay: 0s !important;
         transition-duration: 0.001ms !important;
     }
@@ -2377,7 +2411,11 @@ details > summary {
     #demoTabContent { padding: 1.25rem !important; border-radius: 20px !important; }
     .pd-section-head { margin-bottom: 2rem; }
     .feature-card { padding: 1.45rem 1.3rem 1.3rem; }
-    .agent-card { padding: 1.25rem 1.15rem !important; }
+    .agent-card { padding: 1.25rem 1.15rem; }
+    .agent-card.profile-card,
+    .agent-card.settings-card,
+    .agent-card.stats-card { padding: 0; }
+    .toast-container { right: 12px; left: 12px; }
     .pd-footer { margin-top: 3rem; text-align: center; }
     .translation-container,
     .batch-translate-container,
@@ -2390,13 +2428,14 @@ details > summary {
     .moments-container,
     .settings-container,
     .profile-container,
-    .agent-container {
+    .agent-container,
+    .doc-page {
         padding-top: 1.25rem;
     }
 }
 
 /* ---------- 信息/文档页（帮助、关于、联系、API 文档、API Key、反馈） ---------- */
-.doc-page { max-width: 980px; margin: 0 auto; }
+.doc-page { max-width: 980px; margin: 0 auto; padding: 2rem 1rem 1rem; }
 .doc-card { padding: 1.55rem 1.65rem; margin-bottom: 1.25rem; }
 .doc-card h2 { font-size: 1.18rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.8rem; }
 .doc-card h3 { font-size: 0.98rem; font-weight: 650; margin: 1.05rem 0 0.45rem; }

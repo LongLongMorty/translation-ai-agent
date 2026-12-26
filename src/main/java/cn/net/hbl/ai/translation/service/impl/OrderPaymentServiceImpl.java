@@ -37,8 +37,8 @@ import java.util.*;
 public class OrderPaymentServiceImpl implements OrderPaymentService {
 
     private static final Map<MembershipTypeEnum, BigDecimal> PRICES = Map.of(
-            MembershipTypeEnum.MONTHLY, new BigDecimal("29.00"),
-            MembershipTypeEnum.QUARTERLY, new BigDecimal("79.00"),
+            MembershipTypeEnum.MONTHLY, new BigDecimal("49.00"),
+            MembershipTypeEnum.QUARTERLY, new BigDecimal("139.00"),
             MembershipTypeEnum.YEARLY, new BigDecimal("299.00")
     );
 

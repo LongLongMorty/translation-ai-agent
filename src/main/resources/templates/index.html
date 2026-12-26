@@ -73,7 +73,7 @@
                         <div class="pd-window-bar">
                             <span class="pd-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                             <span class="pd-window-title">AI 智能体 · 翻译 Agent</span>
-                            <span class="pd-window-model">deepseek-v4.1-flash-1214</span>
+                            <span class="pd-window-model" th:text="${agentModel}">qwen3-max</span>
                         </div>
                         <div class="pd-window-body">
                             <div class="pd-win-col">
@@ -92,7 +92,7 @@
                                 <div class="pd-win-label">执行步骤 <span>PLAN / TOOL / FINAL</span></div>
                                 <ol class="pd-trace">
                                     <li><i class="dot"></i><div><b>规划 PLAN</b><span>模型决策：调用工具 [translate_text]</span></div></li>
-                                    <li><i class="dot"></i><div><b>工具 translate_text</b><span>QWEN 引擎 · deepseek-v4.1-flash-1017 · 819 ms</span></div></li>
+                                    <li><i class="dot"></i><div><b>工具 translate_text</b><span th:text="'QWEN 引擎 · ' + ${chatModel} + ' · 819 ms'">QWEN 引擎 · qwen3-max · 819 ms</span></div></li>
                                     <li><i class="dot"></i><div><b>规划 PLAN</b><span>模型决策：调用工具 [assess_quality]</span></div></li>
                                     <li><i class="dot"></i><div><b>工具 assess_quality</b><span>四维评分：准确性 / 流畅性 / 一致性 / 完整性</span></div></li>
                                     <li><i class="dot ok"></i><div><b>最终答复 FINAL</b><span>译文 + 质量评估 + 改进建议</span></div></li>
@@ -244,6 +244,10 @@
                                     <option value="ko">韩语</option>
                                     <option value="fr">法语</option>
                                     <option value="de">德语</option>
+                                    <option value="es">西班牙语</option>
+                                    <option value="ru">俄语</option>
+                                    <option value="ar">阿拉伯语</option>
+                                    <option value="pt">葡萄牙语</option>
                                 </select>
                     </div>
                             <textarea class="form-control translation-area" placeholder="请输入要翻译的文本...">你好，欢迎使用智能翻译助手！这是一个基于Spring AI的多语言翻译系统，支持文本翻译、文档翻译和实时对话翻译。</textarea>
@@ -281,6 +285,10 @@
                                     <option value="ko">韩语</option>
                                     <option value="fr">法语</option>
                                     <option value="de">德语</option>
+                                    <option value="es">西班牙语</option>
+                                    <option value="ru">俄语</option>
+                                    <option value="ar">阿拉伯语</option>
+                                    <option value="pt">葡萄牙语</option>
                                 </select>
                             </div>
                             <div class="translation-result">
@@ -332,31 +340,47 @@
                                 <div class="list-group">
                                     <div class="text-muted p-3 text-center">加载中…</div>
                                 </div>
-                    </div>
+                            </div>
+                        </div>
                         <div class="col-md-4">
                             <div class="card">
                                 <div class="card-header">
                                     <h6 class="fw-bold mb-0">翻译设置</h6>
-                </div>
+                                </div>
                                 <div class="card-body">
                                     <div class="mb-3">
-                                        <label class="form-label">源语言</label>
+                                        <label class="form-label" for="homeSourceLang">源语言</label>
                                         <select class="form-select" id="homeSourceLang">
-                                            <option>自动检测</option>
-                                            <option>中文</option>
-                                            <option>英语</option>
+                                            <option value="auto">自动检测</option>
+                                            <option value="zh">中文</option>
+                                            <option value="en">英语</option>
+                                            <option value="ja">日语</option>
+                                            <option value="ko">韩语</option>
+                                            <option value="fr">法语</option>
+                                            <option value="de">德语</option>
+                                            <option value="es">西班牙语</option>
+                                            <option value="ru">俄语</option>
+                                            <option value="ar">阿拉伯语</option>
+                                            <option value="pt">葡萄牙语</option>
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">目标语言</label>
+                                        <label class="form-label" for="homeTargetLang">目标语言</label>
                                         <select class="form-select" id="homeTargetLang">
-                                            <option>英语</option>
-                                            <option>中文</option>
-                                            <option>日语</option>
+                                            <option value="en">英语</option>
+                                            <option value="zh">中文</option>
+                                            <option value="ja">日语</option>
+                                            <option value="ko">韩语</option>
+                                            <option value="fr">法语</option>
+                                            <option value="de">德语</option>
+                                            <option value="es">西班牙语</option>
+                                            <option value="ru">俄语</option>
+                                            <option value="ar">阿拉伯语</option>
+                                            <option value="pt">葡萄牙语</option>
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">翻译模式</label>
+                                        <label class="form-label" for="homeTranslationMode">翻译模式</label>
                                         <select class="form-select" id="homeTranslationMode">
                                             <option value="STANDARD">标准翻译</option>
                                             <option value="PROFESSIONAL">专业翻译</option>
@@ -364,38 +388,34 @@
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">翻译引擎</label>
+                                        <label class="form-label" for="homeTranslationEngine">翻译引擎</label>
                                         <select class="form-select" id="homeTranslationEngine">
                                             <option value="QWEN">大模型翻译（QWEN）</option>
                                             <option value="ALIBABA_CLOUD">阿里云机器翻译（ALIBABA_CLOUD）</option>
                                         </select>
                                     </div>
                                     <div class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox" checked>
-                                        <label class="form-check-label">保持原格式</label>
-                </div>
-                                    <div class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox">
-                                        <label class="form-check-label">使用术语库</label>
-            </div>
+                                        <input class="form-check-input" type="checkbox" id="homeUseTerminology">
+                                        <label class="form-check-label" for="homeUseTerminology">使用术语库</label>
+                                    </div>
                                     <button class="btn btn-primary w-100" id="homeStartBtn"><i class="fas fa-play me-2"></i>开始翻译</button>
                                     <div class="text-muted mt-2 small">
-                    <i class="fas fa-info-circle me-1"></i>文件翻译每次消耗 10 点数。
+                                        <i class="fas fa-info-circle me-1"></i>文件翻译每次消耗 10 点数。
                                     </div>
                                     <div id="homeDocPointsInfo" class="mt-3" style="display:none;">
                                         <div class="alert alert-info p-2 mb-0">
                                             <small>
-                    <strong>消耗点数:</strong> <span id="homeDocUsedPoints">--</span>
+                                                <strong>消耗点数:</strong> <span id="homeDocUsedPoints">--</span>
                                                 &nbsp;&nbsp;
-                    <strong>点数余额:</strong> <span id="homeDocPointsBalance">--</span>
+                                                <strong>点数余额:</strong> <span id="homeDocPointsBalance">--</span>
                                             </small>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-                        </div>
 
                 <!-- 实时对话翻译 -->
                 <div class="tab-pane fade" id="chat-translation" role="tabpanel">
@@ -434,19 +454,29 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="mb-3">
-                                        <label class="form-label">用户语言</label>
+                                        <label class="form-label" for="homeChatSourceLanguage">用户语言</label>
                                         <select class="form-select" id="homeChatSourceLanguage">
                                             <option value="中文" selected>中文</option>
                                             <option value="英语">英语</option>
                                             <option value="日语">日语</option>
+                                            <option value="韩语">韩语</option>
+                                            <option value="法语">法语</option>
+                                            <option value="德语">德语</option>
+                                            <option value="西班牙语">西班牙语</option>
+                                            <option value="俄语">俄语</option>
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">对方语言</label>
+                                        <label class="form-label" for="homeChatTargetLanguage">对方语言</label>
                                         <select class="form-select" id="homeChatTargetLanguage">
                                             <option value="英语" selected>英语</option>
                                             <option value="中文">中文</option>
                                             <option value="日语">日语</option>
+                                            <option value="韩语">韩语</option>
+                                            <option value="法语">法语</option>
+                                            <option value="德语">德语</option>
+                                            <option value="西班牙语">西班牙语</option>
+                                            <option value="俄语">俄语</option>
                                         </select>
                                     </div>
                                     <div class="form-check mb-3">
@@ -508,6 +538,11 @@
                                         <option value="zh">中文</option>
                                         <option value="en">英语</option>
                                         <option value="ja">日语</option>
+                                        <option value="ko">韩语</option>
+                                        <option value="fr">法语</option>
+                                        <option value="de">德语</option>
+                                        <option value="es">西班牙语</option>
+                                        <option value="ru">俄语</option>
                                     </select>
                                 </div>
                                 <div class="col-md-3">
@@ -516,6 +551,11 @@
                                         <option value="zh">中文</option>
                                         <option value="en">英语</option>
                                         <option value="ja">日语</option>
+                                        <option value="ko">韩语</option>
+                                        <option value="fr">法语</option>
+                                        <option value="de">德语</option>
+                                        <option value="es">西班牙语</option>
+                                        <option value="ru">俄语</option>
                                     </select>
                                 </div>
                             </div>
@@ -589,7 +629,7 @@
                                 <div class="card-body">
                                     <div class="row g-3">
                                         <div class="col-md-6">
-                                            <label class="form-label">源语言</label>
+                                            <label class="form-label" for="qaSourceLang">源语言</label>
                                             <select id="qaSourceLang" class="form-select">
                                                 <option value="auto" selected>自动检测</option>
                                                 <option value="zh">中文</option>
@@ -598,10 +638,14 @@
                                                 <option value="ko">韩语</option>
                                                 <option value="fr">法语</option>
                                                 <option value="de">德语</option>
+                                                <option value="es">西班牙语</option>
+                                                <option value="ru">俄语</option>
+                                                <option value="ar">阿拉伯语</option>
+                                                <option value="pt">葡萄牙语</option>
                                             </select>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="form-label">目标语言</label>
+                                            <label class="form-label" for="qaTargetLang">目标语言</label>
                                             <select id="qaTargetLang" class="form-select">
                                                 <option value="zh">中文</option>
                                                 <option value="en" selected>英语</option>
@@ -609,6 +653,10 @@
                                                 <option value="ko">韩语</option>
                                                 <option value="fr">法语</option>
                                                 <option value="de">德语</option>
+                                                <option value="es">西班牙语</option>
+                                                <option value="ru">俄语</option>
+                                                <option value="ar">阿拉伯语</option>
+                                                <option value="pt">葡萄牙语</option>
                                             </select>
                                         </div>
                                         <div class="col-md-6">
@@ -695,7 +743,7 @@
                                 <div class="card-body">
                                     <div id="qaSuggestions" class="alert alert-info mb-0">
                                         <i class="fas fa-lightbulb me-2"></i>
-                                        <strong>建议：</strong>请在左侧填写文本并点击“立即评估”。
+                                        <strong>建议：</strong>请在上方填写源文本与译文并点击“立即评估”。
                                     </div>
                                 </div>
                             </div>
@@ -707,30 +755,30 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="mb-3">
-                                        <label class="form-label">评估模式</label>
-                                        <select class="form-select">
-                                            <option>标准评估</option>
-                                            <option>严格评估</option>
-                                            <option>宽松评估</option>
+                                        <label class="form-label" for="qaModeSelect">评估模式</label>
+                                        <select id="qaModeSelect" class="form-select">
+                                            <option value="AUTOMATIC">标准评估（自动）</option>
+                                            <option value="STRICT">严格评估</option>
+                                            <option value="LENIENT">宽松评估</option>
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">评估维度</label>
+                                        <label class="form-label">展示维度</label>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" checked>
-                                            <label class="form-check-label">准确性</label>
+                                            <input class="form-check-input qa-dim-toggle" id="qaDimAcc" type="checkbox" data-dim="acc" checked>
+                                            <label class="form-check-label" for="qaDimAcc">准确性</label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" checked>
-                                            <label class="form-check-label">流畅性</label>
+                                            <input class="form-check-input qa-dim-toggle" id="qaDimFlu" type="checkbox" data-dim="flu" checked>
+                                            <label class="form-check-label" for="qaDimFlu">流畅性</label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" checked>
-                                            <label class="form-check-label">一致性</label>
+                                            <input class="form-check-input qa-dim-toggle" id="qaDimCon" type="checkbox" data-dim="con" checked>
+                                            <label class="form-check-label" for="qaDimCon">一致性</label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" checked>
-                                            <label class="form-check-label">完整性</label>
+                                            <input class="form-check-input qa-dim-toggle" id="qaDimComp" type="checkbox" data-dim="comp" checked>
+                                            <label class="form-check-label" for="qaDimComp">完整性</label>
                                         </div>
                                     </div>
                                     <button class="btn btn-primary w-100" type="button" onclick="document.getElementById('qaAssessBtn')?.click()">重新评估</button>
@@ -739,24 +787,10 @@
 
                             <div class="card mt-3">
                                 <div class="card-header">
-                                    <h6 class="fw-bold mb-0">历史评估</h6>
+                                    <h6 class="fw-bold mb-0">本次会话评估记录</h6>
                                 </div>
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span>2024-01-15</span>
-                                        <span class="badge bg-success">94%</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span>2024-01-14</span>
-                                        <span class="badge bg-info">89%</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span>2024-01-13</span>
-                                        <span class="badge bg-warning">85%</span>
-                                    </div>
-                                    <div class="text-center mt-3">
-                                        <small class="text-muted">平均质量评分: 89.3%</small>
-                                    </div>
+                                <div class="card-body" id="qaHistoryBody">
+                                    <div class="text-muted text-center small py-2">暂无评估记录，完成评估后自动保存</div>
                                 </div>
                             </div>
                         </div>
@@ -859,8 +893,10 @@
                     }
                     const url = `/api/terminology${qs.toString() ? `?${qs.toString()}` : ''}`;
                     const res = await authorizedFetch(url, { authPromptOn401: true });
-                    const json = await res.json();
-                    if (json && json.success === false) throw new Error(json.message || '查询失败');
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, res.status === 401 ? '请先登录后再查询术语' : `查询失败（HTTP ${res.status}）`));
+                    }
                     return json;
                 },
                 async stats(params = {}) {
@@ -872,9 +908,10 @@
                     }
                     const url = `/api/terminology/stats${qs.toString() ? `?${qs.toString()}` : ''}`;
                     const res = await authorizedFetch(url, { authPromptOn401: true });
-                    const json = await res.json();
-                    // 兼容多层包装的返回结构
-                    if (json && json.success === false) throw new Error(json.message || '统计查询失败');
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, `统计查询失败（HTTP ${res.status}）`));
+                    }
                     const payload = (json && json.data && json.data.data) ? json.data.data
                         : (json && json.data ? json.data : json);
                     return payload;
@@ -886,8 +923,10 @@
                         body: JSON.stringify(payload),
                         authPromptOn401: true
                     });
-                    const json = await res.json();
-                    if (json && json.success === false) throw new Error(json.message || '创建失败');
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, res.status === 401 ? '请先登录后再创建术语' : `创建失败（HTTP ${res.status}）`));
+                    }
                     return json;
                 },
                 async update(id, payload) {
@@ -897,14 +936,18 @@
                         body: JSON.stringify(payload),
                         authPromptOn401: true
                     });
-                    const json = await res.json();
-                    if (json && json.success === false) throw new Error(json.message || '更新失败');
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, res.status === 401 ? '请先登录后再更新术语' : `更新失败（HTTP ${res.status}）`));
+                    }
                     return json;
                 },
                 async remove(id) {
                     const res = await authorizedFetch(`/api/terminology/${id}`, { method: 'DELETE', authPromptOn401: true });
-                    const json = await res.json();
-                    if (json && json.success === false) throw new Error(json.message || '删除失败');
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, res.status === 401 ? '请先登录后再删除术语' : `删除失败（HTTP ${res.status}）`));
+                    }
                     return json;
                 }
             };
@@ -968,7 +1011,7 @@
                     <tr data-id="${id}">
                         <td>${src}</td>
                         <td>${tgt}</td>
-                        <td><span class="badge bg-light text-dark">${pair}</span></td>
+                        <td><span class="badge bg-light">${pair}</span></td>
                         <td>${cat}</td>
                         <td>${domain}</td>
                         <td class="text-end text-nowrap">
@@ -1113,6 +1156,11 @@
                                 <option value="zh">中文</option>
                                 <option value="en">英语</option>
                                 <option value="ja">日语</option>
+                                <option value="ko">韩语</option>
+                                <option value="fr">法语</option>
+                                <option value="de">德语</option>
+                                <option value="es">西班牙语</option>
+                                <option value="ru">俄语</option>
                               </select>
                               <div class="invalid-feedback">请选择源语言</div>
                             </div>
@@ -1123,6 +1171,11 @@
                                 <option value="zh">中文</option>
                                 <option value="en">英语</option>
                                 <option value="ja">日语</option>
+                                <option value="ko">韩语</option>
+                                <option value="fr">法语</option>
+                                <option value="de">德语</option>
+                                <option value="es">西班牙语</option>
+                                <option value="ru">俄语</option>
                               </select>
                               <div class="invalid-feedback">请选择目标语言</div>
                             </div>
@@ -1134,6 +1187,7 @@
                                 <option value="BUSINESS">BUSINESS</option>
                                 <option value="MEDICAL">MEDICAL</option>
                                 <option value="LEGAL">LEGAL</option>
+                                <option value="FINANCE">FINANCE</option>
                               </select>
                             </div>
                             <div class="col-md-6">
@@ -1179,8 +1233,10 @@
                 catEl.value = preset?.category || 'GENERAL';
                 domEl.value = preset?.domain || '';
                 title.textContent = mode === 'edit' ? '编辑术语' : '添加术语';
+                const form = document.getElementById('homeTermForm');
+                if (form) form.classList.remove('was-validated');
                 const modalEl = document.getElementById('homeTermModal');
-                const modal = new bootstrap.Modal(modalEl);
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
                 modal.show();
             }
 
@@ -1206,9 +1262,10 @@
                     } else {
                         await HomeTerminologyAPI.create(payload);
                     }
-                    await loadHomeTerms();
+                    await Promise.all([loadHomeTerms(), loadHomeTermStats()]);
                     const modalEl = document.getElementById('homeTermModal');
-                    bootstrap.Modal.getInstance(modalEl)?.hide();
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    showNotification(id ? '术语已更新' : '术语已添加', 'success');
                 } catch (e) {
                     showNotification('保存失败：' + (e.message || '服务器错误'), 'error');
                 }
@@ -1244,7 +1301,12 @@
                             openHomeTermModal('edit', preset);
                         } else if (action === 'delete') {
                             if (!confirm('确认删除该术语？')) return;
-                            HomeTerminologyAPI.remove(id).then(loadHomeTerms).catch(err => showNotification('删除失败：' + (err.message || '服务器错误'), 'error'));
+                            HomeTerminologyAPI.remove(id)
+                                .then(async () => {
+                                    await Promise.all([loadHomeTerms(), loadHomeTermStats()]);
+                                    showNotification('术语已删除', 'success');
+                                })
+                                .catch(err => showNotification('删除失败：' + (err.message || '服务器错误'), 'error'));
                         }
                     });
                 }
@@ -1300,24 +1362,23 @@
                     for (const [k, v] of Object.entries(params)) {
                         form.append(k, v);
                     }
-        const res = await authorizedFetch('/api/document/upload', { method: 'POST', body: form, authPromptOn401: true });
-                    const json = await res.json();
-                    const payload = json && json.data ? json.data : json; // 兼容 ApiResponse 包装
-                    if (json && json.success === false) {
-                        throw new Error(json.message || '上传失败');
+                    const res = await authorizedFetch('/api/document/upload', { method: 'POST', body: form, authPromptOn401: true });
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, `上传失败（HTTP ${res.status}）`));
                     }
-                    return payload;
+                    return json.data || json;
                 },
                 async listTasks(page = 0, size = 10) {
-        const res = await authorizedFetch(`/api/document/list?page=${page}&size=${size}`, { authPromptOn401: true });
+                    const res = await authorizedFetch(`/api/document/list?page=${page}&size=${size}`, { authPromptOn401: true });
                     if (res.status === 401) {
                         throw new Error('请先登录后再查看文档列表');
                     }
-                    const json = await res.json();
-                    if (json && json.success === false) {
-                        throw new Error(json.message || '获取任务失败');
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, `获取任务失败（HTTP ${res.status}）`));
                     }
-                    return (json && json.data) ? json.data : json;
+                    return json.data || json;
                 },
                 async startDocumentTranslation(id, engine = 'QWEN', targetLanguage = 'en', translationType = 'STANDARD') {
                     const qs = new URLSearchParams({
@@ -1325,14 +1386,57 @@
                         targetLanguage: targetLanguage || 'en',
                         translationType: translationType || 'STANDARD'
                     });
-        const res = await authorizedFetch(`/api/document/start/${id}?${qs.toString()}`, { method: 'POST', authPromptOn401: true });
-                    const json = await res.json();
-                    if (json && json.success === false) {
-                        throw new Error(json.message || '开始翻译失败');
+                    const res = await authorizedFetch(`/api/document/start/${id}?${qs.toString()}`, { method: 'POST', authPromptOn401: true });
+                    const json = await res.json().catch(() => null);
+                    if (!res.ok || !json || json.success === false) {
+                        throw new Error(Utils.extractErrorMessage(json, `开始翻译失败（HTTP ${res.status}）`));
                     }
-                    return (json && json.data) ? json.data : json;
+                    return json.data || json;
                 }
             };
+
+            async function handleHomeDocFileUpload(file) {
+                if (!file) return;
+                try {
+                    const sourceLangSel = document.getElementById('homeSourceLang');
+                    const targetLangSel = document.getElementById('homeTargetLang');
+                    const modeSel = document.getElementById('homeTranslationMode');
+                    const engineSel = document.getElementById('homeTranslationEngine');
+                    const useTermChk = document.getElementById('homeUseTerminology');
+                    const sourceLanguage = normalizeHomeLangValue(sourceLangSel ? sourceLangSel.value : 'auto');
+                    const targetLanguage = normalizeHomeLangValue(targetLangSel ? targetLangSel.value : 'en');
+                    const translationType = modeSel ? modeSel.value : 'STANDARD';
+                    const translationEngine = engineSel ? engineSel.value : 'QWEN';
+                    const useTerminology = !!(useTermChk && useTermChk.checked);
+
+                    const allowed = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt'];
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (!allowed.includes(ext)) {
+                        showNotification('不支持的文件格式', 'warning');
+                        return;
+                    }
+                    if (file.size > 50 * 1024 * 1024) {
+                        showNotification('文件不能超过50MB', 'warning');
+                        return;
+                    }
+
+                    const user = requireAuth('请先登录后再上传文件');
+                    if (!user) return;
+                    await HomeUploadAPI.uploadDocument(file, {
+                        sourceLanguage,
+                        targetLanguage,
+                        translationType,
+                        translationEngine,
+                        useTerminology,
+                        userId: String(user.id)
+                    });
+                    await loadHomeUploadHistory();
+                    showNotification('文件上传成功！', 'success');
+                } catch (err) {
+                    console.error('首页上传失败', err);
+                    showNotification('上传失败：' + (err.message || '服务器错误'), 'error');
+                }
+            }
 
             // 绑定首页上传按钮与文件选择框
             document.addEventListener('DOMContentLoaded', () => {
@@ -1342,43 +1446,8 @@
                     uploadBtn.addEventListener('click', () => uploadInput.click());
                     uploadInput.addEventListener('change', async (e) => {
                         const file = e.target.files && e.target.files[0];
-                        if (!file) return;
                         try {
-                            const sourceLangSel = document.getElementById('homeSourceLang');
-                            const targetLangSel = document.getElementById('homeTargetLang');
-                            const sourceLanguage = normalizeHomeLangValue(sourceLangSel ? sourceLangSel.value : '自动检测');
-                            const targetLanguage = normalizeHomeLangValue(targetLangSel ? targetLangSel.value : '英语');
-
-                            // 基础校验
-                            const allowed = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt'];
-                            const ext = (file.name.split('.').pop() || '').toLowerCase();
-                            if (!allowed.includes(ext)) {
-                                showNotification('不支持的文件格式', 'warning');
-                                e.target.value = '';
-                                return;
-                            }
-                            if (file.size > 50 * 1024 * 1024) {
-                                showNotification('文件不能超过50MB', 'warning');
-                                e.target.value = '';
-                                return;
-                            }
-
-                            // 上传至后端（需登录）
-                            const user = requireAuth('请先登录后再上传文件');
-                            if (!user) { e.target.value = ''; return; }
-                            const created = await HomeUploadAPI.uploadDocument(file, {
-                                sourceLanguage,
-                                targetLanguage,
-                                translationType: 'STANDARD',
-                                translationEngine: 'QWEN',
-                                useTerminology: false,
-                                userId: String(user.id)
-                            });
-                            await loadHomeUploadHistory();
-                            showNotification('文件上传成功！', 'success');
-                        } catch (err) {
-                            console.error('首页上传失败', err);
-                            showNotification('上传失败：' + (err.message || '服务器错误'), 'error');
+                            await handleHomeDocFileUpload(file);
                         } finally {
                             e.target.value = '';
                         }
@@ -1512,17 +1581,7 @@
 
             function formatDateTime(dt) {
                 if (!dt) return '';
-                try {
-                    const d = new Date(dt);
-                    const y = d.getFullYear();
-                    const m = String(d.getMonth()+1).padStart(2,'0');
-                    const da = String(d.getDate()).padStart(2,'0');
-                    const hh = String(d.getHours()).padStart(2,'0');
-                    const mm = String(d.getMinutes()).padStart(2,'0');
-                    return `${y}-${m}-${da} ${hh}:${mm}`;
-                } catch {
-                    return String(dt);
-                }
+                return Utils.formatDateTime(dt, false);
             }
 
             function getHomeFileIcon(name) {
@@ -1801,11 +1860,6 @@
                 }
             }
 
-            function escapeHTML(str) {
-                return String(str).replace(/[&<>'"]/g, s => ({
-                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-                })[s]);
-            }
             // 滚动到在线翻译区域
             function scrollToDemo() {
                 const demoSection = document.querySelector('#translate');
@@ -1892,13 +1946,13 @@
                 })
                 .then(async response => {
                     if (response.status === 401) {
-                        // 401错误已经在authorizedFetch中处理，这里直接返回
                         throw new Error('请先登录后再进行翻译');
                     }
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
+                    const json = await response.json().catch(() => null);
+                    if (!response.ok || (json && json.success === false)) {
+                        throw new Error(Utils.extractErrorMessage(json, `翻译失败（HTTP ${response.status}）`));
                     }
-                    return response.json();
+                    return json;
                 })
                 .then(data => {
                     if (!data) {
@@ -1915,21 +1969,19 @@
                     // 优先显示译文；若无译文则显示错误或友好提示，不清空为纯空白
                     if (text) {
                         resultElement.textContent = text;
+                        resultElement.dataset.failed = 'false';
                         showNotification('翻译完成！', 'success');
                     } else if (payload && payload.status === 'ERROR') {
                         const msg = payload.errorMessage || '翻译失败';
                         resultElement.textContent = '翻译失败：' + msg;
+                        resultElement.dataset.failed = 'true';
                         if (qualityBadge) {
                             qualityBadge.textContent = '翻译失败';
                             qualityBadge.className = 'badge bg-danger ms-auto';
                         }
                     } else {
                         resultElement.textContent = '未获取到译文，请稍后重试或更换引擎';
-                    }
-
-                    const homePolishBtn = document.getElementById('homePolishBtn');
-                    if (homePolishBtn) {
-                        homePolishBtn.disabled = !((resultElement.textContent || '').trim().length > 0 && !resultElement.textContent.startsWith('翻译失败'));
+                        resultElement.dataset.failed = 'true';
                     }
 
                     // 更新质量评分
@@ -1976,6 +2028,7 @@
                 .catch(error => {
                     console.error('翻译错误:', error);
                     resultElement.textContent = '翻译失败，请稍后重试';
+                    resultElement.dataset.failed = 'true';
                     if (qualityBadge) {
                         qualityBadge.textContent = '翻译失败';
                         qualityBadge.className = 'badge bg-danger ms-auto';
@@ -1996,7 +2049,8 @@
                     translateBtn.disabled = false;
                     const homePolishBtn = document.getElementById('homePolishBtn');
                     if (homePolishBtn) {
-                        const hasText = !!(resultElement && resultElement.textContent && resultElement.textContent.trim().length > 0);
+                        const failed = resultElement && resultElement.dataset.failed === 'true';
+                        const hasText = !failed && !!(resultElement && resultElement.textContent && resultElement.textContent.trim().length > 0);
                         homePolishBtn.disabled = !hasText;
                     }
                 });
@@ -2059,10 +2113,11 @@
                     if (resp.status === 401) {
                         throw new Error('请先登录后再进行润色');
                     }
-                    if (!resp.ok) {
-                        throw new Error(`HTTP ${resp.status}`);
+                    const json = await resp.json().catch(() => null);
+                    if (!resp.ok || (json && json.success === false)) {
+                        throw new Error(Utils.extractErrorMessage(json, `后编辑失败（HTTP ${resp.status}）`));
                     }
-                    return resp.json();
+                    return json;
                 })
                 .then(data => {
                     if (data && (data.success || data.code === 200)) {
@@ -2106,11 +2161,46 @@
             function initQualityAssessmentTab() {
                 const btn = document.getElementById('qaAssessBtn');
                 if (!btn) return;
+
+                const QA_HIST_KEY = 'homeQaHistory';
+                function renderQaHistory() {
+                    const box = document.getElementById('qaHistoryBody');
+                    if (!box) return;
+                    let items = [];
+                    try { items = JSON.parse(sessionStorage.getItem(QA_HIST_KEY) || '[]'); } catch (_) { items = []; }
+                    if (!Array.isArray(items) || items.length === 0) {
+                        box.innerHTML = '<div class="text-muted text-center small py-2">暂无评估记录，完成评估后自动保存</div>';
+                        return;
+                    }
+                    const avg = (items.reduce((s, it) => s + Number(it.score || 0), 0) / items.length).toFixed(1);
+                    const rows = items.slice(0, 5).map(it => {
+                        const sc = Math.round(Number(it.score || 0));
+                        const cls = sc >= 90 ? 'bg-success' : (sc >= 80 ? 'bg-info' : (sc >= 70 ? 'bg-warning' : 'bg-danger'));
+                        return `<div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-truncate me-2" title="${escapeHTML(it.preview || '')}">${escapeHTML(it.time || '')}</span>
+                            <span class="badge ${cls}">${sc}%</span>
+                        </div>`;
+                    }).join('');
+                    box.innerHTML = rows + `<div class="text-center mt-3"><small class="text-muted">平均质量评分: ${avg}%</small></div>`;
+                }
+                function syncQaDimVisibility() {
+                    const map = { acc: 'qaAccBar', flu: 'qaFluBar', con: 'qaConBar', comp: 'qaCompBar' };
+                    document.querySelectorAll('.qa-dim-toggle').forEach(chk => {
+                        const bar = document.getElementById(map[chk.dataset.dim]);
+                        const block = bar ? bar.closest('.mb-3') : null;
+                        if (block) block.style.display = chk.checked ? '' : 'none';
+                    });
+                }
+                document.querySelectorAll('.qa-dim-toggle').forEach(chk => chk.addEventListener('change', syncQaDimVisibility));
+                syncQaDimVisibility();
+                renderQaHistory();
+
                 btn.addEventListener('click', async () => {
                     const sourceText = document.getElementById('qaSourceText').value.trim();
                     const targetText = document.getElementById('qaTargetText').value.trim();
                     const sourceLanguage = document.getElementById('qaSourceLang').value;
                     const targetLanguage = document.getElementById('qaTargetLang').value;
+                    const mode = document.getElementById('qaModeSelect')?.value || 'AUTOMATIC';
 
                     if (!sourceText || !targetText) {
                         showNotification('请填写源文本与译文文本', 'warning');
@@ -2120,6 +2210,8 @@
                         showNotification('源语言与目标语言不能相同', 'warning');
                         return;
                     }
+                    const user = requireAuth('请先登录后再进行质量评估');
+                    if (!user) return;
 
                     const original = btn.innerHTML;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>评估中...';
@@ -2130,20 +2222,20 @@
                         targetText,
                         sourceLanguage,
                         targetLanguage,
-                        mode: 'AUTOMATIC'
+                        mode
                     };
 
                     try {
-                        const resp = await fetch('/api/quality/assess', {
+                        const resp = await authorizedFetch('/api/quality/assess', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                            body: JSON.stringify(payload)
+                            body: JSON.stringify(payload),
+                            authPromptOn401: true
                         });
-                        if (!resp.ok) {
-                            throw new Error(`HTTP ${resp.status}`);
+                        const apiData = await resp.json().catch(() => null);
+                        if (!resp.ok || !apiData || apiData.success === false) {
+                            throw new Error(Utils.extractErrorMessage(apiData, `质量评估失败（HTTP ${resp.status}）`));
                         }
-                        const apiData = await resp.json();
-                        // 兼容后端可能的多层 ApiResponse 封装，递归解包到实际结果对象
                         let result = apiData;
                         try {
                             while (result && typeof result === 'object' && result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
@@ -2152,7 +2244,6 @@
                         } catch (_) {}
                         if (!result) throw new Error('无评估结果');
 
-                        // 更新整体评分
                         const overall = Number(result.overallScore || 0);
                         const badge = document.getElementById('qaOverallBadge');
                         const fill = document.getElementById('qaOverallFill');
@@ -2166,7 +2257,6 @@
                         }
                         if (fill) fill.style.width = `${Math.round(overall)}%`;
 
-                        // 更新维度评分
                         const dimMap = [
                             { v: result.accuracyScore, bar: 'qaAccBar', txt: 'qaAccText' },
                             { v: result.fluencyScore, bar: 'qaFluBar', txt: 'qaFluText' },
@@ -2181,10 +2271,7 @@
                             if (txt) txt.textContent = `${Math.round(val)}%`;
                         });
 
-                        // 更新改进建议（前端增强兜底逻辑）
                         const sugg = document.getElementById('qaSuggestions');
-                        console.debug('[QA] qaSuggestions element:', sugg);
-                        // 兼容不同字段名与字符串类型
                         let rawSuggestions = (
                             result?.improvementSuggestions ??
                             result?.suggestions ??
@@ -2192,48 +2279,18 @@
                             result?.recommendations ??
                             result?.advice ?? []
                         );
-                        console.debug('[QA] rawSuggestions:', rawSuggestions);
                         let suggestions = Array.isArray(rawSuggestions)
                             ? rawSuggestions
                             : (typeof rawSuggestions === 'string'
                                 ? rawSuggestions.split(/\n|；|;|。/).map(s => s.trim()).filter(Boolean)
                                 : []);
 
-                        // 过滤空白并去重
-                        suggestions = suggestions
-                            .map(s => String(s).trim())
-                            .filter(s => s.length > 0);
-                        suggestions = Array.from(new Set(suggestions));
-                        console.debug('[QA] normalized suggestions:', suggestions);
+                        suggestions = Array.from(new Set(suggestions.map(s => String(s).trim()).filter(Boolean)));
 
-                        // 显式优先渲染后端返回的改进建议数组
-                        if (sugg && suggestions.length > 0) {
-                            const listHtml = '<ul class="mt-2 mb-0">' + suggestions.map(s => `<li>${escapeHTML(s)}</li>`).join('') + '</ul>';
-                            sugg.className = 'alert alert-info';
-                            sugg.innerHTML = '<i class="fas fa-lightbulb me-2"></i><strong>建议：</strong>' + listHtml;
-                            console.debug('[QA] rendered suggestions (initial):', sugg.innerHTML);
-                            // 明确设置可见样式，避免主题/样式覆盖导致不可见
-                            Object.assign(sugg.style, {
-                                display: 'block',
-                                padding: '12px',
-                                lineHeight: '1.6',
-                                whiteSpace: 'normal',
-                                color: '#212529'
-                            });
-                            console.debug('[QA] qaSuggestions computed style after render:', getComputedStyle(sugg).cssText || '');
-                            // 兜底：若由于CSS/模板原因未正常渲染，回退为纯文本拼接
-                            if (!sugg.innerHTML || !sugg.innerHTML.trim()) {
-                                sugg.textContent = '建议：' + suggestions.map(s => String(s)).join('；');
-                                console.debug('[QA] fallback text suggestions applied');
-                            }
-                        }
-
-                        // 若仍无建议，基于维度分数生成启发式建议
                         const acc = Number(result.accuracyScore || 0);
                         const flu = Number(result.fluencyScore || 0);
                         const con = Number(result.consistencyScore || 0);
                         const comp = Number(result.completenessScore || 0);
-                        // 使用上方已计算的 overall（避免重复声明）
                         if (suggestions.length === 0 && Number(overall) < 85) {
                             const heuristic = [];
                             if (acc < 85) heuristic.push('提高准确性：核对术语与专有名词，避免误译');
@@ -2242,42 +2299,30 @@
                             if (comp < 85) heuristic.push('补充完整性：确保信息不遗漏，补足上下文细节');
                             suggestions = heuristic;
                         }
-
-                        // 补充关注点作为建议
                         if (Array.isArray(result.attentionPoints)) {
-                            const ap = result.attentionPoints
-                                .map(s => String(s).trim())
-                                .filter(Boolean);
-                            suggestions = suggestions.concat(ap);
+                            const ap = result.attentionPoints.map(s => String(s).trim()).filter(Boolean);
+                            suggestions = Array.from(new Set(suggestions.concat(ap)));
                         }
-                        // 去重
-                        suggestions = Array.from(new Set(suggestions));
-                        console.debug('[QA] suggestions after attentionPoints:', suggestions);
 
                         if (sugg) {
+                            sugg.style.display = '';
+                            sugg.style.color = '';
                             if (suggestions.length > 0) {
                                 const listHtml = '<ul class="mt-2 mb-0">' + suggestions.map(s => `<li>${escapeHTML(s)}</li>`).join('') + '</ul>';
-                                sugg.className = 'alert alert-info';
+                                sugg.className = 'alert alert-info mb-0';
                                 sugg.innerHTML = '<i class="fas fa-lightbulb me-2"></i><strong>建议：</strong>' + listHtml;
-                                console.debug('[QA] rendered suggestions (final):', sugg.innerHTML);
-                                Object.assign(sugg.style, {
-                                    display: 'block',
-                                    padding: '12px',
-                                    lineHeight: '1.6',
-                                    whiteSpace: 'normal',
-                                    color: '#212529'
-                                });
-                                console.debug('[QA] qaSuggestions computed style after final render:', getComputedStyle(sugg).cssText || '');
-                                if (!sugg.innerHTML || !sugg.innerHTML.trim()) {
-                                    sugg.textContent = '建议：' + suggestions.map(s => String(s)).join('；');
-                                    console.debug('[QA] fallback text suggestions applied (final)');
-                                }
                             } else {
-                                sugg.className = 'alert alert-secondary';
-                                sugg.innerHTML = '暂无建议';
-                                console.debug('[QA] rendered empty suggestions');
+                                sugg.className = 'alert alert-secondary mb-0';
+                                sugg.textContent = '暂无改进建议，当前译文表现良好。';
                             }
                         }
+
+                        try {
+                            const list = JSON.parse(sessionStorage.getItem(QA_HIST_KEY) || '[]');
+                            list.unshift({ time: Utils.formatDateTime(new Date(), false), score: overall, preview: sourceText.slice(0, 30) });
+                            sessionStorage.setItem(QA_HIST_KEY, JSON.stringify(list.slice(0, 10)));
+                            renderQaHistory();
+                        } catch (_) {}
 
                         showNotification('质量评估完成！', 'success');
                     } catch (e) {
@@ -2436,32 +2481,28 @@
                     if (!item) { this.playing = false; return; }
                     const utter = makeUtter(item.text, item.code);
                     if (!utter) { this.playNext(); return; }
-                    try { console.log('[TTS][Queue] playNext start', { preview: String(item.text).slice(0, 40), code: item.code, voice: utter.voice ? { name: utter.voice.name, lang: utter.voice.lang, default: utter.voice.default } : null }); } catch {}
                     this.playing = true;
-                    utter.onstart = () => { try { console.log('[TTS][Queue] onstart'); showNotification('开始朗读', 'info'); } catch {} };
+                    let started = false;
+                    let finished = false;
+                    utter.onstart = () => { started = true; };
                     utter.onerror = (e) => {
+                        finished = true;
                         try {
                             const err = e && (e.error || e);
-                            console.log('[TTS][Queue] onerror', err);
                             if (err === 'interrupted' || err === 'canceled') {
-                                console.log('[TTS][Queue] interrupted/canceled, continue to next');
                                 this.playNext();
                                 return;
                             }
                         } catch {}
                         console.warn('朗读错误:', e);
-                        try { showNotification('朗读出错', 'warning'); } catch {}
                         this.playNext();
                     };
-                    utter.onend = () => { try { console.log('[TTS][Queue] onend'); } catch {} this.playNext(); };
-                    // 轻微延迟，有助于避免立即 cancel 后立刻 speak 的竞态
-                    try { setTimeout(() => { try { console.log('[TTS][Queue] speak'); window.speechSynthesis.resume(); window.speechSynthesis.speak(utter); } catch { this.playNext(); } }, 50); } catch { this.playNext(); }
-                    // 看门狗：若短时间后仍未 speaking，则重试一次
+                    utter.onend = () => { finished = true; this.playNext(); };
+                    try { setTimeout(() => { try { window.speechSynthesis.resume(); window.speechSynthesis.speak(utter); } catch { finished = true; this.playNext(); } }, 50); } catch { finished = true; this.playNext(); }
                     try {
                         setTimeout(() => {
                             try {
-                                if (!window.speechSynthesis.speaking) {
-                                    console.log('[TTS][Queue] retry speak');
+                                if (!started && !finished && !window.speechSynthesis.speaking) {
                                     window.speechSynthesis.cancel();
                                     window.speechSynthesis.resume();
                                     const retry = makeUtter(item.text, item.code);
@@ -2633,27 +2674,32 @@
                  detectBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>检测中...';
                  detectBtn.disabled = true;
                  
-                 fetch('/api/translation/detect-language', {
+                 const detectSample = sourceText.slice(0, 1000);
+                 authorizedFetch('/api/translation/detect-language', {
                      method: 'POST',
                      headers: {
                          'Content-Type': 'application/json'
                      },
-                     body: JSON.stringify(sourceText)
+                     body: JSON.stringify(detectSample),
+                     authPromptOn401: true
                  })
-                 .then(response => response.json())
+                 .then(async response => {
+                     const data = await response.json().catch(() => null);
+                     if (!response.ok || (data && data.success === false)) {
+                         throw new Error(Utils.extractErrorMessage(data, `语言检测失败（HTTP ${response.status}）`));
+                     }
+                     return data;
+                 })
                  .then(data => {
-                     // 兼容不同后端包装结构：
-                     // 1) { success, data: { language, ... } }
-                     // 2) { code, data: { data: { language, ... }, success } }
                      const payload = (data && data.data && data.data.data) ? data.data.data
                                      : (data && data.data ? data.data : data);
                      const lang = payload && (payload.language || payload.detectedLanguage);
                      if (lang) {
-                         // 自动设置检测到的语言
-                         sourceLanguageSelect.value = lang;
+                         const hasOpt = Array.from(sourceLanguageSelect.options).some(o => o.value === lang);
+                         if (hasOpt) sourceLanguageSelect.value = lang;
                          showNotification(`检测到语言: ${getLanguageName(lang)}`, 'success');
                      } else {
-                         const msg = (payload && payload.errorMessage) || data.message || '语言检测失败';
+                         const msg = (payload && payload.errorMessage) || (data && data.message) || '语言检测失败';
                          showNotification(msg, 'error');
                      }
                  })
@@ -2770,26 +2816,26 @@
                     });
                 });
 
-                // 文件上传区域拖拽效果
+                // 文件上传区域拖拽效果与真正释放上传
                 const uploadArea = document.querySelector('.file-upload-area');
                 if (uploadArea) {
                     uploadArea.addEventListener('dragover', function(e) {
                         e.preventDefault();
-                        this.style.borderColor = 'var(--primary-color)';
-                        this.style.backgroundColor = '#eff6ff';
+                        this.classList.add('dragover');
                     });
 
                     uploadArea.addEventListener('dragleave', function(e) {
                         e.preventDefault();
-                        this.style.borderColor = '#cbd5e1';
-                        this.style.backgroundColor = 'var(--light-bg)';
+                        this.classList.remove('dragover');
+                    });
+
+                    uploadArea.addEventListener('drop', function(e) {
+                        e.preventDefault();
+                        this.classList.remove('dragover');
+                        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                        if (file) handleHomeDocFileUpload(file);
                     });
                 }
-
-                // 动画效果
-                $('.feature-card').each(function(index) {
-                    $(this).delay(index * 100).fadeIn();
-                });
 
                 // 统计数字动画（排除首页术语库统计，避免覆盖动态加载值）
                 $('.stats-number').not('#homeTermStatsTotal, #homeTermStatsCategories').each(function() {
@@ -2831,103 +2877,7 @@
                 sourceTextArea.addEventListener('input', () => { sourceTextArea.dataset.cleared = 'true'; });
             });
 
-            // 联系我们表单处理
-            const contactForm = document.querySelector('#contact form');
-            if (contactForm) {
-                contactForm.addEventListener('submit', function(e) {
-                    e.preventDefault();
-                    
-                    const submitBtn = this.querySelector('button[type="submit"]');
-                    const originalText = submitBtn.innerHTML;
-                    
-                    // 显示加载状态
-                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>发送中...';
-                    submitBtn.disabled = true;
-                    
-                    // 模拟发送过程
-                    setTimeout(() => {
-                        // 显示成功消息
-                        const alertDiv = document.createElement('div');
-                        alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
-                        alertDiv.innerHTML = `
-                            <i class="fas fa-check-circle me-2"></i>
-                            消息发送成功！我们会尽快回复您。
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        `;
-                        
-                        contactForm.parentNode.insertBefore(alertDiv, contactForm.nextSibling);
-                        
-                        // 重置表单
-                        contactForm.reset();
-                        
-                        // 恢复按钮状态
-                        submitBtn.innerHTML = originalText;
-                        submitBtn.disabled = false;
-                        
-                        // 3秒后自动隐藏成功消息
-                        setTimeout(() => {
-                            if (alertDiv.parentNode) {
-                                alertDiv.remove();
-                            }
-                        }, 3000);
-                        
-                    }, 2000);
-                });
-            }
-
-            // 在线客服按钮点击事件
-            const chatBtn = document.querySelector('.btn-success');
-            if (chatBtn && chatBtn.textContent.includes('开始对话')) {
-                chatBtn.addEventListener('click', function() {
-                    // 模拟打开客服窗口
-                    alert('客服功能正在开发中，请通过邮箱或电话联系我们。');
-                });
-            }
-
-            // 页脚链接平滑滚动
-            document.querySelectorAll('footer a[href^="#"]').forEach(anchor => {
-                anchor.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    const href = this.getAttribute('href');
-                    // 验证href是否有效（不是空字符串或单独的#）
-                    if (href && href !== '#' && href.length > 1) {
-                        try {
-                            const target = document.querySelector(href);
-                            if (target) {
-                                target.scrollIntoView({
-                                    behavior: 'smooth',
-                                    block: 'start'
-                                });
-                            }
-                        } catch (err) {
-                            // 忽略无效选择器错误
-                            console.warn('Invalid selector:', href);
-                        }
-                    }
-                });
-            });
-
-            // 页脚社交媒体链接点击效果
-            document.querySelectorAll('footer .fab').forEach(icon => {
-                icon.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    const platform = this.className.includes('github') ? 'GitHub' : 
-                                   this.className.includes('twitter') ? 'Twitter' : 'LinkedIn';
-                    alert(`${platform} 链接功能正在开发中，敬请期待！`);
-                });
-            });
-
-            // 页脚链接悬停效果
-            document.querySelectorAll('footer a[style*="color: #ffffff"]').forEach(link => {
-                link.addEventListener('mouseenter', function() {
-                    this.style.color = '#e5e7eb';
-                    this.style.transition = 'color 0.3s ease';
-                });
-                link.addEventListener('mouseleave', function() {
-                    this.style.color = '#ffffff';
-                });
-            });
-        // 首页实时对话脚本：接入 SSE 流式显示
+            // 首页实时对话脚本：接入 authorizedFetch SSE 流式显示
         (function(){
             let homeSessionId = null;
             let initializing = false;
@@ -3052,7 +3002,7 @@
                 if (name && name.includes('翻译（中文）')) {
                     div.classList.add('translation-zh');
                 }
-                div.innerHTML = `<strong>${name}:</strong> <span class="home-ai-content"></span>`;
+                div.innerHTML = `<strong>${escapeHtml(name)}:</strong> <span class="home-ai-content"></span>`;
                 container.appendChild(div);
                 container.scrollTop = container.scrollHeight;
                 const contentEl = div.querySelector('.home-ai-content');
@@ -3097,11 +3047,17 @@
                 appendUserMessage(text);
                 input.value = '';
 
+                const autoTranslateEl = document.getElementById('homeChatAutoTranslate');
+                if (autoTranslateEl && !autoTranslateEl.checked) {
+                    showNotification('已关闭自动翻译，仅发送原消息', 'info');
+                    return;
+                }
+
                 const targetLabel = getHomeTargetLabel();
                 const firstLabel = (targetLabel && targetLabel.includes('英文'))
                     ? '用户翻译（英文）'
                     : `翻译（${targetLabel}）`;
-                let contentEl = null; // 延迟创建模块，直到收到首个 delta
+                let contentEl = null;
                 const url = buildStreamUrl(
                     homeSessionId,
                     text,
@@ -3110,91 +3066,84 @@
                     String(user.id),
                     (user.nickname || user.username || '用户')
                 );
-                const es = new EventSource(url);
 
                 let buffer = '';
-                es.addEventListener('start', function(){ /* ignore meta */ });
-                es.addEventListener('delta', function(ev) {
-                    const data = ev.data || '';
-                    buffer += data;
-                    // 去掉后端Mock可能返回的前缀如 [英文] / [中文]
-                    const cleaned = buffer.replace(/^\[[^\]]+\]\s*/, '');
-                    if (!contentEl) contentEl = appendAssistantMessage(firstLabel);
-                    contentEl.textContent = cleaned;
-                    const container = document.getElementById('homeChatMessages');
-                    container.scrollTop = container.scrollHeight;
-                });
-                es.addEventListener('done', function(ev) {
-                    es.close();
-                    // 自动播报：将“用户翻译（目标语言）”加入语音队列
-                    try {
-                        if (homeIsVoiceOn()) {
-                            const data = ev && ev.data ? JSON.parse(ev.data) : null;
-                            const text = data && data.translatedText ? String(data.translatedText) : buffer;
-                            const code = homeLabelToCode(targetLabel);
-                            if (text) SpeechQueue.add(text, code);
-                        }
-                    } catch (e) { console.warn('语音播报失败(用户译文):', e); }
-
-                    // 第2步：调用后端自动回复接口（LLM生成客服英文 + 中文译文流）
-                    let contentEl2; // 中文译文容器（延后创建，确保先展示客服英文）
-                    let serviceEl;   // 客服英文容器，用于英文流式更新
-                    let bufferEn = '';
-                const q = new URLSearchParams();
-                q.set('message', buffer);
-                q.set('sourceLanguage', getHomeSourceLabel());
-                q.set('targetLanguage', getHomeTargetLabel());
-                q.set('userId', String(user.id));
-                q.set('userName', (user && (user.nickname || user.username)) ? (user.nickname || user.username) : '用户');
-                const saveEl2 = document.getElementById('homeChatSave');
-                if (saveEl2) q.set('save', saveEl2.checked ? 'true' : 'false');
-                const url2 = `/api/chat/sessions/${homeSessionId}/auto-reply?${q.toString()}`;
-                const es2 = new EventSource(url2);
-
-                    let buffer2 = '';
-                    es2.addEventListener('bot_start', function(ev2){
-                        const text = ev2.data || '';
-                        bufferEn = text;
-                        serviceEl = appendServiceMessage(text);
-                        // 英文播报在完成时进行，避免割裂
-                    });
-                    es2.addEventListener('bot_delta', function(ev2){
-                        const text = ev2.data || '';
-                        bufferEn += text;
-                        if (serviceEl) serviceEl.textContent = bufferEn;
+                Utils.streamSse(url, {
+                    delta(ev) {
+                        const data = ev.data || '';
+                        buffer += data;
+                        const cleaned = buffer.replace(/^\[[^\]]+\]\s*/, '');
+                        if (!contentEl) contentEl = appendAssistantMessage(firstLabel);
+                        contentEl.textContent = cleaned;
                         const container = document.getElementById('homeChatMessages');
                         container.scrollTop = container.scrollHeight;
-                        // 英文播报在完成时进行，避免割裂
-                    });
-                    es2.addEventListener('delta', function(ev2) {
-                        // 只有在开始接收到源语流时，才创建“客服翻译（源语言）”模块
-                        if (!contentEl2) contentEl2 = appendAssistantMessage(`客服翻译（${getHomeSourceLabel()}）`);
-                        buffer2 += (ev2.data || '');
-                        // 保持中文在完成时播报，以避免与英文重叠
-                        contentEl2.textContent = buffer2;
-                        const container = document.getElementById('homeChatMessages');
-                        container.scrollTop = container.scrollHeight;
-                        // 中文播报尾段在完成时一次性播报
-                    });
-                    es2.addEventListener('done', function(ev2){
-                        es2.close();
-                        // 自动播报：将“客服（目标语言）”与“源语译文”依次加入语音队列
+                    },
+                    done(ev) {
                         try {
                             if (homeIsVoiceOn()) {
-                                const targetLabel = getHomeTargetLabel();
-                                const textTarget = bufferEn || '';
-                                const codeTarget = homeLabelToCode(targetLabel);
-                                if (textTarget) SpeechQueue.add(textTarget, codeTarget);
-
-                                const textSrc = ev2 && ev2.data ? String(ev2.data) : buffer2;
-                                const codeSrc = homeLabelToCode(getHomeSourceLabel());
-                                if (textSrc) SpeechQueue.add(textSrc, codeSrc);
+                                const data = ev && ev.data ? JSON.parse(ev.data) : null;
+                                const spoken = data && data.translatedText ? String(data.translatedText) : buffer;
+                                const code = homeLabelToCode(targetLabel);
+                                if (spoken) SpeechQueue.add(spoken, code);
                             }
-                        } catch (e) { console.warn('语音播报失败(客服播报):', e); }
-                    });
-                    es2.addEventListener('error', function(ev2){ console.error('SSE 错误(自动回复):', ev2); es2.close(); });
+                        } catch (e) { console.warn('语音播报失败(用户译文):', e); }
+
+                        let contentEl2;
+                        let serviceEl;
+                        let bufferEn = '';
+                        const q = new URLSearchParams();
+                        q.set('message', buffer);
+                        q.set('sourceLanguage', getHomeSourceLabel());
+                        q.set('targetLanguage', getHomeTargetLabel());
+                        q.set('userId', String(user.id));
+                        q.set('userName', (user && (user.nickname || user.username)) ? (user.nickname || user.username) : '用户');
+                        const saveEl2 = document.getElementById('homeChatSave');
+                        if (saveEl2) q.set('save', saveEl2.checked ? 'true' : 'false');
+                        const url2 = `/api/chat/sessions/${homeSessionId}/auto-reply?${q.toString()}`;
+                        let buffer2 = '';
+                        Utils.streamSse(url2, {
+                            bot_start(ev2) {
+                                const t = ev2.data || '';
+                                bufferEn = t;
+                                serviceEl = appendServiceMessage(t);
+                            },
+                            bot_delta(ev2) {
+                                const t = ev2.data || '';
+                                bufferEn += t;
+                                if (serviceEl) serviceEl.textContent = bufferEn;
+                                const container = document.getElementById('homeChatMessages');
+                                container.scrollTop = container.scrollHeight;
+                            },
+                            delta(ev2) {
+                                if (!contentEl2) contentEl2 = appendAssistantMessage(`客服翻译（${getHomeSourceLabel()}）`);
+                                buffer2 += (ev2.data || '');
+                                contentEl2.textContent = buffer2;
+                                const container = document.getElementById('homeChatMessages');
+                                container.scrollTop = container.scrollHeight;
+                            },
+                            done(ev2) {
+                                try {
+                                    if (homeIsVoiceOn()) {
+                                        const tTarget = bufferEn || '';
+                                        const codeTarget = homeLabelToCode(getHomeTargetLabel());
+                                        if (tTarget) SpeechQueue.add(tTarget, codeTarget);
+                                        const textSrc = ev2 && ev2.data ? String(ev2.data) : buffer2;
+                                        const codeSrc = homeLabelToCode(getHomeSourceLabel());
+                                        if (textSrc) SpeechQueue.add(textSrc, codeSrc);
+                                    }
+                                } catch (e) { console.warn('语音播报失败(客服播报):', e); }
+                            },
+                            onError(err) {
+                                console.error('SSE 错误(自动回复):', err);
+                                showNotification('自动回复失败：' + (err.message || '网络异常'), 'warning');
+                            }
+                        });
+                    },
+                    onError(err) {
+                        console.error('SSE 错误:', err);
+                        showNotification('实时翻译失败：' + (err.message || '网络异常'), 'error');
+                    }
                 });
-                es.addEventListener('error', function(ev) { console.error('SSE 错误:', ev); es.close(); });
             }
 
             function bindHomeChatEvents() {
@@ -3230,12 +3179,40 @@
                     if (e.key === 'Enter') { primeSpeechEngine(); sendHomeChatMessage(); }
                 });
 
+                const speakBtn = document.getElementById('homeChatSpeakBtn');
+                if (speakBtn && input) {
+                    speakBtn.addEventListener('click', function() {
+                        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                        if (!SpeechRec) {
+                            showNotification('当前浏览器不支持语音输入（推荐使用 Chrome / Edge）', 'warning');
+                            return;
+                        }
+                        try {
+                            const rec = new SpeechRec();
+                            rec.lang = PageSpeech.mapLang(homeLabelToCode(getHomeSourceLabel()));
+                            rec.interimResults = false;
+                            speakBtn.disabled = true;
+                            showNotification('正在聆听语音输入...', 'info');
+                            rec.onresult = (ev) => {
+                                const transcript = ev.results?.[0]?.[0]?.transcript || '';
+                                if (transcript) input.value = (input.value ? input.value + ' ' : '') + transcript;
+                            };
+                            rec.onerror = () => showNotification('语音识别失败，请检查麦克风权限', 'warning');
+                            rec.onend = () => { speakBtn.disabled = false; };
+                            rec.start();
+                        } catch (err) {
+                            speakBtn.disabled = false;
+                            showNotification('启动语音识别失败', 'warning');
+                        }
+                    });
+                }
+
                 // 进入"实时对话"Tab时确保会话初始化（仅在用户已登录时）
                 const tabBtn = document.getElementById('chat-tab');
                 if (tabBtn) {
                     tabBtn.addEventListener('shown.bs.tab', function(){
                         if (!homeSessionId && isUserLoggedIn()) {
-                            createHomeSession();
+                            createHomeSession().then(() => loadSavedHistoryIfEnabled());
                         }
                     });
                 }
@@ -3313,17 +3290,21 @@
             (function () {
                 function applyHomePrefs() {
                     if (typeof Utils === 'undefined' || !Utils || typeof Utils.applyPrefs !== 'function') return;
+                    // 仅当用户在“系统设置”显式保存过偏好时才覆盖首页默认语言（避免将首页默认中译英改写为中译中）
+                    let hasSaved = false;
+                    try { hasSaved = !!localStorage.getItem('translationPrefs'); } catch (_) {}
+                    if (!hasSaved) return;
                     const p = Utils.getPrefs();
-                    // 文本翻译标签页：两个语言下拉没有 id，只有 language-selector 类
                     const textSels = document.querySelectorAll('#text-translation .language-selector');
                     if (textSels.length >= 2) {
                         Utils.setSelectValue(textSels[0], p.sourceLanguage, Utils.langLabel(p.sourceLanguage));
                         Utils.setSelectValue(textSels[1], p.targetLanguage, Utils.langLabel(p.targetLanguage));
                     }
-                    // 文档翻译标签页与聊天翻译标签页
                     Utils.applyPrefs({ sourceLanguage: '#homeSourceLang', targetLanguage: '#homeTargetLang', engine: '#homeTranslationEngine' });
-                    Utils.setSelectValue('#homeChatSourceLanguage', p.sourceLanguage === 'auto' ? 'en' : p.sourceLanguage, Utils.langLabel(p.sourceLanguage === 'auto' ? 'en' : p.sourceLanguage));
-                    Utils.setSelectValue('#homeChatTargetLanguage', p.targetLanguage, Utils.langLabel(p.targetLanguage));
+                    const chatSrc = p.sourceLanguage === 'auto' ? 'zh' : p.sourceLanguage;
+                    const chatTgt = (p.targetLanguage && p.targetLanguage !== chatSrc) ? p.targetLanguage : (chatSrc === 'zh' ? 'en' : 'zh');
+                    Utils.setSelectValue('#homeChatSourceLanguage', chatSrc, Utils.langLabel(chatSrc));
+                    Utils.setSelectValue('#homeChatTargetLanguage', chatTgt, Utils.langLabel(chatTgt));
                 }
                 function openTabFromHash() {
                     var id = (location.hash || '').replace('#', '');

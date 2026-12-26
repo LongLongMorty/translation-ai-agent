@@ -84,87 +84,99 @@
         }
 
         function fmtTime(t) {
-            if (!t) return '-';
-            // Expect LocalDateTime string e.g. "2025-11-20T12:34:56"
-            const d = (typeof t === 'string') ? new Date(t.replace('T', ' ')) : new Date(t);
-            if (isNaN(d.getTime())) return '-';
-            const pad = (n) => (n < 10 ? '0' + n : '' + n);
-            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-        }
-
-        function getUserId() {
-            try {
-                const u = JSON.parse(localStorage.getItem('authUser') || 'null');
-                return u && (u.id != null) ? String(u.id) : null;
-            } catch (_) { return null; }
+            return t ? Utils.formatDateTime(t, true) : '-';
         }
 
         function isExpired(expiresAt) {
             if (!expiresAt) return false;
-            const d = new Date((typeof expiresAt === 'string') ? expiresAt.replace('T',' ') : expiresAt);
-            return !isNaN(d.getTime()) && Date.now() > d.getTime();
+            const d = Utils.parseLocalDateTime(expiresAt);
+            return !!d && Date.now() > d.getTime();
+        }
+
+        function showOrdersAlert(alertClass, htmlOrText, isHtml = false) {
+            const alert = document.getElementById('ordersAlert');
+            if (!alert) return;
+            alert.className = `alert ${alertClass} mb-3`;
+            alert.style.display = '';
+            if (isHtml) alert.innerHTML = htmlOrText;
+            else alert.textContent = htmlOrText;
+            alert.classList.remove('d-none');
         }
 
         function renderOrders(list) {
             const tbody = document.querySelector('#ordersTable tbody');
             tbody.innerHTML = '';
             if (!Array.isArray(list) || list.length === 0) {
-                const alert = document.getElementById('ordersAlert');
-                alert.textContent = '暂无订单，去会员页开通试试吧！';
-                alert.classList.remove('d-none');
+                showOrdersAlert('alert-info', '暂无订单，去会员页开通试试吧！');
                 return;
             }
+            const alert = document.getElementById('ordersAlert');
+            if (alert) alert.classList.add('d-none');
             for (const o of list) {
                 const tr = document.createElement('tr');
                 const expired = isExpired(o.expiresAt);
+                const encOrderNo = encodeURIComponent(String(o.orderNo || ''));
+                const safeOrderNo = Utils.escapeHtml(String(o.orderNo || '-'));
+                const safeMonths = Utils.escapeHtml(o.months != null ? String(o.months) : '-');
+                const safeAmount = Utils.escapeHtml(o.amount != null ? `${o.amount} ${o.currency || 'CNY'}` : '-');
                 tr.innerHTML = `
-                    <td><a href="/orders/${o.orderNo}">${o.orderNo}</a></td>
-                    <td>${typeToZh(o.type)}</td>
-                    <td>${o.months}</td>
-                    <td>${o.amount} ${o.currency || 'CNY'}</td>
+                    <td><a href="/orders/${encOrderNo}">${safeOrderNo}</a></td>
+                    <td>${Utils.escapeHtml(typeToZh(o.type))}</td>
+                    <td>${safeMonths}</td>
+                    <td>${safeAmount}</td>
                     <td>
-                        <span class="badge ${o.status==='PENDING' ? 'bg-warning' : (o.status==='PAID' ? 'bg-success' : 'bg-secondary')} order-status-badge">${statusToZh(o.status)}</span>
+                        <span class="badge ${o.status==='PENDING' ? 'bg-warning' : (o.status==='PAID' ? 'bg-success' : 'bg-secondary')} order-status-badge">${Utils.escapeHtml(statusToZh(o.status))}</span>
                     </td>
                     <td>
-                        <span class="badge ${o.status==='PAID' ? 'bg-success' : (o.status==='PENDING' ? (expired ? 'bg-secondary' : 'bg-warning') : 'bg-secondary')} order-status-badge">${payStatusToZh(o.status, expired)}</span>
+                        <span class="badge ${o.status==='PAID' ? 'bg-success' : (o.status==='PENDING' ? (expired ? 'bg-secondary' : 'bg-warning') : 'bg-secondary')} order-status-badge">${Utils.escapeHtml(payStatusToZh(o.status, expired))}</span>
                     </td>
-                    <td>${fmtTime(o.createdAt)}</td>
-                    <td>${fmtTime(o.expiresAt)}</td>
-                    <td class="d-flex gap-2 order-actions">
-                        <a class="btn btn-sm btn-outline-primary text-nowrap" href="/orders/${o.orderNo}">查看详情</a>
-                        ${o.status==='PENDING' && !expired ? `<a class="btn btn-sm btn-primary text-nowrap" href="/membership/pay?orderNo=${o.orderNo}">去支付</a>` : ``}
+                    <td>${Utils.escapeHtml(fmtTime(o.createdAt))}</td>
+                    <td>${Utils.escapeHtml(fmtTime(o.expiresAt))}</td>
+                    <td>
+                        <div class="d-flex gap-2 order-actions">
+                            <a class="btn btn-sm btn-outline-primary text-nowrap" href="/orders/${encOrderNo}">查看详情</a>
+                            ${o.status==='PENDING' && !expired ? `<a class="btn btn-sm btn-primary text-nowrap" href="/membership/pay?orderNo=${encOrderNo}">去支付</a>` : ``}
+                        </div>
                     </td>`;
                 tbody.appendChild(tr);
             }
         }
 
         async function loadOrders() {
-            const userId = getUserId();
-            if (!userId) {
-                const alert = document.getElementById('ordersAlert');
-                alert.textContent = '请先登录以查看您的订单。';
-                alert.classList.remove('d-none');
+            if (typeof getAuthToken === 'function' && !getAuthToken()) {
+                showOrdersAlert(
+                    'alert-warning',
+                    '请先登录以查看您的订单。<button type="button" class="btn btn-primary btn-sm ms-2" data-bs-toggle="modal" data-bs-target="#loginModal">打开登录窗口</button>',
+                    true
+                );
                 return;
             }
             try {
-                const res = await fetch(`/api/membership/orders?userId=${encodeURIComponent(userId)}`);
-                const json = await res.json();
+                const res = await authorizedFetch('/api/membership/orders', { headers: { 'Accept': 'application/json' }, authPromptOn401: false });
+                if (res.status === 401) {
+                    showOrdersAlert(
+                        'alert-warning',
+                        '登录已过期，请重新登录后查看订单。<button type="button" class="btn btn-primary btn-sm ms-2" data-bs-toggle="modal" data-bs-target="#loginModal">打开登录窗口</button>',
+                        true
+                    );
+                    return;
+                }
+                const json = await res.json().catch(() => null);
+                if (!res.ok || !json || json.success === false) {
+                    showOrdersAlert('alert-danger', Utils.extractErrorMessage(json, `加载订单失败（HTTP ${res.status}）`));
+                    return;
+                }
                 let list = null;
-                // 兼容统一响应包装 ApiResponse { success, data }
                 if (json && json.data) {
-                    // 兼容我们在后端返回 Map{"data": [...]} 的结构
                     list = Array.isArray(json.data?.data) ? json.data.data
                           : (Array.isArray(json.data) ? json.data : null);
                 }
-                // 兜底：若依然不是数组，尝试直接使用原始对象
                 if (!Array.isArray(list)) {
                     list = Array.isArray(json) ? json : [];
                 }
                 renderOrders(list);
             } catch (e) {
-                const alert = document.getElementById('ordersAlert');
-                alert.textContent = '加载订单失败，请稍后重试。';
-                alert.classList.remove('d-none');
+                showOrdersAlert('alert-danger', '加载订单失败，请稍后重试。');
             }
         }
 

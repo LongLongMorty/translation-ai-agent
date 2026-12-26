@@ -114,56 +114,76 @@
 
 <th:block th:fragment="page-scripts">
     <script>
-        (function(){
+        (async function(){
             const params = new URLSearchParams(window.location.search);
-            const get = (k, d='-') => {
-                const v = params.get(k); return (v && v.trim()) ? v : d;
+            const get = (k, d='') => {
+                const v = params.get(k); return (v && v.trim()) ? v.trim() : d;
             };
             const fill = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-            const pad = (n) => String(n).padStart(2, '0');
-            const formatDate = (val) => {
-                try {
-                    if (!val) return '-';
-                    if (val instanceof Date) {
-                        const d = val;
-                        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-                    }
-                    if (typeof val === 'string') {
-                        // 优先尝试解析为Date
-                        const d = new Date(val);
-                        if (!isNaN(d.getTime())) {
-                            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-                        }
-                        // 回退：处理形如 2025-11-19T18:03:41.34569
-                        if (val.includes('T')) {
-                            return val.replace('T',' ').split('.')[0];
-                        }
-                        return val;
-                    }
-                    return String(val);
-                } catch (_) { return String(val || '-'); }
-            };
-
-            const orderIdParam = get('orderId','');
-            const orderNoParam = get('orderNo','');
-            fill('orderId', orderIdParam || orderNoParam || '-');
-            fill('userId', get('userId'));
-            const type = get('type');
-            const typeKey = (type || '').toUpperCase();
             const typeMap = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
-            const typeName = typeMap[typeKey] || type || '-';
-            fill('type', typeName);
-            fill('quota', get('periodQuota'));
-            fill('startAt', formatDate(get('startAt','')));
-            fill('endAt', formatDate(get('endAt','')));
-            fill('amount', get('amount'));
-            const paidParam = get('paidAt','');
-            fill('paidAt', paidParam ? formatDate(paidParam) : formatDate(new Date()));
+            const formatDate = (val) => val ? Utils.formatDateTime(val, true) : '-';
 
+            const orderNoParam = get('orderNo', '') || get('orderId', '');
             const descLine = document.getElementById('descLine');
-            if (descLine) {
-                descLine.textContent = `恭喜你开通 ${typeName}，现在即可使用会员权益。`;
+
+            function renderReceipt(o) {
+                const typeKey = String(o.type || '').toUpperCase();
+                const typeName = typeMap[typeKey] || o.type || '';
+                fill('orderId', o.orderNo || '-');
+                fill('userId', o.userId != null && o.userId !== '' ? String(o.userId) : '-');
+                fill('type', typeName || '-');
+                fill('quota', o.periodQuota != null && o.periodQuota !== '' ? String(o.periodQuota) : '-');
+                fill('startAt', formatDate(o.startAt));
+                fill('endAt', formatDate(o.endAt));
+                fill('amount', o.amount != null && o.amount !== '' ? String(o.amount) : '-');
+                fill('paidAt', formatDate(o.paidAt));
+                if (descLine) {
+                    descLine.textContent = typeName
+                        ? `恭喜你开通 ${typeName}，现在即可使用会员权益。`
+                        : '会员开通已完成，权益立即生效。';
+                }
             }
+
+            if (!orderNoParam) {
+                renderReceipt({});
+                if (descLine) descLine.textContent = '未检测到订单号，请前往「我的订单」查看已支付订单。';
+                return;
+            }
+
+            // 优先从后端核验真实订单数据，避免依赖 URL 参数或伪造支付时间
+            try {
+                const resp = await fetch(`/api/membership/order/${encodeURIComponent(orderNoParam)}`, { headers: { 'Accept': 'application/json' } });
+                const json = await resp.json().catch(() => null);
+                const data = json && json.data ? json.data : json;
+                if (resp.ok && data && data.orderNo) {
+                    renderReceipt({
+                        orderNo: data.orderNo,
+                        userId: data.userId,
+                        type: data.type,
+                        periodQuota: data.periodQuota,
+                        startAt: data.startAt,
+                        endAt: data.endAt,
+                        amount: data.amount,
+                        paidAt: data.paidAt
+                    });
+                    if (String(data.status || '').toUpperCase() !== 'PAID' && descLine) {
+                        descLine.textContent = '当前订单尚未完成支付，请返回订单页核实状态。';
+                    }
+                    return;
+                }
+            } catch (_) {}
+
+            // 后端核验失败时再退回 URL 参数（不伪造 paidAt）
+            renderReceipt({
+                orderNo: orderNoParam,
+                userId: get('userId', ''),
+                type: get('type', ''),
+                periodQuota: get('periodQuota', ''),
+                startAt: get('startAt', ''),
+                endAt: get('endAt', ''),
+                amount: get('amount', ''),
+                paidAt: get('paidAt', '')
+            });
         })();
     </script>
 </th:block>

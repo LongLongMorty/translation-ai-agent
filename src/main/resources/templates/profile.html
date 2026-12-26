@@ -60,6 +60,16 @@
             </div>
         </div>
 
+        <!-- 加载失败提示 -->
+        <div class="agent-card p-4 d-none" id="profileErrorPrompt">
+            <div class="text-center py-4">
+                <i class="fas fa-circle-exclamation fa-2x mb-3 text-danger"></i>
+                <h2 class="h5 mb-2">加载个人资料失败</h2>
+                <p class="text-muted mb-3" id="profileErrorText">服务暂时不可用，请稍后重试。</p>
+                <button type="button" class="btn btn-primary" id="profileRetryBtn"><i class="fas fa-rotate me-1"></i>重新加载</button>
+            </div>
+        </div>
+
         <!-- 加载中 -->
         <div class="agent-card profile-loading d-none" id="profileLoading">
             <span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span>正在加载个人资料…
@@ -72,8 +82,8 @@
                     <h2 class="h5 mb-0">基本信息</h2>
                 </div>
                 <div class="avatar-section">
-                    <img src="/img/avatar.png" alt="用户头像" class="avatar"
-                         onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=AI+User&size=120&background=0071e3&color=ffffff';">
+                    <img id="profileAvatar" src="/img/avatar.png" alt="用户头像" class="avatar"
+                         onerror="this.onerror=null;this.src='/img/avatar.png';">
                     <h3 class="h4 mb-1" id="profileNickname">—</h3>
                     <span class="badge bg-secondary" id="profileMemberBadge">加载中</span>
                 </div>
@@ -177,7 +187,7 @@
                             <div class="stat-label">平均质量分</div>
                         </div>
                     </div>
-                    <small class="text-muted d-block mt-3">文本翻译每次成功消耗 1 点，文档翻译每次成功消耗 10 点；失败不扣点。更多明细见 <a href="/statistics">统计分析</a>。</small>
+                    <small class="text-muted d-block mt-3">文本翻译每次成功消耗 1 点（失败不扣点），文档翻译启动任务消耗 10 点。更多明细见 <a href="/statistics">统计分析</a>。</small>
                 </div>
             </div>
 
@@ -235,7 +245,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                        <button type="button" class="btn btn-primary" id="changePasswordBtn">保存</button>
+                        <button type="submit" form="changePasswordForm" class="btn btn-primary" id="changePasswordBtn">保存</button>
                     </div>
                 </div>
             </div>
@@ -248,8 +258,8 @@
         (function () {
             var currentProfile = null;
             var TYPE_LABELS = { MONTHLY: '包月会员', QUARTERLY: '包季会员', YEARLY: '包年会员' };
-            var ROLE_LABELS = { USER: '普通用户', ADMIN: '管理员' };
-            var STATUS_LABELS = { ACTIVE: '正常', DISABLED: '已禁用', LOCKED: '已锁定' };
+            var ROLE_LABELS = { USER: '普通用户', ADMIN: '管理员', SUPER_ADMIN: '超级管理员' };
+            var STATUS_LABELS = { ACTIVE: '正常', INACTIVE: '未激活', SUSPENDED: '已停用' };
 
             function el(id) { return document.getElementById(id); }
             function toast(msg, type) {
@@ -257,14 +267,6 @@
                     if (typeof Utils !== 'undefined' && Utils && Utils.showToast) { Utils.showToast(msg, type || 'info'); return; }
                 } catch (e) { /* ignore */ }
                 if (type === 'danger' || type === 'warning') alert(msg);
-            }
-            function authHeaders(extra) {
-                var h = Object.assign({ 'Accept': 'application/json' }, extra || {});
-                try {
-                    var token = (typeof getAuthToken === 'function') ? getAuthToken() : null;
-                    if (token) h['Authorization'] = 'Bearer ' + token;
-                } catch (e) { /* ignore */ }
-                return h;
             }
             function hasToken() {
                 try { return !!(typeof getAuthToken === 'function' && getAuthToken()); } catch (e) { return false; }
@@ -275,39 +277,35 @@
                     var p = v.map(function (n) { return String(n).padStart(2, '0'); });
                     return p[0] + '-' + p[1] + '-' + p[2] + ' ' + p[3] + ':' + p[4];
                 }
-                var s = String(v);
-                if (s.indexOf('T') > 0) {
-                    var parts = s.split('T');
-                    var time = parts[1].split('.')[0];
-                    return parts[0] + ' ' + (time.length > 5 ? time.substring(0, 5) : time);
-                }
-                return s;
+                return Utils.formatDateTime(v, false);
             }
             function fmtNum(v) {
                 if (v === null || v === undefined || isNaN(Number(v))) return '0';
                 return Number(v).toLocaleString('zh-CN');
             }
             function errorMessage(json, fallback) {
-                if (!json) return fallback;
-                var msg = json.message || json.error || fallback;
-                if (json.data) {
-                    if (typeof json.data === 'string') msg += '：' + json.data;
-                    else if (typeof json.data === 'object') {
-                        var vals = Object.values(json.data).filter(function (x) { return typeof x === 'string'; });
-                        if (vals.length) msg += '：' + vals.join('；');
-                    }
-                }
-                return msg;
+                return Utils.extractErrorMessage(json, fallback);
             }
             function showLoginPrompt(msg) {
                 el('profileLoading').classList.add('d-none');
+                el('profileErrorPrompt').classList.add('d-none');
                 el('profileContent').classList.add('d-none');
                 el('editProfileBtn').classList.add('d-none');
                 el('profileLoginPrompt').classList.remove('d-none');
                 if (msg) toast(msg, 'warning');
             }
+            function showErrorPrompt(msg) {
+                el('profileLoading').classList.add('d-none');
+                el('profileLoginPrompt').classList.add('d-none');
+                el('profileContent').classList.add('d-none');
+                el('editProfileBtn').classList.add('d-none');
+                var errTxt = el('profileErrorText');
+                if (errTxt) errTxt.textContent = msg || '加载个人资料失败，请稍后重试。';
+                el('profileErrorPrompt').classList.remove('d-none');
+            }
             function showContent() {
                 el('profileLoginPrompt').classList.add('d-none');
+                el('profileErrorPrompt').classList.add('d-none');
                 el('profileContent').classList.remove('d-none');
                 el('profileLoading').classList.add('d-none');
                 el('editProfileBtn').classList.remove('d-none');
@@ -316,6 +314,12 @@
             function renderProfile(d) {
                 currentProfile = d || {};
                 var nickname = currentProfile.nickname || currentProfile.username || '未设置昵称';
+                var avatarEl = el('profileAvatar');
+                if (avatarEl) {
+                    avatarEl.src = (currentProfile.avatarUrl && String(currentProfile.avatarUrl).trim())
+                        ? String(currentProfile.avatarUrl).trim()
+                        : '/img/avatar.png';
+                }
                 el('profileNickname').textContent = nickname;
                 el('usernameDisplay').textContent = currentProfile.username || '—';
                 el('emailDisplay').textContent = currentProfile.email || '—';
@@ -361,6 +365,7 @@
             async function loadProfile() {
                 if (!hasToken()) { showLoginPrompt(); return; }
                 el('profileLoginPrompt').classList.add('d-none');
+                el('profileErrorPrompt').classList.add('d-none');
                 el('profileLoading').classList.remove('d-none');
                 el('profileContent').classList.add('d-none');
                 try {
@@ -368,13 +373,13 @@
                     if (res.status === 401) { showLoginPrompt('登录已过期，请重新登录'); return; }
                     var json = await res.json().catch(function () { return null; });
                     if (!res.ok || !json || !json.success) {
-                        showLoginPrompt(errorMessage(json, '加载个人资料失败'));
+                        showErrorPrompt(errorMessage(json, '加载个人资料失败（HTTP ' + res.status + '）'));
                         return;
                     }
                     renderProfile(json.data || {});
                     showContent();
                 } catch (e) {
-                    showLoginPrompt('加载个人资料失败，请稍后重试');
+                    showErrorPrompt('网络异常，无法加载个人资料，请稍后重试。');
                     return;
                 }
                 try {
@@ -448,8 +453,9 @@
             function showPwdError(msg) {
                 var box = el('passwordError');
                 if (!box) return;
-                if (!msg) { box.classList.add('d-none'); box.textContent = ''; return; }
+                if (!msg) { box.classList.add('d-none'); box.style.display = ''; box.textContent = ''; return; }
                 box.textContent = msg;
+                box.style.display = '';
                 box.classList.remove('d-none');
             }
 
@@ -493,8 +499,9 @@
                 el('editProfileBtn').addEventListener('click', enterEdit);
                 el('cancelEditBtn').addEventListener('click', leaveEdit);
                 el('profileForm').addEventListener('submit', saveProfile);
-                el('changePasswordBtn').addEventListener('click', changePassword);
                 el('changePasswordForm').addEventListener('submit', function (e) { e.preventDefault(); changePassword(); });
+                var retryBtn = el('profileRetryBtn');
+                if (retryBtn) retryBtn.addEventListener('click', loadProfile);
                 var loginBtn = el('profileLoginBtn');
                 if (loginBtn) loginBtn.addEventListener('click', function () {
                     try {

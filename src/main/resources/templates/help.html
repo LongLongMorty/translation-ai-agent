@@ -32,7 +32,7 @@
                     <thead><tr><th>功能</th><th>入口</th><th>说明</th></tr></thead>
                     <tbody>
                         <tr><td>文本翻译</td><td><a href="/translate">/translate</a></td><td>支持 QWEN 大模型翻译与 ALIBABA_CLOUD 阿里云机器翻译，可开启术语约束与质量评估</td></tr>
-                        <tr><td>批量翻译</td><td><a href="/translate/batch">/translate/batch</a></td><td>一次添加多条文本或上传 <code>.txt</code> / <code>.csv</code> / <code>.xlsx</code> 文件，统一语言对与引擎后批量输出</td></tr>
+                        <tr><td>批量翻译</td><td><a href="/translate/batch">/translate/batch</a></td><td>一次添加多条文本或上传 <code>.txt</code> / <code>.csv</code> 文件，统一语言对与引擎后批量输出</td></tr>
                         <tr><td>文档翻译</td><td><a href="/document">/document</a></td><td>支持 PDF、Word、Excel、PPT、TXT 等 8 种格式，上传后开始翻译并下载译文或原件</td></tr>
                         <tr><td>AI 智能体</td><td><a href="/agent">/agent</a></td><td>7 个平台工具，最多 6 步规划；大模型不可用时自动规则降级</td></tr>
                         <tr><td>翻译历史</td><td><a href="/history">/history</a></td><td>按关键词、语言对、引擎、时间筛选；支持详情、重新翻译、删除与清空</td></tr>
@@ -48,7 +48,7 @@
         <div class="agent-card doc-card">
             <h2>点数与会员</h2>
             <ul class="doc-steps">
-                <li>文本翻译每次消耗 <strong>1 点</strong>，文档翻译每次消耗 <strong>10 点</strong>；<strong>仅在翻译成功后扣点</strong>，翻译失败不扣点。</li>
+                <li>文本翻译每次消耗 <strong>1 点</strong>（<strong>仅在翻译成功后扣点</strong>，失败不扣点）；文档翻译在启动异步任务时消耗 <strong>10 点</strong>。</li>
                 <li>新注册账号默认 0 点；开通会员可按方案获得每月翻译额度（用户实际扣点不足时优先使用点数余额，再使用会员额度）。</li>
                 <li>登录、查看历史、术语管理、统计与个人资料不消耗点数。</li>
             </ul>
@@ -69,7 +69,7 @@
             <h3>没有登录可以直接翻译吗？</h3>
             <p>首页演示区可以浏览与复制示例，但真正执行翻译、文档任务、历史、术语与 AI 智能体需要登录；未登录点击相应按钮会提示登录并弹出登录窗口。</p>
             <h3>翻译失败了会扣点吗？</h3>
-            <p>不会。系统先校验点数/会员额度，只有在翻译成功并产生译文后才扣点并写入历史；失败响应中 <code>usedPoints=0</code>。</p>
+            <p>文本翻译不会。系统先校验点数 / 会员额度，只有在翻译成功并产生译文后才扣点并写入历史，失败响应中 <code>usedPoints=0</code>；文档翻译则在点击「开始翻译」启动异步任务时预扣 10 点。</p>
             <h3>文档翻译后如何下载？</h3>
             <p>在文档任务列表中点击「下载译文」或「下载原件」，文件由后端流式代理下载，浏览器无需直接访问对象存储。</p>
             <h3>更多接口与部署资料在哪里？</h3>

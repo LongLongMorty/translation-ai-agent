@@ -5,7 +5,7 @@
     <title>订单详情 - 智能翻译助手</title>
     <th:block th:fragment="page-styles">
         <style>
-            .detail-container { max-width: 1000px; }
+            .detail-container { max-width: 1000px !important; }
             .summary-card {
                 background: var(--surface-2);
                 border: 1px solid var(--line-soft);
@@ -116,16 +116,6 @@
             }
         }
 
-        function statusToZh(s) {
-            switch (String(s || '').toUpperCase()) {
-                case 'PENDING': return '待支付';
-                case 'PAID': return '已完成';
-                case 'CANCELLED': return '已取消';
-                case 'REFUNDED': return '已退款';
-                default: return '未知状态';
-            }
-        }
-
         function payStatusToZh(s, expired) {
             const S = String(s || '').toUpperCase();
             if (S === 'PAID') return '已支付';
@@ -136,66 +126,69 @@
         }
 
         function fmtTime(t) {
-            if (!t) return '-';
-            const d = (typeof t === 'string') ? new Date(t.replace('T', ' ')) : new Date(t);
-            if (isNaN(d.getTime())) return '-';
-            const pad = (n) => (n < 10 ? '0' + n : '' + n);
-            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            return t ? Utils.formatDateTime(t, true) : '-';
         }
 
         function isExpired(expiresAt) {
             if (!expiresAt) return false;
-            const d = new Date((typeof expiresAt === 'string') ? expiresAt.replace('T',' ') : expiresAt);
-            return !isNaN(d.getTime()) && Date.now() > d.getTime();
+            const d = Utils.parseLocalDateTime(expiresAt);
+            return !!d && Date.now() > d.getTime();
         }
 
+        let countdownTimer = null;
         function startCountdown(expiresAt) {
             const box = document.getElementById('countdownBox');
             const el = document.getElementById('dCountdown');
-            if (!expiresAt) {
+            if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+            const parsed = Utils.parseLocalDateTime(expiresAt);
+            if (!parsed) {
                 box.classList.add('d-none');
                 return;
             }
-            const target = new Date((typeof expiresAt === 'string') ? expiresAt.replace('T',' ') : expiresAt).getTime();
-            if (isNaN(target)) {
-                box.classList.add('d-none');
-                return;
-            }
+            const target = parsed.getTime();
             box.classList.remove('d-none');
             function tick() {
-                const now = Date.now();
-                const diff = target - now;
+                const diff = target - Date.now();
                 if (diff <= 0) {
                     el.textContent = '00:00';
-                    clearInterval(timer);
-                    return;
+                    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+                    const payBtn = document.getElementById('payBtn');
+                    if (payBtn) payBtn.classList.add('d-none');
+                    const statusEl = document.getElementById('dPayStatus');
+                    if (statusEl) statusEl.textContent = '已过期';
+                    return false;
                 }
                 const total = Math.floor(diff / 1000);
                 const m = Math.floor(total / 60);
                 const s = total % 60;
                 el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                return true;
             }
-            tick();
-            const timer = setInterval(tick, 1000);
+            if (tick()) {
+                countdownTimer = setInterval(tick, 1000);
+            }
         }
 
         async function loadDetail() {
             const orderNo = document.getElementById('orderNoInput')?.value || '';
             const alert = document.getElementById('detailAlert');
             if (!orderNo) {
+                alert.className = 'alert alert-warning';
                 alert.textContent = '缺少订单号';
                 alert.classList.remove('d-none');
                 return;
             }
             try {
                 const res = await fetch(`/api/membership/order/${encodeURIComponent(orderNo)}`);
-                if (!res.ok) throw new Error('not ok');
-                const json = await res.json();
-                const o = json?.data || json;
+                const json = await res.json().catch(() => null);
+                if (!res.ok || !json || json.success === false) {
+                    throw new Error(Utils.extractErrorMessage(json, `加载订单详情失败（HTTP ${res.status}）`));
+                }
+                const o = json.data || json;
                 document.getElementById('dOrderNo').textContent = o.orderNo || '-';
                 document.getElementById('dType').textContent = typeToZh(o.type);
                 document.getElementById('dMonths').textContent = o.months ?? '-';
-                document.getElementById('dAmount').textContent = `${o.amount} ${o.currency || 'CNY'}`;
+                document.getElementById('dAmount').textContent = (o.amount != null) ? `${o.amount} ${o.currency || 'CNY'}` : '-';
                 const expired = isExpired(o.expiresAt);
                 document.getElementById('dPayStatus').textContent = payStatusToZh(o.status, expired);
                 document.getElementById('dCreatedAt').textContent = fmtTime(o.createdAt);
@@ -219,7 +212,8 @@
                     el.textContent = '-';
                 }
             } catch (e) {
-                alert.textContent = '加载订单详情失败';
+                alert.className = 'alert alert-danger';
+                alert.textContent = e.message || '加载订单详情失败';
                 alert.classList.remove('d-none');
             }
         }
