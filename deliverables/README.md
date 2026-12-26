@@ -24,7 +24,7 @@
 | 10 | `10-小组分工表模板.md` | — | 团队分工与工作量记录（模板） |
 | — | `README.md` | — | 本清单 |
 | — | `assets/diagrams/*.png` | — | 架构图 / Agent 流程图 / 部署拓扑图 / ER 图（嵌入 Word 与 PPT） |
-| — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-home.png`（首页浅色，华为云公网重拍）、`ui-home-dark.png`（首页深色，华为云公网重拍）、`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务，已嵌入 07 文档步骤 6 HW-04）、`cloud-document.png`（华为云 ECS 公网文档翻译页 `test.docx` 已完成，已嵌入 07 文档 6.3） |
+| — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-home.png`（首页浅色，华为云公网重拍）、`ui-home-dark.png`（首页深色，华为云公网重拍）、`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务，已嵌入 07 文档步骤 6 HW-04）、`cloud-document.png`（华为云 ECS 公网文档翻译页 `test.docx` 已完成，已嵌入 07 文档 6.3）、`hw-01-ecs-info.png` / `hw-01-ecs-running.png`（ECS 实例信息与运行概览，已嵌入 07 步骤 1）、`hw-02-security-group.png`（安全组入方向规则，已嵌入 07 步骤 2）、`hw-03-docker-version.png`（ECS 终端 Docker 26.1.3，已嵌入 07 步骤 3） |
 
 > 说明：按照 RePPIT 过程文档约定，中间的调研/方案/计划文档位于 `docs/reppit/assignment-agent-upgrade/`，属于过程记录，是否纳入最终提交由小组决定。
 
@@ -90,4 +90,4 @@ python scripts/build_ppt.py
 | **AI 智能体按钮/提示修复**（2026-12-25 云端实测） | 修复 `showToastSafe` 误用 `window.Utils` 导致提示静默（`const Utils` 不挂载 window；同源修复 history/batch-translate/首页下载失败提示）；未登录点击“交给 Agent 处理”弹出提示并打开登录框，Token 过期（401）提示重新登录并恢复按钮，未登录访问 `/agent` 无 401 请求；快捷按钮填充、新会话、刷新历史、历史详情、入参折叠均正常；`base.html` 栅格加 `mx-0` 修复全站移动端 12px 横向溢出（390px 下 `scrollWidth=clientWidth=390`） |
 | **AI 智能体快捷按钮选中态修复**（2026-12-25 云端实测） | 5 个快捷示例按钮统一 `.prompt-chip` + `.active` 选中态：初始第 1 个（翻译 + 质量评估）蓝色高亮；点击“翻译 + 润色 / 语言检测 / 术语检索 / 点数查询”后仅被点击按钮变蓝（其余灰色）并填充输入框，`aria-pressed` 同步；手动修改输入取消高亮、输入与示例完全一致时自动高亮；“新会话”重置为第 1 项；浅色/深色主题、390px 移动端均正常，`page_errors=[] console_errors=[]` |
 | **全站前端巡检与修复**（2026-12-25 云端实测） | 27 个路由桌面浅色/深色 + 移动端 390px + 未登录全部无 JS/控制台报错（仅无效订单号 400 为预期）；修复 `document`/`moments`/`history`/`batch`/首页 Toast 误判（`window.showToast`/`window.Utils`）、`/translate` 重复 id、全局表单处理器禁用 JS 表单按钮、未登录 401 请求与移动端 12px 溢出；个人资料/密码/统计接入真实接口（`/api/user/profile`、`/api/user/password`、`/api/statistics/overview`）；系统设置偏好应用到翻译/批量/文档/首页；术语库实现编辑与 CSV/JSON 导入导出；`/quality` 重定向至首页真实评估、`/moments` 改为说明页；新增 `/help` `/about` `/contact` `/api-docs` `/api-keys` `/feedback` 6 页，原 6 个 500 路由返回 200；`mvn test` 35/35 通过 |
-| 尚待小组补充 | 华为云控制台截图（HW-01 实例详情、HW-02 安全组、HW-05 SWR 可选）；小组成员/分工信息；VMware 虚拟机封装；15 分钟录屏；最终 PPT 封面与提交 |
+| 尚待小组补充 | 华为云截图 HW-01（实例信息/运行概览）、HW-02（安全组）、HW-03（终端 Docker 版本）、HW-04（公网 `/agent`）及公网首页/文档翻译截图均已补齐并嵌入 `07-华为云部署文档`；仅可选的 HW-05（SWR）未提供。其余尚缺：小组成员/分工信息（含封面与分工表 `【待填】`）；VMware 虚拟机封装；15 分钟录屏；最终 PPT 封面信息与提交（12-27 20:00 前发 `ronbit@163.com`） |
