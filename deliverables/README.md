@@ -22,6 +22,7 @@
 | — | `软件体系结构大作业汇报.pptx` | — | 最终 PPT（由大纲生成，可直接编辑） |
 | 09 | `09-录屏与答辩脚本.md` | — | 15 分钟录屏脚本 + 20 分钟答辩提纲 |
 | 10 | `10-小组分工表模板.md` | — | 团队分工与工作量记录（模板） |
+| 11 | `11-VMware虚拟机交付说明.md` | — | VMware 虚拟机配置、账号、验证记录与 OVA 导出说明 |
 | — | `README.md` | — | 本清单 |
 | — | `assets/diagrams/*.png` | — | 架构图 / Agent 流程图 / 部署拓扑图 / ER 图（嵌入 Word 与 PPT） |
 | — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-home.png`（首页浅色，华为云公网重拍）、`ui-home-dark.png`（首页深色，华为云公网重拍）、`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务，已嵌入 07 文档步骤 6 HW-04）、`cloud-document.png`（华为云 ECS 公网文档翻译页 `test.docx` 已完成，已嵌入 07 文档 6.3）、`hw-01-ecs-info.png` / `hw-01-ecs-running.png`（ECS 实例信息与运行概览，已嵌入 07 步骤 1）、`hw-02-security-group.png`（安全组入方向规则，已嵌入 07 步骤 2）、`hw-03-docker-version.png`（ECS 终端 Docker 26.1.3，已嵌入 07 步骤 3） |
@@ -41,7 +42,7 @@
 | 代码开发（P7） | `src/main/java` 261 个源码文件；新增 37 个 Agent 相关 Java 类（`service/agent` 21 个 + 服务/接口/数据模型 16 个）；35 个单元测试全部通过 |
 | 总结汇报 PPT（P7、P14） | `08-汇报PPT大纲.md` + `软件体系结构大作业汇报.pptx`（重点：AI Agent 设计、封装、部署） |
 | 文档：需求/设计/源码结构/Docker 部署/云端部署（P9） | 01~07 号文档；截图占位与操作步骤见各文档“截图清单” |
-| VMware 虚拟机（IDE + 工程 + Docker 环境，密码 123456）（P8） | 由小组在 VMware 中准备：安装 JDK 21 / IntelliJ IDEA / Docker；导入本仓库并执行 `docker compose up -d --build`。步骤见 `06/09` |
+| VMware 虚拟机（IDE + 工程 + Docker 环境，密码 123456）（P8） | **已在本机 VMware 中完成**（`D:\vm\morty.vmx`，Ubuntu 20.04.6 LTS，登录 `morty / 123456`）：JDK 21 + Maven 3.9.16 + IntelliJ IDEA 2025.3（桌面含启动器与“打开项目 translation-ai-agent”快捷方式）+ Docker 28.1.1/Compose v2.35.1；项目位于 `/home/morty/translation-ai-agent`，`.env` 为本地测试配置（无真实密钥）；桌面「部署配置文档与截图」含 05/06/07 Word、HW 截图、配置文件与部署说明；已实测 `mvn test` 35/35 通过、`docker compose up -d --build` 4 容器 healthy、`/actuator/health` UP、演示账号 `13900000001 / test123456` 可用（5000 点）；已导出 OVA：`E:\translation-ai-agent\vm-export\translation-ai-agent-ubuntu20.04.ova`（16.43 GB，SHA-256 `AC879BFCE1942FBD1AD8D573BFEAC5C92B2E0F2FC576C00E6B3CB6B1990C459A`）；详见 `11-VMware虚拟机交付说明.md` |
 | 15 分钟录屏（源码打包、Docker 镜像生成与发布、功能操作、部署配置管理）（P8） | `09-录屏与答辩脚本.md`（分镜、命令、时长、备用方案） |
 | 汇报 20 分钟，重点讲关键技术设计、封装、部署（P14） | `08-汇报PPT大纲.md`（18 页，时间分配）+ `09` 的答辩问答准备 |
 | 团队 3~5 人分工（P6、P13） | `10-小组分工表模板.md`（待填成员信息） |
@@ -90,4 +91,4 @@ python scripts/build_ppt.py
 | **AI 智能体按钮/提示修复**（2026-12-25 云端实测） | 修复 `showToastSafe` 误用 `window.Utils` 导致提示静默（`const Utils` 不挂载 window；同源修复 history/batch-translate/首页下载失败提示）；未登录点击“交给 Agent 处理”弹出提示并打开登录框，Token 过期（401）提示重新登录并恢复按钮，未登录访问 `/agent` 无 401 请求；快捷按钮填充、新会话、刷新历史、历史详情、入参折叠均正常；`base.html` 栅格加 `mx-0` 修复全站移动端 12px 横向溢出（390px 下 `scrollWidth=clientWidth=390`） |
 | **AI 智能体快捷按钮选中态修复**（2026-12-25 云端实测） | 5 个快捷示例按钮统一 `.prompt-chip` + `.active` 选中态：初始第 1 个（翻译 + 质量评估）蓝色高亮；点击“翻译 + 润色 / 语言检测 / 术语检索 / 点数查询”后仅被点击按钮变蓝（其余灰色）并填充输入框，`aria-pressed` 同步；手动修改输入取消高亮、输入与示例完全一致时自动高亮；“新会话”重置为第 1 项；浅色/深色主题、390px 移动端均正常，`page_errors=[] console_errors=[]` |
 | **全站前端巡检与修复**（2026-12-25 云端实测） | 27 个路由桌面浅色/深色 + 移动端 390px + 未登录全部无 JS/控制台报错（仅无效订单号 400 为预期）；修复 `document`/`moments`/`history`/`batch`/首页 Toast 误判（`window.showToast`/`window.Utils`）、`/translate` 重复 id、全局表单处理器禁用 JS 表单按钮、未登录 401 请求与移动端 12px 溢出；个人资料/密码/统计接入真实接口（`/api/user/profile`、`/api/user/password`、`/api/statistics/overview`）；系统设置偏好应用到翻译/批量/文档/首页；术语库实现编辑与 CSV/JSON 导入导出；`/quality` 重定向至首页真实评估、`/moments` 改为说明页；新增 `/help` `/about` `/contact` `/api-docs` `/api-keys` `/feedback` 6 页，原 6 个 500 路由返回 200；`mvn test` 35/35 通过 |
-| 尚待小组补充 | 华为云截图 HW-01（实例信息/运行概览）、HW-02（安全组）、HW-03（终端 Docker 版本）、HW-04（公网 `/agent`）及公网首页/文档翻译截图均已补齐并嵌入 `07-华为云部署文档`；仅可选的 HW-05（SWR）未提供。其余尚缺：小组成员/分工信息（含封面与分工表 `【待填】`）；VMware 虚拟机封装；15 分钟录屏；最终 PPT 封面信息与提交（12-27 20:00 前发 `ronbit@163.com`） |
+| 尚待小组补充 | 华为云截图 HW-01/02/03/04、公网首页/文档翻译截图均已补齐并嵌入 `07-华为云部署文档`；VMware 虚拟机（`morty`）已搭建并导出 OVA。其余尚缺：小组成员/分工信息（含封面与分工表 `【待填】`）；15 分钟录屏；最终 PPT 封面信息与提交（12-27 20:00 前发 `ronbit@163.com`）；可选 HW-05（SWR） |
