@@ -221,6 +221,13 @@ def add_table(doc, header, rows):
 
 
 def add_image(doc, alt, rel_path):
+    width_limit = None
+    if "|w=" in rel_path:
+        rel_path, w = rel_path.rsplit("|w=", 1)
+        try:
+            width_limit = float(w)
+        except ValueError:
+            width_limit = None
     path = os.path.normpath(os.path.join(DELIV_DIR, rel_path))
     if not os.path.exists(path):
         p = doc.add_paragraph()
@@ -232,6 +239,8 @@ def add_image(doc, alt, rel_path):
     except Exception:
         w, h = 16, 9
     max_w, max_h = 6.5, 7.4
+    if width_limit:
+        max_w = min(max_w, width_limit)
     width_in = min(max_w, max_h * w / float(h))
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER

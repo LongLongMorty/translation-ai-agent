@@ -24,7 +24,7 @@
 | 10 | `10-小组分工表模板.md` | — | 团队分工与工作量记录（模板） |
 | — | `README.md` | — | 本清单 |
 | — | `assets/diagrams/*.png` | — | 架构图 / Agent 流程图 / 部署拓扑图 / ER 图（嵌入 Word 与 PPT） |
-| — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-home.png`（首页浅色）、`ui-home-dark.png`（首页深色）、`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务） |
+| — | `assets/screenshots/*.png` | — | Apple 风格新界面实测截图：`ui-home.png`（首页浅色，华为云公网重拍）、`ui-home-dark.png`（首页深色，华为云公网重拍）、`ui-agent-initial.png`（初始空状态）、`ui-agent-llm-result.png`（真实大模型 翻译+评估）、`ui-agent-result.png`（翻译+润色）、`ui-agent-detect.png`（真实大模型语言检测）、`ui-agent-cloud.png`（华为云 ECS 公网真实大模型任务，已嵌入 07 文档步骤 6 HW-04）、`cloud-document.png`（华为云 ECS 公网文档翻译页 `test.docx` 已完成，已嵌入 07 文档 6.3） |
 
 > 说明：按照 RePPIT 过程文档约定，中间的调研/方案/计划文档位于 `docs/reppit/assignment-agent-upgrade/`，属于过程记录，是否纳入最终提交由小组决定。
 
