@@ -24,7 +24,7 @@
 | `MINIO_SECRET_KEY` | `minioadmin` | MinIO Secret Key |
 | `MINIO_BUCKET` | `translation-dev` | 存储桶名称（启动时不存在会自动创建） |
 | `MINIO_SECURE` | `false` | 是否使用 HTTPS 访问 MinIO |
-| `APP_BASE_URL` | `http://localhost:7002` | 对外访问基础地址（用于扫码支付 Mock 收银台链接；建议直接设置该环境变量） |
+| `APP_BASE_URL` | `http://localhost:7002` | 对外访问基础地址（用于扫码支付 Mock 收银台链接；建议直接设置该环境变量；同时作为 `app.baseUrl` 默认值） |
 | `ROCKETMQ_NAME_SERVER` | `127.0.0.1:9876` | RocketMQ NameServer 地址 |
 | `APP_MQ_ENABLED` | `false` | 是否启用订单超时取消的 RocketMQ 监听器 |
 
@@ -83,7 +83,7 @@
 | `spring.websocket.allowed-origins` | `*` | 声明项；STOMP 端点实际在 `WebSocketConfig` 中设置 `setAllowedOriginPatterns("*")` |
 | `spring.servlet.multipart.max-file-size` | `50MB` | 单文件上传上限 |
 | `spring.servlet.multipart.max-request-size` | `100MB` | 单次请求上限 |
-| `app.baseUrl` | `${APP_BASE_URL:http://localhost:7002}` | 对外基础地址 |
+| `app.baseUrl` / `app.base-url` | `${APP_BASE_URL:http://localhost:7002}` | 对外基础地址（支付 Mock 收银台链接取自 `app.base-url`，未设置时回退 `app.baseUrl`，均为空时默认 `http://localhost:7002`） |
 
 ### 2.2 数据源与 JPA
 

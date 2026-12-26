@@ -577,14 +577,14 @@ data:{"messageId":"123","translatedText":"你好"}
 { "userId": 5, "type": "MONTHLY" }
 ```
 
-`type` 为枚举名：`MONTHLY` / `QUARTERLY` / `YEARLY`（订单价格：29.00 / 79.00 / 299.00 CNY）。
+`type` 为枚举名：`MONTHLY` / `QUARTERLY` / `YEARLY`（订单价格：49.00 / 139.00 / 299.00 CNY，与前端会员页展示的套餐价一致）。
 
 响应 `data`（`CreateOrderResponse`）：
 
 ```json
 {
   "orderNo": "MO1765000000000", "userId": 5, "type": "MONTHLY",
-  "months": 1, "amount": 29.00, "currency": "CNY", "periodQuota": 5000,
+  "months": 1, "amount": 49.00, "currency": "CNY", "periodQuota": 5000,
   "createdAt": "2026-01-01 10:00:00", "expiresAt": "2026-01-01 10:30:00"
 }
 ```
@@ -652,7 +652,7 @@ data:{"messageId":"123","translatedText":"你好"}
 
 由 `PageController` 提供，返回 Thymeleaf 页面（无需登录即可打开，但页面内接口需要登录）：
 
-`/`、`/translate`、`/translate/batch`、`/document`、`/terminology`、`/chat`、`/history`、`/quality`、`/statistics`、`/settings`、`/profile`、`/login`、`/moments`、`/membership`、`/membership/success`、`/membership/pay`、`/orders`、`/orders/{orderNo}`、`/mock/alipay/precreate`、`/mock/wechat/unifiedorder`。
+`/`、`/translate`、`/translate/batch`、`/document`、`/terminology`、`/chat`、`/agent`、`/history`、`/quality`、`/statistics`、`/settings`、`/profile`、`/login`、`/api-keys`（API 调用说明）、`/help`、`/api-docs`、`/feedback`、`/about`、`/contact`、`/moments`、`/membership`、`/membership/success`、`/membership/pay`、`/orders`、`/orders/{orderNo}`、`/mock/alipay/precreate`、`/mock/wechat/unifiedorder`。
 
 ---
 

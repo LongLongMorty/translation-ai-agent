@@ -426,7 +426,7 @@ sequenceDiagram
    - 保存 FINAL 步骤并回填任务汇总字段。
 3. 工具默认行为要点：`translate_text` 无 Key 时默认 `MOCK` 引擎、点数/配额不足时自动匿名重试；`assess_quality` 调用失败时使用本地启发式评估（`degraded=true`）。
 4. SSE：`GET /api/agent/stream` 在 `chatSseExecutor` 线程执行，事件 `plan` / `tool_call` / `tool_result` / `final` / `error`（JSON 数据并带 `taskId`），超时 120s。
-5. 页面：`templates/agent.html`（复用 `layout/base`），展示输入/快捷示例、答复卡片、步骤时间线（入出参折叠）、历史任务与工具清单；顶部导航与侧边栏均提供“AI 智能体”入口。
+5. 页面：`templates/agent.html`（复用 `layout/base`），展示输入/快捷示例、答复卡片、步骤时间线（入出参折叠）、历史任务分页（上一页/下一页）、可用工具清单及当前 `DASHSCOPE_AGENT_MODEL` 模型名；顶部导航提供“AI 智能体”入口（原未使用的 `fragments/sidebar.html` 已移除）。
 
 ### 12.3 相关接口与配置
 

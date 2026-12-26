@@ -383,7 +383,7 @@ translation-ai-agent/
     │       ├── application.yml  # 应用配置（敏感项全部支持环境变量覆盖；含 app.agent.*）
     │       ├── application-prod.yml  # 生产/容器 profile（关闭 SQL 调试日志、INFO 级别、模板缓存）
     │       ├── static/          # 静态资源
-    │       └── templates/       # Thymeleaf 页面模板（23 个，含 agent.html）
+    │       └── templates/       # Thymeleaf 模板（27 个文件：26 个页面 + layout/base.html，含 agent.html）
     └── test/java/...            # 8 个测试类 / 35 个测试用例（Agent 32 个 + 文档翻译器 3 个）
 ```
 
@@ -418,6 +418,7 @@ translation-ai-agent/
 - **交付物说明**：`deliverables/` 包含课程全套文档（Markdown + 生成 Word）、PPTX、图表与 **Apple 风格新界面实测截图**（`ui-home.png` 首页浅色、`ui-home-dark.png` 首页深色、`ui-agent-initial.png`、`ui-agent-llm-result.png`、`ui-agent-result.png`、`ui-agent-detect.png`、`ui-agent-cloud.png`）；华为云 ECS 已完成实际构建、4 容器运行、公网访问与文档翻译端到端验证（见 `deliverables/07-华为云部署文档.md` 6.1），控制台类截图（HW-01/02/05）与 VMware 录屏由小组补充。
 - **翻译历史真实化**：`/history` 页已接入 `GET /api/translation/history`（JPA Specification 按登录用户 + 关键词 + 语言对 + 引擎 + 最近天数筛选），支持查看详情、重新翻译（默认沿用 QWEN / ALIBABA_CLOUD）、删除、清空本人历史；记录归属由服务端强制校验（非本人返回 400），未登录 401。
 - **全站前端巡检与修复（2026-12-25 补充）**：修复 `document`/`moments` 的 `window.showToast` 误判（此前所有文档提示退化为 `alert`）与 `history`/`batch-translate`/首页下载失败提示的同类问题；`/translate` 重复 `loadingOverlay` id；`/document` 图标按钮补充 `aria-label`；未登录访问 `/document`、`/history`、`/terminology`、`/statistics`、`/profile`、`/chat` 不再发出 401 请求；修复 `base.html` 全局表单提交处理器导致 JS 接管表单（历史搜索、个人资料）按钮被永久禁用的问题；首页空输入校验/提示统一为 Apple Toast 并修复「自动检测」参与语言交换后源目标语言相同的问题；术语库实现编辑、CSV/JSON 导入导出并移除静态假数据；个人资料/统计接入真实 `/api/user/profile`、`/api/user/password`、`/api/statistics/overview`；系统设置改为本地偏好并应用到翻译/批量/文档/首页；`/membership/plans` 允许未登录读取用于会员页定价；新增帮助/关于/联系/API 文档/鉴权说明/反馈 6 个页面，404/500 路由清零。
+- **前端第二轮加固（2026-12-26）**：`layout/base.html` 的 `Utils` 新增 `escapeHtml` / `parseLocalDateTime` / `formatDateTime` / `extractErrorMessage` / `clearAuthState` / `streamSse`（基于 `authorizedFetch` 携带 Bearer 的 SSE 读取）；`showToast` 改为 DOM API + `textContent` 防 XSS；`/chat` 与首页客服对话统一使用 `Utils.streamSse`；`/agent` 历史任务增加分页（上一页/下一页）与请求竞态保护；文档/历史/术语/批量/翻译/会员/订单/支付/个人资料/统计等页面统一 `authorizedFetch`、错误信息提取、动态内容转义、Safari 兼容日期格式与未登录/401 状态清理；会员订单价格统一为 49/139/299 元（`OrderPaymentServiceImpl` 对齐前端与套餐接口）；支付 Mock 收银台链接支持 `app.base-url` 回退 `app.baseUrl`（默认 `http://localhost:7002`）；首页/设置/关于页展示当前运行模型名；`/api-keys` 页面标题改为「API 调用说明」；移除未使用的 `templates/fragments/sidebar.html` 与 `templates/quality.html`；`proof-desk.css` 补充深色主题与表单控件样式；`mvn -B -Djava.version=17 test` 35/35 通过。
 
 ---
 

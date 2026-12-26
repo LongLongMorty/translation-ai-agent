@@ -72,7 +72,7 @@ python scripts/build_ppt.py
 
 > 已生成的 `.docx` / `.pptx` 位于 `deliverables/` 根目录；修改 Markdown 后重新执行上述脚本即可刷新。截图与小组信息更新后建议重新生成。
 
-## 五、已验证与待补充项（截至 2026-12-25）
+## 五、已验证与待补充项（截至 2026-12-26）
 
 | 验证项 | 结果 |
 | --- | --- |
@@ -91,4 +91,5 @@ python scripts/build_ppt.py
 | **AI 智能体按钮/提示修复**（2026-12-25 云端实测） | 修复 `showToastSafe` 误用 `window.Utils` 导致提示静默（`const Utils` 不挂载 window；同源修复 history/batch-translate/首页下载失败提示）；未登录点击“交给 Agent 处理”弹出提示并打开登录框，Token 过期（401）提示重新登录并恢复按钮，未登录访问 `/agent` 无 401 请求；快捷按钮填充、新会话、刷新历史、历史详情、入参折叠均正常；`base.html` 栅格加 `mx-0` 修复全站移动端 12px 横向溢出（390px 下 `scrollWidth=clientWidth=390`） |
 | **AI 智能体快捷按钮选中态修复**（2026-12-25 云端实测） | 5 个快捷示例按钮统一 `.prompt-chip` + `.active` 选中态：初始第 1 个（翻译 + 质量评估）蓝色高亮；点击“翻译 + 润色 / 语言检测 / 术语检索 / 点数查询”后仅被点击按钮变蓝（其余灰色）并填充输入框，`aria-pressed` 同步；手动修改输入取消高亮、输入与示例完全一致时自动高亮；“新会话”重置为第 1 项；浅色/深色主题、390px 移动端均正常，`page_errors=[] console_errors=[]` |
 | **全站前端巡检与修复**（2026-12-25 云端实测） | 27 个路由桌面浅色/深色 + 移动端 390px + 未登录全部无 JS/控制台报错（仅无效订单号 400 为预期）；修复 `document`/`moments`/`history`/`batch`/首页 Toast 误判（`window.showToast`/`window.Utils`）、`/translate` 重复 id、全局表单处理器禁用 JS 表单按钮、未登录 401 请求与移动端 12px 溢出；个人资料/密码/统计接入真实接口（`/api/user/profile`、`/api/user/password`、`/api/statistics/overview`）；系统设置偏好应用到翻译/批量/文档/首页；术语库实现编辑与 CSV/JSON 导入导出；`/quality` 重定向至首页真实评估、`/moments` 改为说明页；新增 `/help` `/about` `/contact` `/api-docs` `/api-keys` `/feedback` 6 页，原 6 个 500 路由返回 200；`mvn test` 35/35 通过 |
+| **前端第二轮加固**（2026-12-26，本机 `mvn -B -Djava.version=17 test`） | `layout/base.html` 的 `Utils` 新增 `escapeHtml` / `parseLocalDateTime` / `formatDateTime` / `extractErrorMessage` / `clearAuthState` / `streamSse`（Bearer 鉴权 SSE）；`showToast` 改为安全 DOM 构建（`textContent`）；`/chat`、首页客服对话改用 `Utils.streamSse`；`/agent` 历史分页与请求竞态保护；首页/翻译/批量/文档/历史/术语/资料/统计/会员/订单/支付等页面统一 `authorizedFetch`、错误信息提取、内容转义、Safari 兼容时间与 401 状态清理；会员订单价格统一 49/139/299 元；Mock 支付链接支持 `app.base-url` 回退 `app.baseUrl`（默认 `http://localhost:7002`）；首页/设置/关于显示当前模型名；`/api-keys` 改名“API 调用说明”；删除未使用的 `sidebar.html`、`quality.html`；`mvn test` 35/35 BUILD SUCCESS（本机验证，尚未重新部署云端/VM） |
 | 尚待小组补充 | 华为云截图 HW-01/02/03/04、公网首页/文档翻译截图均已补齐并嵌入 `07-华为云部署文档`；VMware 虚拟机（`morty`）已搭建并导出 OVA。其余尚缺：小组成员/分工信息（含封面与分工表 `【待填】`）；15 分钟录屏；最终 PPT 封面信息与提交（12-27 20:00 前发 `ronbit@163.com`）；可选 HW-05（SWR） |
