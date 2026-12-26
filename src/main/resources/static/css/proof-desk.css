@@ -173,6 +173,22 @@ h1, h2, h3, h4, h5, h6,
     font-weight: 700;
 }
 
+/* Font Awesome 图标字体保护：避免 .display-* / 标题等排版类覆盖图标字体导致缺字方框 */
+.fas, .fa-solid {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900;
+}
+
+.far, .fa-regular {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 400;
+}
+
+.fab, .fa-brands {
+    font-family: "Font Awesome 6 Brands" !important;
+    font-weight: 400;
+}
+
 code, kbd, pre, samp {
     font-family: var(--mono);
 }
